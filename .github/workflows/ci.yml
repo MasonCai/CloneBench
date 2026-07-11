@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Supersede in-flight runs for the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Report both platforms even if one fails.
+      fail-fast: false
+      matrix:
+        # T7 acceptance targets Windows and macOS. Linux (needs
+        # libwebkit2gtk-4.1-dev) can be added later.
+        os: [macos-latest, windows-latest]
+    env:
+      # Yarn 1 is pinned via package.json "packageManager"; let corepack fetch
+      # it non-interactively on the runner.
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Enable Corepack (pins Yarn 1.22.22)
+        run: corepack enable
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: corepack yarn install --frozen-lockfile
+
+      - name: Type check
+        run: corepack yarn check-types
+
+      - name: Lint
+        run: corepack yarn lint
+
+      - name: Test (frontend)
+        run: corepack yarn test
+
+      - name: Corpus manifest
+        run: corepack yarn test:corpus
+
+      - name: License compliance
+        run: corepack yarn check:licenses
+
+      - name: Font compliance
+        run: corepack yarn check:fonts
+
+      - name: Test (Rust)
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - name: Build frontend
+        run: corepack yarn build
+
+      # Use the Rust-side Tauri CLI (the project's proven path; the npm
+      # @tauri-apps/cli platform binaries are flaky). This also runs the
+      # frontend beforeBuildCommand and produces the platform bundle.
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build Tauri app
+        run: cargo tauri build --ci --no-sign
+
+      - name: List bundle artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle_dir="src-tauri/target/release/bundle"
+          test -d "$bundle_dir"
+          find "$bundle_dir" \( \( -type d -name '*.app' \) -o \( -type f \) \) -print | sort
+
+      - name: Generate bundle checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle_dir="src-tauri/target/release/bundle"
+          checksum_file="$bundle_dir/clonebench-${{ matrix.os }}-sha256.txt"
+          BUNDLE_DIR="$bundle_dir" CHECKSUM_FILE="$checksum_file" node <<'NODE'
+          const crypto = require("crypto");
+          const fs = require("fs");
+          const path = require("path");
+
+          const root = process.env.BUNDLE_DIR;
+          const output = process.env.CHECKSUM_FILE;
+          const files = [];
+
+          const walk = (dir) => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (full === output) continue;
+              if (entry.isDirectory()) walk(full);
+              else if (entry.isFile()) files.push(full);
+            }
+          };
+
+          walk(root);
+          files.sort();
+          if (files.length === 0) throw new Error("No bundle files found");
+
+          const lines = files.map((file) => {
+            const hash = crypto
+              .createHash("sha256")
+              .update(fs.readFileSync(file))
+              .digest("hex");
+            const rel = path.relative(root, file).split(path.sep).join("/");
+            return `${hash}  ${rel}`;
+          });
+
+          fs.writeFileSync(output, `${lines.join("\n")}\n`);
+          console.log(fs.readFileSync(output, "utf8"));
+          NODE
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: clonebench-${{ matrix.os }}
+          path: src-tauri/target/release/bundle/**
+          if-no-files-found: error

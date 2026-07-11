@@ -1,0 +1,207 @@
+/* Tools > Calculators surface. Two-pane: calculator list + active form/result.
+   Tool-app density; colors from shared design tokens (theme.css), so dark mode
+   follows automatically. */
+.ibf-calc.bp3-dialog {
+  width: min(760px, 96vw);
+  max-width: 94vw;
+}
+
+.ibf-calc__body {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  min-height: 320px;
+}
+
+/* Left: calculator list */
+.ibf-calc__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--ibf-border, #e6e9f0);
+  overflow: auto;
+  max-height: min(70vh, 520px);
+}
+.ibf-calc__nav-item {
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--ibf-ink, #1b2333);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.ibf-calc__nav-item:hover {
+  background: var(--ibf-accent-soft, #eef0fe);
+}
+.ibf-calc__nav-item.is-active {
+  background: var(--ibf-accent-soft, #eef0fe);
+  color: var(--ibf-accent, #4f46e5);
+  font-weight: 600;
+}
+
+/* Right: form + result */
+.ibf-calc__panel {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  max-height: min(78vh, 640px);
+}
+
+.ibf-calc__hint {
+  font-size: 12px;
+  color: var(--ibf-muted, #6b7589);
+  background: var(--ibf-accent-soft, #eef0fe);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.ibf-calc__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+
+.ibf-calc__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ibf-calc__field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-calc__input-row {
+  display: flex;
+  gap: 6px;
+}
+.ibf-calc__input,
+.ibf-calc__select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-ink, #1b2333);
+  font-size: 13px;
+}
+.ibf-calc__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ibf-calc__select--unit {
+  flex: 0 0 auto;
+  width: 84px;
+}
+.ibf-calc__input:focus,
+.ibf-calc__select:focus {
+  outline: none;
+  border-color: var(--ibf-accent, #4f46e5);
+  box-shadow: 0 0 0 2px var(--ibf-accent-soft, #eef0fe);
+}
+
+/* Result */
+.ibf-calc__result {
+  margin-top: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-accent-soft, #eef0fe);
+}
+.ibf-calc__result--invalid {
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-muted, #6b7589);
+  font-size: 12.5px;
+}
+.ibf-calc__value {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ibf-ink, #1b2333);
+}
+.ibf-calc__value-unit {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ibf-accent, #4f46e5);
+}
+.ibf-calc__note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-calc__note--warn {
+  color: #b9740a;
+  font-weight: 600;
+}
+.bp3-dark .ibf-calc__note--warn {
+  color: #e7b465;
+}
+
+.ibf-calc__assume {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-calc__assume-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ibf-calc__assume ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+
+/* Serial-dilution table */
+.ibf-calc__table-wrap {
+  max-height: min(34vh, 320px);
+  overflow: auto;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-surface, #fff);
+}
+
+.ibf-calc__table {
+  min-width: 420px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ibf-calc__table th,
+.ibf-calc__table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--ibf-border, #e6e9f0);
+}
+.ibf-calc__table th {
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 560px) {
+  .ibf-calc__body {
+    grid-template-columns: 1fr;
+  }
+  .ibf-calc__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid var(--ibf-border, #e6e9f0);
+    max-height: none;
+  }
+  .ibf-calc__fields {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "ab1-synthetic",
+  "source": "project-created deterministic chromatograms",
+  "license": "project repository license",
+  "generator": "scripts/corpus/generate-ab1-fixtures.py",
+  "warning": "Synthetic development fixtures; not instrument output",
+  "referenceLength": 60,
+  "cases": [
+    { "id": "clean", "readLength": 60, "verdict": "PASS", "variantCount": 0, "qcStatus": "pass" },
+    {
+      "id": "snv",
+      "readLength": 60,
+      "verdict": "FAIL",
+      "variantCount": 1,
+      "variant": { "type": "snv", "refPos": 30, "ref": "C", "read": "A" },
+      "qcStatus": "pass"
+    },
+    {
+      "id": "insertion",
+      "readLength": 62,
+      "verdict": "FAIL",
+      "variantCount": 1,
+      "variant": { "type": "insertion", "refPos": 25, "bases": "GG" },
+      "qcStatus": "pass"
+    },
+    {
+      "id": "deletion",
+      "readLength": 58,
+      "verdict": "FAIL",
+      "variantCount": 1,
+      "variant": { "type": "deletion", "refPos": 15, "bases": "AA" },
+      "qcStatus": "pass"
+    },
+    {
+      "id": "cross-origin-snv",
+      "readLength": 60,
+      "verdict": "FAIL",
+      "variantCount": 1,
+      "variant": { "type": "snv", "refPos": 0, "ref": "A", "read": "C" },
+      "crossesOrigin": true,
+      "qcStatus": "pass"
+    },
+    {
+      "id": "low-quality-mixed",
+      "readLength": 60,
+      "verdict": "PASS",
+      "variantCount": 0,
+      "qcStatus": "warn",
+      "lowQualityCount": 15,
+      "mixedPeakCount": 3
+    }
+  ]
+}

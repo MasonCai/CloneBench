@@ -1,0 +1,41 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+.codegraph/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Reference-only third-party codebase, provided for reference and NOT part of
+# this app. It carries its own nested .git repo; never commit it into this repo.
+plasmidpro-visualizer/
+
+# User-provided reference implementations and raw AB1 examples. Product-owned
+# synthetic fixtures live under tests/corpus/synthetic/ab1 instead.
+ab1/
+
+# Local agent launch configuration; each workstation may use different ports
+# and runtime commands.
+.claude/
+
+# Private/team-provided real sequences — never commit (see tests/corpus/MANIFEST.md)
+tests/corpus/fixtures/*
+!tests/corpus/fixtures/.gitkeep

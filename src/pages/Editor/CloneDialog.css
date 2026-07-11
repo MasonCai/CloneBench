@@ -1,0 +1,167 @@
+.ibf-clone.bp3-dialog {
+  width: 480px;
+  max-width: 92vw;
+}
+.ibf-clone__body {
+  padding: 16px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ibf-clone__method {
+  font-size: 12px;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-clone__frags {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 240px;
+  overflow: auto;
+}
+.ibf-clone__frag-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ibf-muted, #6b7589);
+  margin-bottom: 3px;
+}
+.ibf-clone__frag-len {
+  font-weight: 500;
+  color: var(--ibf-faint, #9aa3b5);
+}
+.ibf-clone__textarea {
+  font-family: "Source Code Pro", ui-monospace, Consolas, "Liberation Mono",
+    monospace;
+  font-size: 12px;
+  min-height: 46px;
+  resize: vertical;
+  word-break: break-all;
+}
+.ibf-clone__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ibf-clone__spacer {
+  flex: 1;
+}
+.ibf-clone__result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.ibf-clone__result.is-ok {
+  border: 1px solid var(--ibf-accent, #4f46e5);
+  background: var(--ibf-accent-soft, #eef0fe);
+}
+.ibf-clone__result.is-fail {
+  border: 1px solid #e2a23b;
+  background: #fdf4e3;
+  color: #8a5a12;
+  font-size: 13px;
+}
+.ibf-clone__result .ibf-library__glyph {
+  width: 90px;
+  height: 58px;
+  flex: none;
+}
+.ibf-clone__result-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ibf-accent, #4f46e5);
+}
+.ibf-clone__result-line {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ibf-ink, #1c2430);
+  font-variant-numeric: tabular-nums;
+}
+.ibf-clone__result-line.ibf-clone__muted {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-clone__footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Method selector (Gibson / Golden Gate) */
+.ibf-clone__methods {
+  display: inline-flex;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  overflow: hidden;
+  align-self: flex-start;
+}
+.ibf-clone__method-btn {
+  padding: 5px 14px;
+  border: none;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-muted, #6b7589);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ibf-clone__method-btn.is-on {
+  background: var(--ibf-accent-soft, #eef0fe);
+  color: var(--ibf-accent, #4f46e5);
+}
+.ibf-clone__enzyme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-clone__enzyme select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 6px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-ink, #1c2430);
+  font-size: 13px;
+}
+
+/* Restriction enzyme multi-select chips */
+.ibf-clone__re {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ibf-clone__re-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-clone__re-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ibf-clone__re-chip {
+  padding: 3px 9px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 999px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-ink, #1c2430);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ibf-clone__re-chip.is-on {
+  background: var(--ibf-accent, #4f46e5);
+  border-color: var(--ibf-accent, #4f46e5);
+  color: #fff;
+}

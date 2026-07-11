@@ -1,0 +1,180 @@
+/* ============================================================================
+   ibioflow global theme (Roadmap A2 — design system).
+   Modernizes Blueprint v3 (.bp3-*) app-wide so the editor's PORTALED menus /
+   dialogs / popovers (rendered at document.body, outside .ibf-editor) get the
+   same look as the in-place chrome, and Library / Editor / Verify stay
+   visually unified. COLORS / RADIUS / SHADOW / WEIGHT / HOVER / FOCUS ONLY —
+   never padding / margin / width / height / position — so no component layout
+   shifts (safe over OVE + Blueprint).
+   ========================================================================== */
+
+:root {
+  --ibf-accent: #4f46e5;
+  --ibf-accent-hover: #4338ca;
+  /* Solid CTA fill, decoupled from --ibf-accent: the accent doubles as
+     accent-colored TEXT on dark surfaces, so it must stay light in dark mode —
+     but a fill sitting behind white text needs the opposite (dark enough for
+     ≥4.5:1). In light mode the two coincide. */
+  --ibf-accent-fill: #4f46e5;
+  --ibf-accent-fill-hover: #4338ca;
+  --ibf-accent-soft: #eef0fe;
+  --ibf-ink: #1b2333;
+  --ibf-muted: #6b7589;
+  --ibf-border: #e6e9f0;
+  --ibf-surface: #ffffff;
+  --ibf-elevate: 0 4px 18px rgba(16, 24, 40, 0.1), 0 1px 3px rgba(16, 24, 40, 0.08);
+  /* Semantic status colors — the single source of truth for success/warn/
+     danger/info/neutral state (badges, verdict pills, coverage, warnings).
+     Each is a foreground paired with a -soft background; both flip in dark
+     mode below. Consumers must reference these, never hardcode status hex. */
+  --ibf-success: #0a8a55;
+  --ibf-success-soft: #e7f7ef;
+  --ibf-warn: #b9740a;
+  --ibf-warn-soft: #fdf3e1;
+  --ibf-danger: #d8204b;
+  --ibf-danger-soft: #fdebef;
+  --ibf-info: #2456c7;
+  --ibf-info-soft: #e9f0ff;
+  --ibf-neutral: #5a6678;
+  --ibf-neutral-soft: #eef1f5;
+}
+.bp3-dark {
+  --ibf-accent: #8b93ff;
+  --ibf-accent-hover: #a5acff;
+  /* Deeper than --ibf-accent (#8b93ff, a light lavender that gives white text
+     only ~2.8:1): white on #5b52e8 is ~6.5:1, so filled primary CTAs stay
+     legible in dark mode. */
+  --ibf-accent-fill: #5b52e8;
+  --ibf-accent-fill-hover: #6d64f0;
+  --ibf-accent-soft: #2c3350;
+  --ibf-ink: #eef2f8;
+  --ibf-muted: #9aa6b8;
+  --ibf-border: #3a4660;
+  --ibf-surface: #2a3442;
+  --ibf-elevate: 0 6px 22px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --ibf-success: #46d390;
+  --ibf-success-soft: #18352a;
+  --ibf-warn: #ffb259;
+  --ibf-warn-soft: #3a2e18;
+  --ibf-danger: #ff6f8b;
+  --ibf-danger-soft: #3a1f27;
+  --ibf-info: #8ab4ff;
+  --ibf-info-soft: #1e2a44;
+  --ibf-neutral: #aeb8c7;
+  --ibf-neutral-soft: #2a3340;
+}
+
+/* ---- buttons ---- */
+.bp3-button {
+  border-radius: 6px;
+  font-weight: 500;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease,
+    color 0.12s ease;
+}
+.bp3-button.bp3-minimal:hover {
+  background: var(--ibf-accent-soft);
+  color: var(--ibf-accent);
+}
+/* Solid primary fill is for real CTAs only — NOT minimal buttons. OVE's toolbar
+   icons are `bp3-minimal bp3-intent-primary`; filling them turned transparent
+   icon buttons into heavy indigo squares. Exclude minimal from the fill. */
+.bp3-button.bp3-intent-primary:not(.bp3-minimal) {
+  /* !important so the theme accent beats Blueprint's own primary gradient
+     regardless of CSS load order (same selector specificity otherwise). */
+  background-color: var(--ibf-accent-fill) !important;
+  background-image: none !important;
+}
+.bp3-button.bp3-intent-primary:not(.bp3-minimal):hover {
+  background-color: var(--ibf-accent-fill-hover) !important;
+}
+/* Minimal primary (e.g. OVE toolbar icons): accent as icon/text color, soft
+   hover background from the rule above — clean, not a filled block. */
+.bp3-button.bp3-minimal.bp3-intent-primary,
+.bp3-button.bp3-minimal.bp3-intent-primary .bp3-icon {
+  color: var(--ibf-accent);
+}
+.bp3-button:focus {
+  outline: 2px solid var(--ibf-accent);
+  outline-offset: 1px;
+}
+
+/* ---- menus (incl. portaled dropdowns) ---- */
+.bp3-menu {
+  border-radius: 8px;
+}
+.bp3-menu-item {
+  border-radius: 6px;
+  transition: background 0.1s ease;
+}
+.bp3-menu-item:hover,
+.bp3-menu-item.bp3-active,
+.bp3-menu-item.bp3-intent-primary.bp3-active {
+  background: var(--ibf-accent-soft);
+  color: var(--ibf-accent);
+}
+.bp3-menu-item.bp3-active .bp3-icon,
+.bp3-menu-item:hover .bp3-icon {
+  color: var(--ibf-accent);
+}
+
+/* ---- inputs / selects ---- */
+.bp3-input:focus,
+.bp3-input.bp3-active {
+  box-shadow:
+    0 0 0 1px var(--ibf-accent),
+    0 0 0 3px var(--ibf-accent-soft);
+}
+.bp3-control input:checked ~ .bp3-control-indicator {
+  background: var(--ibf-accent) !important;
+}
+
+/* ---- dialogs (portaled) ---- */
+.bp3-dialog {
+  border-radius: 12px;
+  box-shadow: var(--ibf-elevate);
+  overflow: hidden;
+}
+.bp3-dialog-header {
+  box-shadow: inset 0 -1px 0 var(--ibf-border);
+}
+.bp3-dialog-header .bp3-heading {
+  font-weight: 600;
+  color: var(--ibf-ink);
+}
+
+/* ---- popovers / tooltips (portaled) ---- */
+.bp3-popover .bp3-popover-content,
+.bp3-popover2 .bp3-popover2-content {
+  border-radius: 8px;
+}
+.bp3-popover,
+.bp3-popover2 {
+  border-radius: 8px;
+  box-shadow: var(--ibf-elevate);
+}
+
+/* ---- tabs ---- */
+.bp3-tab[aria-selected="true"] {
+  color: var(--ibf-accent);
+}
+.bp3-tab-indicator {
+  background-color: var(--ibf-accent) !important;
+}
+
+/* ---- cards / tags ---- */
+.bp3-card {
+  border-radius: 10px;
+}
+.bp3-tag.bp3-intent-primary {
+  background: var(--ibf-accent);
+}
+
+/* ---- spinner / progress in the accent ---- */
+.bp3-spinner .bp3-spinner-head {
+  stroke: var(--ibf-accent);
+}
+.bp3-progress-meter {
+  background-color: var(--ibf-accent);
+}

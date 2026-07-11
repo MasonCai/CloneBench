@@ -1,0 +1,13 @@
+.veRowViewSerialIndexView {
+  height: 100%;
+  position: absolute;
+  top: -2px;
+  width: 2px;
+}
+
+.veRowViewSerialIndex {
+  height: 100%;
+  width: 2px;
+  border-left: black dashed 2px;
+  /* cursor: ew-resize; */
+}

@@ -1,0 +1,47 @@
+{
+  "id": "restriction-scan-metadata-001",
+  "summary": {
+    "name": "synthetic restriction scan metadata case",
+    "circular": false,
+    "length": 33,
+    "featureCount": 0,
+    "crossesOrigin": false
+  },
+  "expectedRows": [
+    {
+      "name": "EcoRI",
+      "cutCount": 1,
+      "cutStyle": "inside",
+      "cutTop": 1,
+      "cutBottom": 5,
+      "length": 6,
+      "overhang": "5'",
+      "positions": [6],
+      "site": "GAATTC"
+    },
+    {
+      "name": "BsaI",
+      "cutCount": 1,
+      "cutStyle": "outside",
+      "cutTop": 7,
+      "cutBottom": 11,
+      "length": 6,
+      "overhang": "5'",
+      "positions": [22],
+      "site": "GGTCTC"
+    },
+    {
+      "name": "NotI",
+      "cutCount": 0,
+      "cutStyle": "inside",
+      "cutTop": 2,
+      "cutBottom": 6,
+      "length": 8,
+      "overhang": "5'",
+      "positions": [],
+      "site": "GCGGCCGC"
+    }
+  ],
+  "source": "synthetic",
+  "license": "project-created"
+}

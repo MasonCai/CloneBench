@@ -1,0 +1,14 @@
+{
+  "id": "common-features-t5",
+  "name": "synthetic common feature annotation case",
+  "circular": true,
+  "sequence": "ACTCACTATAGGGAAAAGGGGTTTTCCCCAAAATGTAAAACGACGGCCAGTCCCCACTGGCCGTCGTTTTACAAAAAGCTAGTTATTGCTCAGCGGTCCCCGGGGTTTTTAATACG",
+  "features": [
+    { "name": "expected forward M13", "start": 33, "end": 50, "strand": 1 },
+    { "name": "expected reverse M13", "start": 55, "end": 72, "strand": -1 },
+    { "name": "expected circular T7", "start": 109, "end": 12, "strand": 1 }
+  ],
+  "source": "synthetic",
+  "license": "project-created",
+  "purpose": "T5 common-feature matching coverage for forward, reverse-complement, and circular origin-crossing annotations."
+}

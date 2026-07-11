@@ -1,0 +1,278 @@
+.ibf-digest.bp3-dialog {
+  width: 460px;
+  max-width: 92vw;
+}
+.ibf-digest__body {
+  padding: 16px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ibf-digest__empty {
+  color: var(--ibf-muted, #6b7589);
+  font-size: 14px;
+  padding: 12px 0;
+  text-align: center;
+}
+
+.ibf-digest__setup {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ibf-surface, #fff) 88%, #eef3ff);
+}
+.ibf-digest__setup-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ibf-digest__slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ibf-digest__slot {
+  min-width: 0;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px dashed var(--ibf-border, #cfd5e3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.58);
+  color: var(--ibf-muted, #6b7589);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ibf-digest__slot.is-filled {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--ibf-accent, #4f46e5) 44%, #fff);
+  background: #fff;
+  color: var(--ibf-ink, #1c2430);
+  cursor: pointer;
+}
+.ibf-digest__slot.is-filled:hover {
+  border-color: var(--ibf-accent, #4f46e5);
+}
+.ibf-digest__slot span {
+  color: var(--ibf-muted, #6b7589);
+  font-weight: 600;
+}
+
+/* Enzyme chips (toggle which enzymes are in the digest) */
+.ibf-digest__enzymes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 116px;
+  overflow: auto;
+}
+.ibf-digest__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 999px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-ink, #1c2430);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+.ibf-digest__chip:hover {
+  border-color: var(--ibf-accent, #4f46e5);
+}
+.ibf-digest__chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.ibf-digest__chip.is-on {
+  background: var(--ibf-accent, #4f46e5);
+  border-color: var(--ibf-accent, #4f46e5);
+  color: #fff;
+}
+.ibf-digest__chip-cuts {
+  font-weight: 500;
+  opacity: 0.75;
+}
+.ibf-digest__no-matches {
+  width: 100%;
+  padding: 8px 0;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Gel + fragment list */
+.ibf-digest__result {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.ibf-digest__gel {
+  width: 180px;
+  height: auto;
+  background: linear-gradient(180deg, #2b3245, #20263a);
+  border-radius: 8px;
+}
+.ibf-digest__lane {
+  fill: rgba(255, 255, 255, 0.05);
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+}
+.ibf-digest__band {
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.ibf-digest__band--ladder {
+  stroke: rgba(190, 200, 230, 0.55);
+}
+.ibf-digest__band--sample {
+  stroke: #8ab4ff;
+  cursor: pointer;
+}
+.ibf-digest__band--sample.is-active {
+  stroke: #ffd166;
+  stroke-width: 4;
+}
+.ibf-digest__band-label {
+  fill: rgba(200, 210, 235, 0.7);
+  font-size: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.ibf-digest__lane-label {
+  fill: rgba(210, 218, 240, 0.85);
+  font-size: 8px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.ibf-digest__sizes-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ibf-muted, #6b7589);
+  margin-bottom: 6px;
+}
+.ibf-digest__sizes-list {
+  margin: 0;
+  padding-left: 0;
+  max-height: 300px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--ibf-ink, #1c2430);
+  list-style: none;
+}
+.ibf-digest__sizes-list li {
+  padding: 0;
+}
+.ibf-digest__fragment {
+  width: 100%;
+  min-height: 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+.ibf-digest__fragment:hover,
+.ibf-digest__fragment:focus-within,
+.ibf-digest__fragment.is-active {
+  border-color: color-mix(in srgb, var(--ibf-accent, #4f46e5) 28%, #fff);
+  background: color-mix(in srgb, var(--ibf-accent, #4f46e5) 8%, #fff);
+  outline: none;
+}
+.ibf-digest__fragment-main {
+  min-width: 0;
+  min-height: 28px;
+  display: grid;
+  grid-template-columns: minmax(76px, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 2px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ibf-digest__fragment-main:focus {
+  outline: none;
+}
+.ibf-digest__fragment-size {
+  font-weight: 700;
+}
+.ibf-digest__fragment-source {
+  min-width: 0;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ibf-digest__fragment-copy.bp3-button,
+.ibf-digest__fragment-open.bp3-button {
+  min-width: 26px;
+  min-height: 26px;
+  color: var(--ibf-muted, #6b7589);
+}
+.ibf-digest__fragment-copy.bp3-button:hover,
+.ibf-digest__fragment-copy.bp3-button:focus,
+.ibf-digest__fragment-open.bp3-button:hover,
+.ibf-digest__fragment-open.bp3-button:focus {
+  color: var(--ibf-accent, #4f46e5);
+}
+.ibf-digest__footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Cut-site map (where the selected enzymes cut) */
+.ibf-digest__map {
+  width: 220px;
+  height: 150px;
+  align-self: center;
+}
+.ibf-digest__map-ring,
+.ibf-digest__map-line {
+  fill: none;
+  stroke: var(--ibf-border, #cfd5e3);
+  stroke-width: 2.5;
+}
+.ibf-digest__map-tick {
+  stroke: var(--ibf-accent, #4f46e5);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ibf-digest__map-label {
+  fill: var(--ibf-ink, #1c2430);
+  font-size: 8px;
+  font-weight: 600;
+}
+.ibf-digest__map-center {
+  fill: var(--ibf-muted, #6b7589);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}

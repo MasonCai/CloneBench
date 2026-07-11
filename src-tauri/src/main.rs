@@ -1,0 +1,64 @@
+// Prevents additional console window on Windows in release, DO NOT REMOVE!!
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod commands;
+mod db;
+mod safety;
+
+use std::sync::Mutex;
+
+use tauri::Manager;
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .setup(|app| {
+            let db_path = app
+                .path()
+                .app_data_dir()
+                .expect("resolve app data dir")
+                .join("library.sqlite");
+            let conn = db::open(&db_path).expect("open library database");
+            // Startup integrity probe — logged, never blocks launch.
+            match db::healthcheck(&conn) {
+                Ok(r) if r != "ok" => eprintln!("library integrity_check: {r}"),
+                Err(e) => eprintln!("library healthcheck error: {e}"),
+                _ => {}
+            }
+            app.manage(commands::AppState {
+                conn: Mutex::new(conn),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::library_list_sequences,
+            commands::library_list_deleted_sequences,
+            commands::library_search_sequences,
+            commands::library_get_sequence,
+            commands::library_create_sequence,
+            commands::library_update_sequence,
+            commands::library_delete_sequence,
+            commands::library_restore_sequence,
+            commands::library_duplicate_sequence,
+            commands::library_move_sequence,
+            commands::library_list_folders,
+            commands::library_create_folder,
+            commands::library_rename_folder,
+            commands::library_delete_folder,
+            commands::library_list_versions,
+            commands::library_get_sequence_version,
+            commands::library_restore_version,
+            commands::library_create_verification_record,
+            commands::library_list_verification_records,
+            commands::library_get_verification_record,
+            commands::library_delete_verification_record,
+            commands::library_healthcheck,
+            commands::library_create_backup,
+            commands::library_list_backups,
+            commands::library_restore_backup,
+            commands::library_export_all,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

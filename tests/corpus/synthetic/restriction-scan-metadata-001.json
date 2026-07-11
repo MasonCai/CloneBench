@@ -1,0 +1,10 @@
+{
+  "id": "restriction-scan-metadata-001",
+  "name": "synthetic restriction scan metadata case",
+  "circular": false,
+  "sequence": "AAAAAGAATTCAAAAGGTCTCAAAAAAAAAAAA",
+  "features": [],
+  "source": "synthetic",
+  "license": "project-created",
+  "purpose": "restriction scan row metadata for inside-site and Type IIS outside-site cutters"
+}

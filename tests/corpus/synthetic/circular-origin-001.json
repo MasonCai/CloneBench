@@ -1,0 +1,12 @@
+{
+  "id": "circular-origin-001",
+  "name": "synthetic circular origin case",
+  "circular": true,
+  "sequence": "ATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGC",
+  "features": [
+    { "name": "origin_crossing_feature", "start": 110, "end": 10, "strand": 1 },
+    { "name": "normal_feature", "start": 20, "end": 60, "strand": 1 }
+  ],
+  "source": "synthetic",
+  "license": "project-created"
+}

@@ -1,0 +1,422 @@
+.ibf-enzyme.bp3-dialog {
+  width: min(1060px, 96vw);
+  max-width: 94vw;
+}
+
+.ibf-enzyme__body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 440px;
+}
+
+.ibf-enzyme--dock {
+  display: flex;
+  overflow: hidden;
+  background: var(--ibf-surface, #fff);
+}
+
+.ibf-enzyme--dock .ibf-enzyme__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ibf-enzyme--dock .ibf-enzyme__nav {
+  flex: 0 0 auto;
+  flex-direction: row;
+  overflow-x: auto;
+  padding: 8px 10px;
+  border-right: 0;
+  border-bottom: 1px solid var(--ibf-border, #e6e9f0);
+}
+
+.ibf-enzyme--dock .ibf-enzyme__nav-item {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ibf-enzyme--dock .ibf-enzyme__panel {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+  padding: 12px 14px 18px;
+}
+
+.ibf-enzyme__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--ibf-border, #e6e9f0);
+}
+
+.ibf-enzyme__nav-item {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ibf-ink, #1b2333);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ibf-enzyme__nav-item:hover,
+.ibf-enzyme__nav-item.is-active {
+  background: var(--ibf-accent-soft, #eef0fe);
+  color: var(--ibf-accent, #4f46e5);
+}
+
+.ibf-enzyme__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(82vh, 760px);
+  overflow: auto;
+  padding: 16px 18px 18px;
+}
+
+.ibf-enzyme__field,
+.ibf-enzyme__controls label,
+.ibf-enzyme__end-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ibf-enzyme__field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ibf-enzyme__field-meta {
+  overflow: hidden;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-enzyme__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ibf-enzyme__controls--wide label {
+  min-width: 140px;
+  flex: 1 1 140px;
+}
+
+.ibf-enzyme__controls input,
+.ibf-enzyme__controls select,
+.ibf-enzyme__field textarea {
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-ink, #1b2333);
+  font-size: 12.5px;
+}
+
+.ibf-enzyme__controls input,
+.ibf-enzyme__controls select {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  font-weight: 500;
+}
+
+.ibf-enzyme__field textarea {
+  min-height: 120px;
+  resize: vertical;
+  padding: 8px 10px;
+  font-family: "Source Code Pro", ui-monospace, Consolas, "Liberation Mono", monospace;
+  line-height: 1.45;
+}
+
+.ibf-enzyme__field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ibf-enzyme__result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ibf-enzyme__show-map {
+  align-self: flex-start;
+  padding: 7px 11px;
+  border: 1px solid rgba(79, 70, 229, 0.28);
+  border-radius: 7px;
+  background: var(--ibf-accent-soft, #eef0fe);
+  color: var(--ibf-accent, #4f46e5);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ibf-enzyme__show-map:hover {
+  border-color: var(--ibf-accent, #4f46e5);
+}
+
+.ibf-enzyme__result--invalid,
+.ibf-enzyme__warnings,
+.ibf-enzyme__ok,
+.ibf-enzyme__note {
+  padding: 9px 11px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-muted, #6b7589);
+  font-size: 12px;
+}
+
+.ibf-enzyme__warnings ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+}
+
+.ibf-enzyme__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.ibf-enzyme__metrics div {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-accent-soft, #eef0fe);
+}
+
+.ibf-enzyme__metrics span {
+  display: block;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11px;
+}
+
+.ibf-enzyme__metrics strong {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--ibf-ink, #1b2333);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-enzyme__table-wrap {
+  max-height: min(36vh, 340px);
+  overflow: auto;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-surface, #fff);
+}
+
+.ibf-enzyme__table {
+  min-width: 620px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.ibf-enzyme__table th,
+.ibf-enzyme__table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--ibf-border, #e6e9f0);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ibf-enzyme__table th {
+  color: var(--ibf-muted, #6b7589);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ibf-enzyme__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 118px;
+  overflow: auto;
+  padding: 1px;
+}
+
+.ibf-enzyme__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 150px;
+  padding: 4px 8px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 999px;
+  background: var(--ibf-surface, #fff);
+  color: var(--ibf-ink, #1b2333);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ibf-enzyme__chip span {
+  color: var(--ibf-muted, #6b7589);
+  font-size: 10.5px;
+}
+
+.ibf-enzyme__chip:hover {
+  border-color: var(--ibf-accent, #4f46e5);
+}
+
+.ibf-enzyme__chip.is-on {
+  background: var(--ibf-accent, #4f46e5);
+  border-color: var(--ibf-accent, #4f46e5);
+  color: #fff;
+}
+
+.ibf-enzyme__chip.is-on span {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.ibf-enzyme__gel-row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ibf-enzyme__gel {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2b3245, #20263a);
+}
+
+.ibf-enzyme__gel-lane {
+  fill: rgba(255, 255, 255, 0.05);
+  stroke: rgba(255, 255, 255, 0.13);
+}
+
+.ibf-enzyme__gel-band {
+  stroke: #8ab4ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ibf-enzyme__gel-label {
+  fill: rgba(220, 228, 250, 0.82);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ibf-enzyme__gel-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ibf-enzyme__end-grid,
+.ibf-enzyme__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ibf-enzyme__end-editor,
+.ibf-enzyme__card {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  background: var(--ibf-surface, #fff);
+}
+
+.ibf-enzyme__end-editor strong,
+.ibf-enzyme__card strong {
+  color: var(--ibf-ink, #1b2333);
+  font-size: 12.5px;
+}
+
+.ibf-enzyme__card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 12px;
+}
+
+.ibf-enzyme__compat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.ibf-enzyme__compat strong {
+  font-size: 14px;
+}
+
+.ibf-enzyme__compat.is-compatible {
+  border-color: #8fbc8f;
+  background: #f1faf2;
+  color: #24552a;
+}
+
+.ibf-enzyme__compat.is-incompatible {
+  border-color: #e3b1b1;
+  background: #fff6f6;
+  color: #7f1d1d;
+}
+
+.ibf-enzyme__reason {
+  color: #7f1d1d;
+}
+
+@media (max-width: 720px) {
+  .ibf-enzyme__body {
+    grid-template-columns: 1fr;
+  }
+
+  .ibf-enzyme__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--ibf-border, #e6e9f0);
+  }
+
+  .ibf-enzyme__field-grid,
+  .ibf-enzyme__gel-row,
+  .ibf-enzyme__end-grid,
+  .ibf-enzyme__cards {
+    grid-template-columns: 1fr;
+  }
+
+  .ibf-enzyme__field-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .ibf-enzyme__field-meta {
+    text-align: left;
+  }
+}

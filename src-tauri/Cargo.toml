@@ -1,0 +1,27 @@
+[package]
+name = "CloneBench"
+version = "0.0.0"
+description = "CloneBench desktop molecular cloning workbench"
+authors = ["you"]
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+# T2 storage: rusqlite with bundled SQLite (FTS5 included) — no system dependency,
+# correct native binary on every platform.
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+uuid = { version = "1", features = ["v4"] }
+time = { version = "0.3", features = ["formatting"] }
+sha2 = "0.10"
+
+[package.metadata.bundle]
+icon = [ "icons/icon.png" ]

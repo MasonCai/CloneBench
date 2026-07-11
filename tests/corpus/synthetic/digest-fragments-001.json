@@ -1,0 +1,14 @@
+{
+  "id": "digest-fragments-001",
+  "name": "synthetic restriction digest fragment case",
+  "circular": true,
+  "sequence": "AACCGGTTAA",
+  "features": [],
+  "cuts": [
+    { "name": "EcoRI", "pos": 3 },
+    { "name": "BamHI", "pos": 7 }
+  ],
+  "source": "synthetic",
+  "license": "project-created",
+  "purpose": "restriction digest fragment geometry with circular origin crossing"
+}

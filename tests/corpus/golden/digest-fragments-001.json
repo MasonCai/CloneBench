@@ -1,0 +1,43 @@
+{
+  "id": "digest-fragments-001",
+  "summary": {
+    "name": "synthetic restriction digest fragment case",
+    "circular": true,
+    "length": 10,
+    "featureCount": 0,
+    "crossesOrigin": false
+  },
+  "digest": {
+    "circularFragments": [
+      { "start": 3, "end": 7, "length": 4 },
+      { "start": 7, "end": 3, "length": 6 }
+    ],
+    "linearFragments": [
+      { "start": 0, "end": 3, "length": 3 },
+      { "start": 3, "end": 7, "length": 4 },
+      { "start": 7, "end": 10, "length": 3 }
+    ],
+    "circularDetails": [
+      {
+        "start": 7,
+        "end": 3,
+        "length": 6,
+        "sourceIndex": 1,
+        "startCuts": ["BamHI"],
+        "endCuts": ["EcoRI"]
+      },
+      {
+        "start": 3,
+        "end": 7,
+        "length": 4,
+        "sourceIndex": 0,
+        "startCuts": ["EcoRI"],
+        "endCuts": ["BamHI"]
+      }
+    ],
+    "wrapSelection": { "start": 7, "end": 2 },
+    "wrapSequence": "TAAAAC"
+  },
+  "source": "synthetic",
+  "license": "project-created"
+}

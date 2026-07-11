@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "source": "project-created deterministic synthetic chromatograms",
+  "license": "project repository license",
+  "warning": "Synthetic development fixtures; not instrument output",
+  "reference": "reference.fasta",
+  "cases": [
+    {
+      "id": "clean",
+      "file": "clean.ab1",
+      "readLength": 60
+    },
+    {
+      "id": "snv",
+      "file": "snv.ab1",
+      "readLength": 60
+    },
+    {
+      "id": "insertion",
+      "file": "insertion.ab1",
+      "readLength": 62
+    },
+    {
+      "id": "deletion",
+      "file": "deletion.ab1",
+      "readLength": 58
+    },
+    {
+      "id": "cross-origin-snv",
+      "file": "cross-origin-snv.ab1",
+      "readLength": 60
+    },
+    {
+      "id": "low-quality-mixed",
+      "file": "low-quality-mixed.ab1",
+      "readLength": 60
+    }
+  ]
+}

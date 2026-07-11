@@ -1,0 +1,365 @@
+// Verification record payload builder.
+//
+// This layer turns UI-friendly verification results into a storage-friendly,
+// privacy-preserving evidence payload. It deliberately keeps only summary
+// fields; raw reads, raw references, quality arrays, and gapped alignment
+// strings stay out of the durable record by default.
+
+import { VERDICT } from "./verifySequencing.js";
+
+export const VERIFICATION_RECORD_ENGINE = "verifySequencing";
+export const VERIFICATION_RECORD_ENGINE_VERSION = "v0.2-exact-match";
+
+export const VERIFICATION_RECORD_VERDICT = Object.freeze({
+  ...VERDICT,
+  BLOCKED: "BLOCKED",
+});
+
+export const VERIFICATION_RECORD_SOURCE_SURFACE = Object.freeze({
+  EDITOR: "editor",
+  RESULTS_WORKSPACE: "results_workspace",
+});
+
+const ALLOWED_VERDICTS = new Set(Object.values(VERIFICATION_RECORD_VERDICT));
+const ALLOWED_SOURCE_SURFACES = new Set(
+  Object.values(VERIFICATION_RECORD_SOURCE_SURFACE),
+);
+const VARIANT_KEYS = Object.freeze([
+  "type",
+  "refPos",
+  "ref",
+  "read",
+  "bases",
+  "readId",
+]);
+
+const isObject = (value) =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const requireObject = (value, name) => {
+  if (!isObject(value)) {
+    throw new TypeError(`${name} must be an object`);
+  }
+  return value;
+};
+
+const requireNonEmptyString = (value, name) => {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new TypeError(`${name} must be a non-empty string`);
+  }
+  return value;
+};
+
+const requirePositiveInteger = (value, name) => {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new TypeError(`${name} must be a positive integer`);
+  }
+  return value;
+};
+
+const numberOr = (value, fallback, name) => {
+  const resolved = value ?? fallback;
+  if (typeof resolved !== "number" || !Number.isFinite(resolved)) {
+    throw new TypeError(`${name} must be a finite number`);
+  }
+  return resolved;
+};
+
+const integerOr = (value, fallback, name) => {
+  const resolved = value ?? fallback;
+  if (!Number.isInteger(resolved) || resolved < 0) {
+    throw new TypeError(`${name} must be a non-negative integer`);
+  }
+  return resolved;
+};
+
+const booleanOr = (value, fallback) =>
+  typeof value === "boolean" ? value : fallback;
+
+const stringOrNull = (value) =>
+  typeof value === "string" && value.trim() !== "" ? value : null;
+
+const arrayOfStrings = (value) =>
+  Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+
+export const normalizeVerificationVerdict = (result) => {
+  const r = requireObject(result, "result");
+  if (r.importReport?.blocked === true) {
+    return VERIFICATION_RECORD_VERDICT.BLOCKED;
+  }
+  if (!ALLOWED_VERDICTS.has(r.verdict)) {
+    throw new TypeError(
+      `unsupported verification verdict: ${String(r.verdict)}`,
+    );
+  }
+  return r.verdict;
+};
+
+const sanitizeVariant = (variant) => {
+  const v = requireObject(variant, "variant");
+  const sanitized = {};
+  for (const key of VARIANT_KEYS) {
+    if (v[key] !== undefined) sanitized[key] = v[key];
+  }
+  return sanitized;
+};
+
+const summarizeRead = (read) => {
+  const r = requireObject(read, "read");
+  const variants = Array.isArray(r.variants) ? r.variants : [];
+  const aligned = r.aligned === true;
+
+  return {
+    id: r.id ?? null,
+    aligned,
+    identity: numberOr(r.identity, 0, "read.identity"),
+    refStart: aligned ? integerOr(r.refStart, null, "read.refStart") : null,
+    refEnd: aligned ? integerOr(r.refEnd, null, "read.refEnd") : null,
+    strand: r.strand === 1 || r.strand === -1 ? r.strand : null,
+    crossesOrigin: Boolean(r.crossesOrigin),
+    variantCount: variants.length,
+  };
+};
+
+export const buildVerificationEvidence = (
+  result,
+  {
+    engine = VERIFICATION_RECORD_ENGINE,
+    engineVersion = VERIFICATION_RECORD_ENGINE_VERSION,
+  } = {},
+) => {
+  const r = requireObject(result, "result");
+  const evidence = requireObject(r.evidence, "result.evidence");
+  const reads = Array.isArray(r.reads) ? r.reads.map(summarizeRead) : [];
+  const variants = Array.isArray(r.variants)
+    ? r.variants.map(sanitizeVariant)
+    : [];
+
+  const referenceLength = integerOr(
+    evidence.referenceLength,
+    null,
+    "evidence.referenceLength",
+  );
+  const coverage = numberOr(evidence.coverage, null, "evidence.coverage");
+  if (coverage < 0 || coverage > 1) {
+    throw new TypeError("evidence.coverage must be between 0 and 1");
+  }
+
+  const variantCount = integerOr(
+    evidence.variantCount,
+    variants.length,
+    "evidence.variantCount",
+  );
+
+  return {
+    engine,
+    engineVersion,
+    referenceLength,
+    circular: booleanOr(evidence.circular, true),
+    coverage,
+    totalReads: integerOr(
+      evidence.totalReads,
+      reads.length,
+      "evidence.totalReads",
+    ),
+    alignedReads: integerOr(
+      evidence.alignedReads,
+      reads.filter((read) => read.aligned).length,
+      "evidence.alignedReads",
+    ),
+    unalignedReads: Array.isArray(evidence.unalignedReads)
+      ? [...evidence.unalignedReads]
+      : [],
+    variantCount,
+    variantsByType: {
+      snv: integerOr(evidence.variantsByType?.snv, 0, "variantsByType.snv"),
+      insertion: integerOr(
+        evidence.variantsByType?.insertion,
+        0,
+        "variantsByType.insertion",
+      ),
+      deletion: integerOr(
+        evidence.variantsByType?.deletion,
+        0,
+        "variantsByType.deletion",
+      ),
+    },
+    reads,
+    variants,
+  };
+};
+
+const normalizeInspect = (inspect) => {
+  if (!isObject(inspect)) {
+    return {
+      ok: true,
+      blockingErrors: [],
+      formatWarnings: [],
+      lossy: false,
+      severity: "info",
+    };
+  }
+
+  return {
+    ok: inspect.ok !== false,
+    blockingErrors: arrayOfStrings(inspect.blockingErrors),
+    formatWarnings: arrayOfStrings(inspect.formatWarnings),
+    lossy: inspect.lossy === true,
+    severity:
+      inspect.severity === "error" || inspect.severity === "warning"
+        ? inspect.severity
+        : "info",
+  };
+};
+
+export const normalizeImportReport = (importReport) => {
+  if (!isObject(importReport)) {
+    return {
+      reference: normalizeInspect(null),
+      reads: [],
+      anyLossy: false,
+      blocked: false,
+    };
+  }
+
+  return {
+    reference: normalizeInspect(importReport.reference),
+    reads: Array.isArray(importReport.reads)
+      ? importReport.reads.map((read) => ({
+          id: read?.id ?? null,
+          ...normalizeInspect(read),
+        }))
+      : [],
+    anyLossy: importReport.anyLossy === true,
+    blocked: importReport.blocked === true,
+  };
+};
+
+export const normalizeInputFileMetadata = (files = []) => {
+  const fileList = Array.isArray(files) ? files : [files];
+
+  return fileList
+    .filter((file) => isObject(file))
+    .map((file) => {
+      const bytes = file.bytes ?? file.size ?? null;
+      if (
+        bytes !== null &&
+        (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0)
+      ) {
+        throw new TypeError("input file bytes must be a non-negative number");
+      }
+
+      return {
+        role: stringOrNull(file.role) ?? "input",
+        name: stringOrNull(file.name ?? file.fileName) ?? "unnamed",
+        bytes,
+        sha256: stringOrNull(file.sha256 ?? file.checksum),
+      };
+    });
+};
+
+export const createVerificationRecordPayload = ({
+  sequenceId,
+  sequenceVersion,
+  sourceSurface,
+  referenceName,
+  referenceChecksum,
+  result,
+  inputFiles = [],
+  userNote = null,
+  createdAt = new Date().toISOString(),
+} = {}) => {
+  requireNonEmptyString(sequenceId, "sequenceId");
+  requirePositiveInteger(sequenceVersion, "sequenceVersion");
+  requireNonEmptyString(referenceName, "referenceName");
+  requireNonEmptyString(referenceChecksum, "referenceChecksum");
+  requireNonEmptyString(createdAt, "createdAt");
+
+  if (!ALLOWED_SOURCE_SURFACES.has(sourceSurface)) {
+    throw new TypeError(
+      `unsupported verification source surface: ${sourceSurface}`,
+    );
+  }
+
+  const evidence = buildVerificationEvidence(result);
+  const verdict = normalizeVerificationVerdict(result);
+
+  return {
+    sequenceId,
+    sequenceVersion,
+    sourceSurface,
+    referenceName,
+    referenceChecksum,
+    referenceLength: evidence.referenceLength,
+    referenceCircular: evidence.circular,
+    verdict,
+    coverage: evidence.coverage,
+    totalReads: evidence.totalReads,
+    alignedReads: evidence.alignedReads,
+    variantCount: evidence.variantCount,
+    evidence,
+    importReport: normalizeImportReport(result?.importReport),
+    inputFiles: normalizeInputFileMetadata(inputFiles),
+    userNote: userNote == null ? null : String(userNote),
+    createdAt,
+  };
+};
+
+// Exact Tauri command shape shared by Editor Verify and the batch results
+// workspace. Keeping JSON serialization here prevents the two surfaces from
+// silently persisting different evidence contracts.
+export const createVerificationRecordInput = (options = {}) => {
+  const payload = createVerificationRecordPayload(options);
+  return {
+    sequenceId: payload.sequenceId,
+    expectedSequenceVersion: payload.sequenceVersion,
+    sourceSurface: payload.sourceSurface,
+    referenceName: payload.referenceName,
+    referenceChecksum: payload.referenceChecksum,
+    referenceLength: payload.referenceLength,
+    referenceCircular: payload.referenceCircular,
+    verdict: payload.verdict,
+    coverage: payload.coverage,
+    totalReads: payload.totalReads,
+    alignedReads: payload.alignedReads,
+    variantCount: payload.variantCount,
+    evidenceJson: JSON.stringify(payload.evidence),
+    importReportJson: JSON.stringify(payload.importReport),
+    inputFilesJson: JSON.stringify(payload.inputFiles),
+    userNote: payload.userNote,
+  };
+};
+
+export const coveredRangesFromVerificationEvidence = (evidence) => {
+  const length = Number(evidence?.referenceLength);
+  if (!Number.isInteger(length) || length <= 0) return [];
+  const circular = Boolean(evidence?.circular);
+  const ranges = [];
+  for (const read of Array.isArray(evidence?.reads) ? evidence.reads : []) {
+    if (
+      read?.aligned !== true ||
+      !Number.isInteger(read.refStart) ||
+      !Number.isInteger(read.refEnd)
+    ) {
+      continue;
+    }
+    const start = Math.max(0, Math.min(length - 1, read.refStart));
+    const end = Math.max(0, Math.min(length - 1, read.refEnd));
+    if (circular && (read.crossesOrigin || end < start)) {
+      ranges.push({ start, end: length - 1 }, { start: 0, end });
+    } else if (end >= start) {
+      ranges.push({ start, end });
+    }
+  }
+  const sorted = ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged = [];
+  for (const range of sorted) {
+    const previous = merged[merged.length - 1];
+    if (previous && range.start <= previous.end + 1) {
+      previous.end = Math.max(previous.end, range.end);
+    } else {
+      merged.push({ ...range });
+    }
+  }
+  return merged;
+};

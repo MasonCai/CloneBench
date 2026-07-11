@@ -1,0 +1,700 @@
+.ibf-editor {
+  /* shared design tokens (kept in sync with the /verify panel) */
+  --ibf-accent: #4f46e5;
+  --ibf-accent-soft: #eef0fe;
+  --ibf-ink: #1b2333;
+  --ibf-muted: #6b7589;
+  --ibf-border: #e6e9f0;
+  --ibf-surface: #ffffff;
+  --ibf-canvas: #f3f5fb;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--ibf-canvas);
+}
+
+.ibf-editor-shell {
+  background: var(--ibf-canvas);
+}
+
+.ibf-editor-shell .ibf-rail--compact {
+  flex-basis: 64px;
+  width: 64px;
+}
+
+.ibf-editor__bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #ffffff, #fbfcfe);
+  border-bottom: 1px solid var(--ibf-border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+.ibf-editor__bar .bp3-button.bp3-minimal {
+  font-weight: 500;
+  color: var(--ibf-accent);
+}
+
+.ibf-editor__export-button,
+.ibf-editor__tools-button {
+  flex: 0 0 auto;
+}
+
+.ibf-editor__context {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 2px;
+}
+
+.ibf-editor__context-label {
+  color: var(--ibf-muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.ibf-editor__context strong {
+  overflow: hidden;
+  max-width: min(36vw, 420px);
+  color: var(--ibf-ink);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-editor__context span:not(.ibf-editor__context-label) {
+  overflow: hidden;
+  max-width: min(36vw, 420px);
+  color: var(--ibf-muted);
+  font-size: 11.5px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-editor__bar-spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+
+.ibf-editor__document-tabs {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--ibf-border);
+  background: #f7f8fc;
+  scrollbar-width: thin;
+}
+
+.ibf-editor__construction {
+  background: #f8fafc;
+  border-bottom: 1px solid #dbe4ee;
+  color: #334155;
+  padding: 8px 16px;
+}
+
+.ibf-editor__construction summary {
+  color: #0f172a;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.ibf-editor__construction-grid {
+  display: grid;
+  gap: 10px 24px;
+  grid-template-columns: minmax(280px, 2fr) minmax(220px, 1fr);
+  margin-top: 8px;
+}
+
+.ibf-editor__construction-grid > div {
+  display: grid;
+  gap: 4px;
+}
+
+.ibf-editor__construction-grid ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ibf-editor__document-tablist {
+  display: flex;
+  align-items: stretch;
+  min-width: min-content;
+  height: 36px;
+  padding: 4px 8px 0;
+}
+
+.ibf-editor__document-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 132px;
+  max-width: 230px;
+  margin-right: 3px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  color: var(--ibf-muted);
+}
+
+.ibf-editor__document-tab:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.ibf-editor__document-tab.is-active {
+  border-color: var(--ibf-border);
+  background: var(--ibf-surface);
+  color: var(--ibf-ink);
+  box-shadow: 0 -1px 2px rgba(16, 24, 40, 0.025);
+}
+
+.ibf-editor__document-tab-target {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 31px;
+  padding: 0 27px 0 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ibf-editor__document-tab-target:focus-visible,
+.ibf-editor__document-tab-close:focus-visible {
+  outline: 2px solid rgba(79, 70, 229, 0.45);
+  outline-offset: -2px;
+}
+
+.ibf-editor__document-role {
+  display: inline-grid;
+  flex: 0 0 20px;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: #e9ecf4;
+  color: #526078;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.ibf-editor__document-tab[data-document-role="vector"]
+  .ibf-editor__document-role {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.ibf-editor__document-tab[data-document-role="product"]
+  .ibf-editor__document-role {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+.ibf-editor__document-tab[data-document-role="reference"]
+  .ibf-editor__document-role {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ibf-editor__document-name {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-editor__document-statuses {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.ibf-editor__document-statuses .is-dirty {
+  color: #d97706;
+}
+.ibf-editor__document-statuses .is-readonly {
+  color: #64748b;
+}
+.ibf-editor__document-statuses .is-verification-pass {
+  color: #059669;
+}
+.ibf-editor__document-statuses .is-verification-warn,
+.ibf-editor__document-statuses .is-stale {
+  color: #d97706;
+}
+.ibf-editor__document-statuses .is-verification-fail {
+  color: #dc2626;
+}
+
+.ibf-editor__document-tab-close {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #8992a3;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ibf-editor__document-tab-close:hover {
+  background: #eceff5;
+  color: #374151;
+}
+
+.ibf-editor__layout-switcher {
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-canvas);
+}
+
+.ibf-editor__layout-switcher .bp3-button {
+  min-height: 26px;
+  border-radius: 6px !important;
+  color: var(--ibf-muted);
+  font-size: 11px;
+}
+
+.ibf-editor__layout-switcher .bp3-button.bp3-active {
+  background: var(--ibf-surface);
+  color: var(--ibf-accent);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+}
+
+.ibf-editor__map-export {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: 248px;
+  padding: 12px;
+  background: var(--ibf-surface);
+  color: var(--ibf-ink);
+}
+
+.ibf-editor-export-popover .bp3-popover-content {
+  border-radius: 8px;
+}
+
+.ibf-editor__dpi,
+.ibf-editor__map-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #5c7080;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ibf-editor__dpi {
+  justify-content: space-between;
+}
+
+.ibf-editor__map-kind {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ibf-editor__dpi input,
+.ibf-editor__map-kind select {
+  width: 100%;
+  height: 24px;
+  padding: 2px 6px;
+  border: 1px solid rgba(16, 22, 26, 0.2);
+  border-radius: 3px;
+  background: #ffffff;
+  color: #182026;
+}
+
+.ibf-editor__dpi input {
+  width: 92px;
+}
+
+.ibf-editor__map-export-actions {
+  display: flex;
+}
+
+.ibf-editor__map-export-actions .bp3-button {
+  flex: 1 1 0;
+}
+
+.ibf-map-export-host {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  z-index: -1;
+  width: 1200px;
+  height: 720px;
+  overflow: visible;
+  pointer-events: none;
+  background: #ffffff;
+  color: #202b33;
+}
+
+.ibf-map-export-host .veLinearView,
+.ibf-map-export-host .veLinearView .veRowItemWrapper {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.ibf-editor__body {
+  flex: 1 1 auto;
+  position: relative;
+  display: flex;
+  min-height: 0;
+  width: 100%;
+  /* Clip OVE to its area so it doesn't bleed over the verification panel when
+     the panel opens and the body shrinks; OVE keeps its own internal scroll. */
+  overflow: hidden;
+}
+
+.ibf-editor__body > .veEditor {
+  flex: 1 1 auto;
+  width: 0 !important;
+  min-width: 0;
+}
+
+.ibf-editor__body .reflex-container.vertical > .reflex-element.ve-panel {
+  min-height: 150px;
+  transition: flex-grow 0.18s ease;
+}
+
+.ibf-editor__body--layout-map
+  .reflex-container.vertical
+  > .reflex-element.ve-panel:first-child {
+  flex: 2.25 1 0 !important;
+}
+
+.ibf-editor__body--layout-map
+  .reflex-container.vertical
+  > .reflex-element.ve-panel:last-child {
+  flex: 0.75 1 0 !important;
+}
+
+.ibf-editor__body--layout-sequence
+  .reflex-container.vertical
+  > .reflex-element.ve-panel:first-child {
+  flex: 0.72 1 0 !important;
+}
+
+.ibf-editor__body--layout-sequence
+  .reflex-container.vertical
+  > .reflex-element.ve-panel:last-child {
+  flex: 2.28 1 0 !important;
+}
+
+.ibf-editor__body--layout-balanced
+  .reflex-container.vertical
+  > .reflex-element.ve-panel,
+.ibf-editor__body--layout-analysis
+  .reflex-container.vertical
+  > .reflex-element.ve-panel {
+  flex: 1 1 0 !important;
+}
+
+.ibf-editor__body--layout-verify
+  .reflex-container.vertical
+  > .reflex-element.ve-panel:first-child {
+  flex: 1.35 1 0 !important;
+}
+
+.ibf-editor__body--layout-verify
+  .reflex-container.vertical
+  > .reflex-element.ve-panel:last-child {
+  flex: 0.85 1 0 !important;
+}
+
+.ibf-is-resizing-dock,
+.ibf-is-resizing-dock * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.ibf-editor .clonebench-digest-fragment-selection .selectionLayer {
+  fill: rgba(37, 99, 235, 0.48);
+  opacity: 0.5;
+}
+
+.ibf-editor .clonebench-digest-fragment-selection.selectionLayerCaret {
+  fill: #2563eb;
+}
+
+.ibf-editor .clonebench-tool-preview-selection .selectionLayer {
+  fill: rgba(79, 70, 229, 0.44);
+  opacity: 0.48;
+}
+
+.ibf-editor .clonebench-tool-preview-selection.selectionLayerCaret {
+  fill: #4f46e5;
+}
+
+.ibf-editor .veCircularViewCutsite .veCutsite {
+  fill: #0f766e;
+}
+
+.ibf-editor .veCircularViewCutsite:hover .veCutsite,
+.ibf-editor .veCircularViewCutsite.veAnnotationHovered .veCutsite {
+  fill: #b45309;
+}
+
+.ibf-editor__conflict-detail {
+  margin-top: 8px;
+  color: #5c7080;
+  font-size: 12px;
+}
+
+.bp3-dark .ibf-editor__bar {
+  border-bottom-color: rgba(255, 255, 255, 0.15);
+}
+
+.bp3-dark .ibf-editor__dpi,
+.bp3-dark .ibf-editor__map-kind {
+  color: #a7b6c2;
+}
+
+.bp3-dark .ibf-editor__dpi input,
+.bp3-dark .ibf-editor__map-kind select {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #293742;
+  color: #f5f8fa;
+}
+
+.bp3-dark .ibf-editor__conflict-detail {
+  color: #a7b6c2;
+}
+
+.bp3-dark .ibf-editor .veCircularViewCutsite .veCutsite {
+  fill: #5eead4;
+}
+
+.bp3-dark .ibf-editor .veCircularViewCutsite:hover .veCutsite,
+.bp3-dark .ibf-editor .veCircularViewCutsite.veAnnotationHovered .veCutsite {
+  fill: #fbbf24;
+}
+
+@media (max-width: 720px) {
+  .ibf-editor__bar {
+    flex-wrap: wrap;
+  }
+
+  .ibf-editor__context {
+    flex: 1 1 auto;
+  }
+
+  .ibf-editor__export-button,
+  .ibf-editor__tools-button {
+    order: 3;
+  }
+
+  .ibf-editor__layout-switcher {
+    order: 3;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .ibf-editor__context strong,
+  .ibf-editor__context span:not(.ibf-editor__context-label) {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 540px) {
+  .ibf-editor__bar-spacer {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .ibf-editor__body {
+    flex-direction: column;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   OVE deep re-skin (scoped under .ibf-editor so it overrides src/view styles
+   by specificity WITHOUT editing OVE; colors/backgrounds/hover only — never
+   structural dimensions — so the map/sequence rendering is unaffected).
+   --------------------------------------------------------------------------- */
+
+/* Menubar (File / Edit / View / Tools / Help) */
+.ibf-editor .veMenuBarContainer {
+  background: #ffffff;
+  border-bottom: 1px solid var(--ibf-border);
+}
+.ibf-editor .tg-menu-bar {
+  flex: 1 1 auto;
+  background: #ffffff;
+  border-bottom: 0;
+  padding: 1px 8px;
+}
+.ibf-editor .tg-menu-bar > * {
+  border-radius: 6px;
+  font-weight: 500;
+}
+.ibf-editor .tg-menu-bar > *:hover {
+  background: var(--ibf-accent-soft);
+  color: var(--ibf-accent);
+}
+
+/* Toolbar (icon button row) */
+.ibf-editor .veToolbar-outer {
+  background: linear-gradient(180deg, #ffffff, #fafbfe);
+  border-bottom: 1px solid var(--ibf-border);
+}
+/* OVE renders each toolbar tool as <a class="bp3-button bp3-minimal
+   bp3-intent-primary">. Scope under .ibf-editor to beat Blueprint's own
+   minimal-primary color (load-order tie otherwise) and bring icons + the
+   active-toggle indicator onto our indigo theme instead of Blueprint blue. */
+.ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary,
+.ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary .bp3-icon {
+  color: var(--ibf-accent);
+}
+.ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary:hover {
+  background: var(--ibf-accent-soft);
+}
+.ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary.bp3-active {
+  background: var(--ibf-accent-soft);
+}
+
+.ibf-editor .reflex-layout.reflex-container.vertical,
+.ibf-editor .reflex-element.ve-panel {
+  background: #ffffff;
+}
+
+.ibf-editor .reflex-splitter {
+  background: var(--ibf-border);
+  border-color: var(--ibf-border);
+}
+
+/* Map / linear / sequence tabs. OVE renders them as `.veTab` divs with
+   `.veTabActive` for the current one (not bp3-tab/aria-selected); the active
+   underline defaults to Blueprint blue. Recolor to our indigo + bolder label. */
+.ibf-editor .ve-draggable-tabs .veTab {
+  transition:
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+.ibf-editor .ve-draggable-tabs .veTab:hover {
+  color: var(--ibf-accent);
+}
+.ibf-editor .ve-draggable-tabs .veTabActive {
+  /* OVE sets the active tab's color + underline inline (JS), so !important is
+     required to re-theme them to our indigo. Scoped, so it stays contained. */
+  color: var(--ibf-accent) !important;
+  border-bottom-color: var(--ibf-accent) !important;
+  font-weight: 600;
+}
+
+/* Circular-map rotate/zoom sliders (.veRotateCircularSlider / .veZoomCircular
+   Slider use Blueprint sliders that default to a gray fill + gray handle).
+   Theme the filled track + handle to our indigo so the map controls match. */
+.ibf-editor .ove-slider .bp3-slider-progress.bp3-intent-primary {
+  background: var(--ibf-accent);
+}
+.ibf-editor .ove-slider .bp3-slider-progress {
+  background: var(--ibf-accent-soft);
+}
+.ibf-editor .ove-slider .bp3-slider-handle {
+  background: #ffffff;
+  border: 1px solid var(--ibf-accent);
+  box-shadow: 0 1px 2px rgba(20, 24, 40, 0.18);
+}
+.ibf-editor .ove-slider .bp3-slider-handle:hover {
+  box-shadow: 0 0 0 3px var(--ibf-accent-soft);
+}
+.ibf-editor .ove-slider .bp3-slider-handle:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ibf-accent-soft);
+}
+
+/* Map view chrome (non-semantic only). Theme the selection caret/handle to the
+   accent so on-map selection matches the indigo Selection panel; soften the
+   pure-black axis rings + position numbers. Feature / part / primer / annotation
+   colors are semantic and deliberately left untouched. */
+.ibf-editor .veCaret,
+.ibf-editor .vePolygonCaretHandle {
+  fill: var(--ibf-accent);
+  stroke: var(--ibf-accent);
+}
+.ibf-editor .veAxisLine {
+  /* OVE sets the axis stroke inline, so !important is needed to soften it. */
+  stroke: #a8b0be !important;
+}
+.ibf-editor .veSerial text {
+  fill: var(--ibf-muted, #6b7589);
+}
+
+/* Status bar */
+.ibf-editor .veStatusBar {
+  background: linear-gradient(180deg, #fbfcfe, #f3f5fb);
+  border-top: 1px solid var(--ibf-border);
+  color: var(--ibf-muted);
+}
+
+/* Dark mode for the re-skin */
+.bp3-dark .ibf-editor {
+  --ibf-accent: #8b93ff;
+  --ibf-accent-soft: #2c3350;
+  --ibf-ink: #eef2f8;
+  --ibf-muted: #9aa6b8;
+  --ibf-border: #38445a;
+  --ibf-surface: #283341;
+  --ibf-canvas: #1c2430;
+}
+.bp3-dark .ibf-editor__bar {
+  background: linear-gradient(180deg, #30404d, #2b3947);
+}
+.bp3-dark .ibf-editor__context strong {
+  color: var(--ibf-ink);
+}
+.bp3-dark .ibf-editor__context-label,
+.bp3-dark .ibf-editor__context span:not(.ibf-editor__context-label) {
+  color: var(--ibf-muted);
+}
+.bp3-dark .ibf-editor .veMenuBarContainer {
+  background: #30404d;
+  border-bottom-color: var(--ibf-border);
+}
+.bp3-dark .ibf-editor .tg-menu-bar,
+.bp3-dark .ibf-editor .veToolbar-outer {
+  background: #30404d;
+}
+.bp3-dark .ibf-editor .reflex-layout.reflex-container.vertical,
+.bp3-dark .ibf-editor .reflex-element.ve-panel {
+  background: #263241;
+}
+.bp3-dark .ibf-editor .reflex-splitter {
+  background: var(--ibf-border);
+  border-color: var(--ibf-border);
+}
+.bp3-dark .ibf-editor .veStatusBar {
+  background: #2a3744;
+}

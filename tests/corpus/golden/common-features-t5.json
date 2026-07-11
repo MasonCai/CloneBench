@@ -1,0 +1,46 @@
+{
+  "id": "common-features-t5",
+  "summary": {
+    "name": "synthetic common feature annotation case",
+    "circular": true,
+    "length": 116,
+    "featureCount": 3,
+    "crossesOrigin": true
+  },
+  "expectedMatches": [
+    {
+      "featureId": "m13-forward-21",
+      "name": "M13 Forward (-21) primer site",
+      "start": 33,
+      "end": 50,
+      "strand": 1,
+      "type": "primer_bind"
+    },
+    {
+      "featureId": "m13-forward-21",
+      "name": "M13 Forward (-21) primer site",
+      "start": 55,
+      "end": 72,
+      "strand": -1,
+      "type": "primer_bind"
+    },
+    {
+      "featureId": "t7-terminator",
+      "name": "T7 terminator",
+      "start": 77,
+      "end": 96,
+      "strand": 1,
+      "type": "terminator"
+    },
+    {
+      "featureId": "t7-promoter",
+      "name": "T7 promoter",
+      "start": 109,
+      "end": 12,
+      "strand": 1,
+      "type": "promoter"
+    }
+  ],
+  "source": "synthetic",
+  "license": "project-created"
+}

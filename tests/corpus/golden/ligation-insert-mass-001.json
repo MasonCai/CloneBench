@@ -1,0 +1,23 @@
+{
+  "id": "ligation-insert-mass-001",
+  "summary": {
+    "name": "synthetic ligation insert mass calculator cases",
+    "circular": false,
+    "length": 0,
+    "featureCount": 0,
+    "crossesOrigin": false
+  },
+  "cases": {
+    "three-to-one-equal-mass": {
+      "value": 50,
+      "unit": "ng"
+    },
+    "unit-converted-ug": {
+      "value": 1000,
+      "unit": "ng"
+    }
+  },
+  "formula": "insertMass = vectorMass * (insertLengthBp / vectorLengthBp) * molarRatio",
+  "source": "synthetic",
+  "license": "project-created"
+}

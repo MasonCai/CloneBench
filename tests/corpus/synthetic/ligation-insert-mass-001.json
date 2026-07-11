@@ -1,0 +1,34 @@
+{
+  "id": "ligation-insert-mass-001",
+  "name": "synthetic ligation insert mass calculator cases",
+  "circular": false,
+  "sequence": "",
+  "features": [],
+  "source": "synthetic",
+  "license": "project-created",
+  "purpose": "bench calculator golden cases for insert:vector molar ratio mass",
+  "cases": [
+    {
+      "id": "three-to-one-equal-mass",
+      "input": {
+        "vectorMass": 50,
+        "vectorMassUnit": "ng",
+        "vectorLengthBp": 3000,
+        "insertLengthBp": 1000,
+        "molarRatio": 3,
+        "insertMassUnit": "ng"
+      }
+    },
+    {
+      "id": "unit-converted-ug",
+      "input": {
+        "vectorMass": 1,
+        "vectorMassUnit": "ug",
+        "vectorLengthBp": 3000,
+        "insertLengthBp": 1000,
+        "molarRatio": 3,
+        "insertMassUnit": "ng"
+      }
+    }
+  ]
+}

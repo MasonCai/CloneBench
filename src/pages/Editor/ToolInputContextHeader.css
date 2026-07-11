@@ -1,0 +1,110 @@
+.ibf-tool-context {
+  display: grid;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--ibf-border, #e6e9f0);
+  border-radius: 9px;
+  background: #f7f9fd;
+}
+
+.ibf-tool-context__source {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.ibf-tool-context__icon {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--ibf-accent-soft, #eef0fe);
+  color: var(--ibf-accent, #4f46e5);
+}
+
+.ibf-tool-context__source div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 7px;
+  align-items: baseline;
+}
+
+.ibf-tool-context__source div > span,
+.ibf-tool-context__scope > span {
+  color: var(--ibf-muted, #6b7589);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.ibf-tool-context__source strong {
+  overflow: hidden;
+  color: var(--ibf-ink, #1b2333);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-tool-context__source small {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-tool-context__source .ibf-tool-context__fingerprint {
+  font-family: "Source Code Pro", ui-monospace, Consolas, monospace;
+  font-size: 9.5px;
+}
+
+.ibf-tool-context__scope {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 9px;
+  align-items: center;
+}
+
+.ibf-tool-context__scope > div {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.ibf-tool-context__scope .bp3-button {
+  min-height: 25px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+}
+
+.ibf-tool-context__scope .bp3-button.bp3-active {
+  background: var(--ibf-accent-soft, #eef0fe);
+  color: var(--ibf-accent, #4f46e5);
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.2);
+}
+
+.ibf-tool-context__scope > small {
+  grid-column: 1 / -1;
+  color: var(--ibf-muted, #6b7589);
+  font-size: 10.5px;
+}
+
+.ibf-tool-context__notice {
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: var(--ibf-warn-soft, #fef3e2);
+  color: var(--ibf-warn, #9a5b13);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.bp3-dark .ibf-tool-context {
+  background: #253341;
+}
