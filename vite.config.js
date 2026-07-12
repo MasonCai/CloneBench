@@ -43,4 +43,49 @@ export default defineConfig(async () => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("/node_modules/")) return undefined;
+
+          if (
+            /node_modules\/(?:react(?:-dom|-redux|-router-dom|-transition-group)?|redux(?:-form|-thunk|-act|-ignore)?|reselect|immer)\//.test(
+              id,
+            )
+          ) {
+            return "framework";
+          }
+
+          const blueprintPackage = id.match(
+            /node_modules\/@blueprintjs\/([^/]+)\//,
+          );
+          if (blueprintPackage) {
+            return `blueprint-${blueprintPackage[1]}`;
+          }
+
+          if (/node_modules\/(?:popper\.js|tippy\.js)\//.test(id)) {
+            return "blueprint-positioning";
+          }
+
+          const teselagenPackage = id.match(
+            /node_modules\/@teselagen\/([^/]+)\//,
+          );
+          if (teselagenPackage) {
+            return `teselagen-${teselagenPackage[1]}`;
+          }
+
+          if (
+            /node_modules\/(?:biomsa|papaparse|jszip|write-excel-file)\//.test(
+              id,
+            )
+          ) {
+            return "bio-io";
+          }
+
+          return undefined;
+        },
+      },
+    },
+  },
 }));
