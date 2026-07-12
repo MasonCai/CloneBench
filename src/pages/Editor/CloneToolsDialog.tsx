@@ -1,8 +1,9 @@
 import "./CloneToolsDialog.css";
 
-import { Checkbox, Dialog } from "@blueprintjs/core";
+import { Checkbox } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import {
   appendCloneHistory,
   buildCloneHistoryEntry,
@@ -31,15 +32,6 @@ import { toolLabel } from "./toolLabel";
 // src/features/cloning; the component only parses form fields and renders engine
 // output, including explicit failure reasons.
 
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
-
 const ToolSurface = ({
   children,
   isOpen,
@@ -56,7 +48,9 @@ const ToolSurface = ({
       {children}
     </section>
   ) : (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="clone"
+      defaultPreset="wide"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("cloneTools.title")}
@@ -64,7 +58,7 @@ const ToolSurface = ({
       className="ibf-clone-tools"
     >
       {children}
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 
 const CLONE_TOOLS = [

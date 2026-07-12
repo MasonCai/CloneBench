@@ -1,8 +1,9 @@
 import "./EnzymeToolsDialog.css";
 
-import { Checkbox, Dialog } from "@blueprintjs/core";
+import { Checkbox } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import { digestFragmentSelectionRange } from "@/features/analysis/digestFragments.js";
 import {
   digest,
@@ -31,15 +32,6 @@ import type { ToolInputScope } from "./ToolsLauncher";
 // Tools > Enzymes surface. This component is a thin UI over deterministic
 // restriction/ligation engines; it only parses user fields and renders results.
 
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
-
 const ToolSurface = ({
   children,
   isOpen,
@@ -56,7 +48,9 @@ const ToolSurface = ({
       {children}
     </section>
   ) : (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="enzymes"
+      defaultPreset="wide"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("enzymeTools.title")}
@@ -64,7 +58,7 @@ const ToolSurface = ({
       className="ibf-enzyme"
     >
       {children}
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 
 const ENZYME_TOOLS = [

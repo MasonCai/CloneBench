@@ -19,6 +19,7 @@ import {
   useState,
 } from "react";
 
+import AboutDialog from "@/components/AboutDialog";
 import SideRail from "@/components/SideRail";
 import exampleSequenceData from "@/exampleData/exampleSequenceData";
 import {
@@ -578,6 +579,7 @@ const EditorPage = (props: EditorPageProps) => {
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneTool, setCloneTool] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [calculatorsOpen, setCalculatorsOpen] = useState(false);
   const [calculatorTool, setCalculatorTool] = useState<string | null>(null);
   const [primerToolsOpen, setPrimerToolsOpen] = useState(false);
@@ -1307,6 +1309,24 @@ const EditorPage = (props: EditorPageProps) => {
         if (top && typeof top === "object" && top.cmd === "toolsCmd") {
           foundToolsMenu = true;
           return buildToolsMenu(top);
+        }
+        if (
+          top &&
+          typeof top === "object" &&
+          top.text === langFormat("10006")
+        ) {
+          return {
+            ...top,
+            submenu: top.submenu?.map((item) =>
+              item === "about"
+                ? {
+                    text: langFormat("about.menu"),
+                    icon: "info-sign",
+                    onClick: () => setAboutOpen(true),
+                  }
+                : item,
+            ),
+          };
         }
         return top;
       });
@@ -3333,6 +3353,7 @@ const EditorPage = (props: EditorPageProps) => {
           onLaunch={launchTool}
           isLaunchable={isToolLaunchable}
         />
+        <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
         <AnalysisToolsDialog
           isOpen={analysisToolsOpen}
           onClose={() => setAnalysisToolsOpen(false)}

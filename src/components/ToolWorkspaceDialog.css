@@ -1,0 +1,122 @@
+.ibf-tool-window.bp3-dialog {
+  --ibf-accent: #245e63;
+  --ibf-accent-fill: #245e63;
+  --ibf-accent-fill-hover: #1d5054;
+  --ibf-accent-soft: #e7efee;
+  --ibf-ink: #202725;
+  --ibf-muted: #69736f;
+  --ibf-border: #d9dedb;
+  --ibf-border-soft: #ecefeb;
+  --ibf-canvas: #f4f5f2;
+  --ibf-surface: #ffffff;
+
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px) !important;
+  max-height: calc(100vh - 32px);
+  margin: 16px;
+  overflow: hidden;
+  background: var(--ibf-surface);
+}
+
+.ibf-tool-window.is-maximized.bp3-dialog {
+  margin: 12px;
+  border-radius: 5px;
+}
+
+.ibf-tool-window .bp3-dialog-header {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding-left: 16px;
+  background: var(--ibf-surface);
+}
+
+.ibf-tool-window .bp3-dialog-header .bp3-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.ibf-tool-window__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.ibf-tool-window__title-text {
+  overflow: hidden;
+  color: var(--ibf-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-tool-window__controls {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 4px;
+  background: var(--ibf-canvas);
+}
+
+.ibf-tool-window__controls .bp3-button {
+  min-width: 34px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 2px;
+  color: var(--ibf-muted);
+  font-size: 11px;
+}
+
+.ibf-tool-window__controls .bp3-button.bp3-active {
+  background: var(--ibf-surface);
+  color: var(--ibf-accent);
+  box-shadow: inset 0 -2px 0 var(--ibf-accent);
+}
+
+.ibf-tool-window__controls .ibf-tool-window__maximize {
+  min-width: 28px;
+  padding: 0 6px;
+}
+
+.ibf-tool-window__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ibf-tool-window__content > * {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+}
+
+.ibf-tool-window__content [class$="__panel"] {
+  max-height: none;
+}
+
+.bp3-dark .ibf-tool-window__controls {
+  background: var(--ibf-canvas, #1c2430);
+}
+
+@media (max-width: 760px) {
+  .ibf-tool-window.bp3-dialog {
+    width: calc(100vw - 16px) !important;
+    height: calc(100vh - 16px) !important;
+    margin: 8px;
+  }
+
+  .ibf-tool-window__controls .bp3-button {
+    min-width: 30px;
+    padding: 0 5px;
+    font-size: 10px;
+  }
+}

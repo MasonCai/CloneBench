@@ -22,6 +22,7 @@ import {
 } from "react";
 
 import SideRail from "@/components/SideRail";
+import { toolsRouteForEditor } from "@/features/tools/editorToolIntegration.js";
 import { langFormat } from "@/lang";
 import {
   type BackupSummary,
@@ -107,8 +108,6 @@ const Library = (props: LibraryProps) => {
   const [restoringName, setRestoringName] = useState<string | null>(null);
   const inTrash = selectedFolderId === TRASH_FOLDER;
   const open = (id: string) => props.history.push(editorPath(id));
-  const openPanel = (id: string, panel: string) =>
-    props.history.push(editorPath(id, `panel=${encodeURIComponent(panel)}`));
   const openTool = (id: string, tool: string) =>
     props.history.push(editorPath(id, `tool=${encodeURIComponent(tool)}`));
 
@@ -492,25 +491,11 @@ const Library = (props: LibraryProps) => {
       onClick: () => open("import"),
     },
     {
-      id: "inspect",
-      icon: "panel-stats",
-      titleKey: "library.workbench.inspect",
-      detailKey: "library.workbench.inspectDetail",
-      onClick: () => openPanel(focusRecordId, "analysis"),
-    },
-    {
-      id: "clone",
-      icon: "git-branch",
-      titleKey: "library.workbench.clone",
-      detailKey: "library.workbench.cloneDetail",
-      onClick: () => openTool(focusRecordId, "clone.plan"),
-    },
-    {
-      id: "primers",
-      icon: "lab-test",
-      titleKey: "library.workbench.primers",
-      detailKey: "library.workbench.primersDetail",
-      onClick: () => openTool(focusRecordId, "primers.design-pcr"),
+      id: "tools",
+      icon: "applications",
+      titleKey: "library.workbench.tools",
+      detailKey: "library.workbench.toolsDetail",
+      onClick: () => props.history.push(toolsRouteForEditor(focusRecordId)),
     },
   ];
 

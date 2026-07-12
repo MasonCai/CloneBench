@@ -255,6 +255,12 @@
   overflow: auto;
   padding: 16px 20px 24px;
 }
+
+.ibf-seq-results__main:not(.has-result) > .ibf-seq-results__metrics,
+.ibf-seq-results__main:not(.has-result) > .ibf-seq-results__panel,
+.ibf-seq-results__main:not(.has-result) > .ibf-seq-results__grid {
+  display: none;
+}
 .ibf-seq-results__synthetic-notice {
   display: flex;
   align-items: center;
@@ -687,6 +693,10 @@
   color: var(--ibf-muted);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.ibf-seq-results__empty-state .ibf-seq-results__error {
+  margin: 10px 0 0;
 }
 
 .ibf-seq-results__hint {

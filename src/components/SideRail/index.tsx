@@ -10,6 +10,7 @@ import {
 } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useState } from "react";
 
+import AboutDialog from "@/components/AboutDialog";
 import { langFormat } from "@/lang";
 import UserLicenseDialog from "@/pages/Library/UserLicenseDialog";
 
@@ -73,7 +74,7 @@ const RailLogo = () => (
     <path
       d="M16 5 A 11 11 0 0 1 26.5 13"
       fill="none"
-      stroke="#2f9e6b"
+      stroke="#b17832"
       strokeWidth="3"
       strokeLinecap="round"
     />
@@ -116,6 +117,7 @@ const SideRail = ({
     () => localStorage.getItem(COLLAPSE_KEY) === "true",
   );
   const [licenseOpen, setLicenseOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const effectiveCollapsed = compact || collapsed;
 
   useEffect(() => {
@@ -321,13 +323,17 @@ const SideRail = ({
                 </div>
               ) : null}
 
-              <div className="ibf-user-menu__about" aria-disabled="true">
+              <button
+                type="button"
+                className="ibf-user-menu__about"
+                onClick={() => setAboutOpen(true)}
+              >
                 <span className="ibf-user-menu__icon">
                   <Icon icon="info-sign" size={15} />
                 </span>
                 <span>{langFormat("rail.user.about")}</span>
                 <strong>v0.1</strong>
-              </div>
+              </button>
             </div>
           }
           target={
@@ -353,6 +359,7 @@ const SideRail = ({
         isOpen={licenseOpen}
         onClose={() => setLicenseOpen(false)}
       />
+      <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
     </aside>
   );
 };

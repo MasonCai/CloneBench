@@ -1,6 +1,6 @@
 import "./style.css";
 
-import { Button, Icon, type IconName, InputGroup } from "@blueprintjs/core";
+import { Button, Icon, InputGroup } from "@blueprintjs/core";
 import {
   type ChangeEvent,
   type ReactNode,
@@ -57,7 +57,6 @@ type ToolSurface =
   | "format"
   | "compare"
   | null;
-type ToolDensity = "compact" | "comfortable" | "large";
 type SourceDocument = {
   circular: boolean;
   id: string;
@@ -76,9 +75,7 @@ const listToolSections = listToolSectionsJs as (opts?: {
   includePlanned?: boolean;
   query?: string;
 }) => ToolSection[];
-const DENSITY_STORAGE_KEY = "ibioflow.tools.density";
 const COMPACT_RAIL_QUERY = "(max-width: 720px)";
-const TOOL_DENSITIES: ToolDensity[] = ["compact", "comfortable", "large"];
 const EDITOR_TOOL_ID_SET = new Set<string>(EDITOR_TOOL_IDS);
 
 const documentFromSequenceData = (
@@ -100,66 +97,23 @@ const documentFromRecord = (record: SequenceRecord): SourceDocument => ({
   version: record.version,
 });
 
-const SECTION_ICONS: Record<string, IconName> = {
-  analyze: "chart",
-  enzymes: "cut",
-  primers: "lab-test",
-  clone: "git-branch",
-  verify: "tick-circle",
-  compare: "comparison",
-  convert: "exchange",
-  calculators: "calculator",
+const SECTION_CODES: Record<string, string> = {
+  analyze: "ANA",
+  enzymes: "ENZ",
+  primers: "PCR",
+  clone: "CLN",
+  verify: "SEQ",
+  compare: "CMP",
+  convert: "FMT",
+  calculators: "CAL",
 };
-const DENSITY_ICONS: Record<ToolDensity, IconName> = {
-  compact: "zoom-out",
-  comfortable: "zoom-to-fit",
-  large: "zoom-in",
-};
-const WORKFLOW_SECTIONS = [
-  {
-    id: "analyze",
-    icon: "chart",
-    titleKey: "toolsPage.workflow.analyze",
-    detailKey: "toolsPage.workflow.analyzeDetail",
-  },
-  {
-    id: "clone",
-    icon: "git-branch",
-    titleKey: "toolsPage.workflow.clone",
-    detailKey: "toolsPage.workflow.cloneDetail",
-  },
-  {
-    id: "primers",
-    icon: "lab-test",
-    titleKey: "toolsPage.workflow.primers",
-    detailKey: "toolsPage.workflow.primersDetail",
-  },
-  {
-    id: "verify",
-    icon: "tick-circle",
-    titleKey: "toolsPage.workflow.verify",
-    detailKey: "toolsPage.workflow.verifyDetail",
-  },
-  {
-    id: "convert",
-    icon: "exchange",
-    titleKey: "toolsPage.workflow.convert",
-    detailKey: "toolsPage.workflow.convertDetail",
-  },
-] satisfies Array<{
-  id: string;
-  icon: IconName;
-  titleKey: string;
-  detailKey: string;
-}>;
-const WORKFLOW_IDS = new Set(WORKFLOW_SECTIONS.map((item) => item.id));
-
-const toolStatusKey = (tool: ToolEntry, launchable: boolean) => {
-  if (tool.status !== "ready") return "toolsPage.status.planned";
-  if (isOveLinkedEditorTool(tool.id)) return "toolsPage.status.oveLinked";
-  if (launchable) return "toolsPage.status.ready";
-  return "toolsPage.status.pending";
-};
+const WORKFLOW_IDS = new Set([
+  "analyze",
+  "clone",
+  "primers",
+  "verify",
+  "convert",
+]);
 
 const humanizeToolTerm = (term: string) =>
   term
@@ -240,24 +194,12 @@ const ToolCard = ({
   const oveLinked = isOveLinkedEditorTool(tool.id);
   const needsSource = oveLinked && sourceStatus !== "ready";
   const waitingForSource = needsSource && sourceStatus === "loading";
-  const canChooseSource = needsSource && !waitingForSource;
   const openable = launchable && !needsSource;
-  const actionable = openable || canChooseSource;
-  const statusKey = needsSource
-    ? waitingForSource
-      ? "toolsPage.status.loadingMap"
-      : "toolsPage.status.needsMap"
-    : toolStatusKey(tool, launchable);
+  const actionable = openable;
   const inputSummary = formatToolTerms(tool.inputs);
   const outputSummary = formatToolTerms(tool.outputs);
-  const footerLabel = oveLinked
-    ? langFormat(
-        needsSource
-          ? waitingForSource
-            ? "toolsPage.context.loading"
-            : "toolsPage.context.unbound"
-          : "toolsPage.integration.currentMap",
-      )
+  const dataPolicyLabel = oveLinked
+    ? null
     : langFormat(`tools.data.${tool.dataPolicy}`);
   return (
     <article
@@ -270,69 +212,58 @@ const ToolCard = ({
       data-tool-id={tool.id}
     >
       <div className="ibf-tools-page__card-top">
-        <span className="ibf-tools-page__icon">
-          <Icon
-            icon={SECTION_ICONS[tool.section] ?? "applications"}
-            size={17}
-          />
+        <span className="ibf-tools-page__icon" aria-hidden="true">
+          {SECTION_CODES[tool.section] ?? "TOOL"}
         </span>
-        <span
-          className={`ibf-tools-page__status ${
-            needsSource
-              ? "is-needs-context"
-              : oveLinked
-                ? "is-linked"
-                : launchable
-                  ? "is-ready"
-                  : ""
-          }`}
-        >
-          {langFormat(statusKey)}
-        </span>
+        <h3>{toolLabel(tool)}</h3>
       </div>
-      <h3>{toolLabel(tool)}</h3>
       <p>{toolDescription(tool)}</p>
-      <dl
-        className="ibf-tools-page__flow"
-        aria-label={langFormat("toolsPage.flow.label")}
-      >
-        <div>
-          <dt>{langFormat("toolsPage.flow.input")}</dt>
-          <dd title={inputSummary}>{inputSummary}</dd>
-        </div>
-        <div>
-          <dt>{langFormat("toolsPage.flow.output")}</dt>
-          <dd title={outputSummary}>{outputSummary}</dd>
-        </div>
-      </dl>
+      <details className="ibf-tools-page__details">
+        <summary>{langFormat("toolsPage.details")}</summary>
+        <dl
+          className="ibf-tools-page__flow"
+          aria-label={langFormat("toolsPage.flow.label")}
+        >
+          <div>
+            <dt>{langFormat("toolsPage.flow.input")}</dt>
+            <dd>{inputSummary}</dd>
+          </div>
+          <div>
+            <dt>{langFormat("toolsPage.flow.output")}</dt>
+            <dd>{outputSummary}</dd>
+          </div>
+        </dl>
+        {dataPolicyLabel ? (
+          <span className="ibf-tools-page__data-policy">{dataPolicyLabel}</span>
+        ) : null}
+      </details>
       <div className="ibf-tools-page__card-footer">
-        <span title={footerLabel}>{footerLabel}</span>
         <Button
+          className={`ibf-tools-page__card-action${
+            actionable ? " is-actionable" : ""
+          }`}
           small
-          minimal={!actionable}
-          intent={actionable ? "primary" : "none"}
+          minimal
           icon={
             needsSource
               ? "folder-open"
               : oveLinked
                 ? "panel-stats"
                 : launchable
-                  ? "arrow-right"
+                  ? undefined
                   : "lock"
           }
           loading={waitingForSource}
           disabled={!actionable}
           onClick={() => onLaunch(tool)}
         >
-          {needsSource
-            ? langFormat(
+          {openable
+            ? langFormat(oveLinked ? "toolsPage.openOnMap" : "toolsPage.open")
+            : langFormat(
                 waitingForSource
                   ? "toolsPage.context.loading"
-                  : "toolsPage.context.choose",
-              )
-            : openable
-              ? langFormat(oveLinked ? "toolsPage.openOnMap" : "toolsPage.open")
-              : langFormat("toolsPage.unavailable")}
+                  : "toolsPage.openOnMap",
+              )}
         </Button>
       </div>
     </article>
@@ -342,15 +273,6 @@ const ToolCard = ({
 const EmptyState = ({ children }: { children: ReactNode }) => (
   <div className="ibf-tools-page__empty">{children}</div>
 );
-
-const isToolDensity = (value: string | null): value is ToolDensity =>
-  value === "compact" || value === "comfortable" || value === "large";
-
-const readInitialDensity = (): ToolDensity => {
-  if (typeof window === "undefined") return "comfortable";
-  const stored = window.localStorage?.getItem(DENSITY_STORAGE_KEY) ?? null;
-  return isToolDensity(stored) ? stored : "comfortable";
-};
 
 const readCompactRail = () =>
   typeof window !== "undefined" &&
@@ -447,7 +369,6 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
   );
   const [activeSurface, setActiveSurface] = useState<ToolSurface>(null);
   const [initialTool, setInitialTool] = useState<string | null>(null);
-  const [density, setDensity] = useState<ToolDensity>(readInitialDensity);
   const [compactRail, setCompactRail] = useState(readCompactRail);
   const [sourceDocumentState, setSourceDocumentState] =
     useState<SourceDocumentState>(() =>
@@ -508,10 +429,6 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
   }, [sourceRecordId]);
 
   useEffect(() => {
-    window.localStorage?.setItem(DENSITY_STORAGE_KEY, density);
-  }, [density]);
-
-  useEffect(() => {
     const workflow = workflowFromSearch(location?.search);
     if (workflow) setActiveSection(workflow);
   }, [location?.search]);
@@ -525,13 +442,17 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
   }, []);
 
   const sections = useMemo(
-    () => listToolSections({ includePlanned: true, query }),
-    [query],
-  );
-  const sectionCounts = useMemo(
     () =>
-      new Map(sections.map((section) => [section.id, section.tools.length])),
-    [sections],
+      listToolSections({ includePlanned: false, query })
+        .map((section) => ({
+          ...section,
+          tools: section.tools.filter(
+            (tool) =>
+              tool.status === "ready" && EDITOR_TOOL_ID_SET.has(tool.id),
+          ),
+        }))
+        .filter((section) => section.tools.length > 0),
+    [query],
   );
   const visibleSections = useMemo(
     () =>
@@ -547,19 +468,6 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
       tool.status === "ready" && EDITOR_TOOL_ID_SET.has(tool.id),
     [],
   );
-
-  const stats = useMemo(() => {
-    const readyHere = allTools.filter((tool) => isLaunchable(tool)).length;
-    const context = allTools.filter((tool) =>
-      isOveLinkedEditorTool(tool.id),
-    ).length;
-    const pending = allTools.filter(
-      (tool) =>
-        tool.status !== "ready" ||
-        (tool.status === "ready" && !isLaunchable(tool)),
-    ).length;
-    return { readyHere, context, pending };
-  }, [allTools, isLaunchable]);
 
   const launchTool = useCallback(
     (tool: ToolEntry) => {
@@ -590,36 +498,11 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
   return (
     <div className="ibf-shell ibf-tools-shell">
       <SideRail active="tools" compact={compactRail} history={history} />
-      <div
-        className={`ibf-shell__main ibf-tools-page ibf-tools-page--density-${density}`}
-      >
+      <div className="ibf-shell__main ibf-tools-page">
         <header className="ibf-tools-page__header">
           <div className="ibf-tools-page__identity">
             <h1>{langFormat("toolsPage.title")}</h1>
             <p>{langFormat("toolsPage.subtitle")}</p>
-          </div>
-          <div className="ibf-tools-page__stats" role="list">
-            <span
-              role="listitem"
-              title={langFormat("toolsPage.stat.ready.hint")}
-            >
-              <strong>{stats.readyHere}</strong>
-              {langFormat("toolsPage.stat.ready")}
-            </span>
-            <span
-              role="listitem"
-              title={langFormat("toolsPage.stat.context.hint")}
-            >
-              <strong>{stats.context}</strong>
-              {langFormat("toolsPage.stat.context")}
-            </span>
-            <span
-              role="listitem"
-              title={langFormat("toolsPage.stat.pending.hint")}
-            >
-              <strong>{stats.pending}</strong>
-              {langFormat("toolsPage.stat.pending")}
-            </span>
           </div>
         </header>
 
@@ -630,36 +513,6 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
             history.push(`/editor/${encodeURIComponent(document.id)}`)
           }
         />
-
-        <div className="ibf-tools-page__nav-label">
-          <span>{langFormat("toolsPage.workflow.title")}</span>
-          <em>{langFormat("toolsPage.workflow.hint")}</em>
-        </div>
-        <section
-          className="ibf-tools-page__workflows"
-          aria-label={langFormat("toolsPage.workflow.title")}
-        >
-          {WORKFLOW_SECTIONS.map((workflow) => (
-            <button
-              type="button"
-              className={`ibf-tools-page__workflow${
-                activeSection === workflow.id ? " is-active" : ""
-              }`}
-              key={workflow.id}
-              aria-label={`${langFormat(workflow.titleKey)} · ${langFormat(
-                workflow.detailKey,
-              )}`}
-              onClick={() => setActiveSection(workflow.id)}
-            >
-              <Icon icon={workflow.icon} size={16} />
-              <span>
-                <strong>{langFormat(workflow.titleKey)}</strong>
-                <small>{langFormat(workflow.detailKey)}</small>
-              </span>
-              <em>{sectionCounts.get(workflow.id) ?? 0}</em>
-            </button>
-          ))}
-        </section>
 
         <div className="ibf-tools-page__body">
           <aside className="ibf-tools-page__sidebar">
@@ -673,7 +526,9 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
               }`}
               onClick={() => setActiveSection("all")}
             >
-              <Icon icon="applications" size={14} />
+              <span className="ibf-tools-page__section-code" aria-hidden="true">
+                ALL
+              </span>
               <span>{langFormat("toolsPage.all")}</span>
               <strong>{allTools.length}</strong>
             </button>
@@ -686,10 +541,12 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                 key={section.id}
                 onClick={() => setActiveSection(section.id)}
               >
-                <Icon
-                  icon={SECTION_ICONS[section.id] ?? "applications"}
-                  size={14}
-                />
+                <span
+                  className="ibf-tools-page__section-code"
+                  aria-hidden="true"
+                >
+                  {SECTION_CODES[section.id] ?? "—"}
+                </span>
                 <span>{langFormat(`tools.section.${section.id}`)}</span>
                 <strong>{section.tools.length}</strong>
               </button>
@@ -707,26 +564,6 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                   setQuery(event.currentTarget.value)
                 }
               />
-              <div
-                className="ibf-tools-page__density"
-                role="group"
-                aria-label={langFormat("toolsPage.density.label")}
-              >
-                {TOOL_DENSITIES.map((densityOption) => (
-                  <Button
-                    key={densityOption}
-                    minimal
-                    small
-                    active={density === densityOption}
-                    icon={DENSITY_ICONS[densityOption]}
-                    title={langFormat(`toolsPage.density.${densityOption}`)}
-                    aria-label={langFormat(
-                      `toolsPage.density.${densityOption}`,
-                    )}
-                    onClick={() => setDensity(densityOption)}
-                  />
-                ))}
-              </div>
             </div>
 
             <div className="ibf-tools-page__sections">
@@ -735,10 +572,12 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                   section.tools.length ? (
                     <section className="ibf-tools-page__group" key={section.id}>
                       <div className="ibf-tools-page__group-title">
-                        <Icon
-                          icon={SECTION_ICONS[section.id] ?? "applications"}
-                          size={15}
-                        />
+                        <span
+                          className="ibf-tools-page__group-code"
+                          aria-hidden="true"
+                        >
+                          {SECTION_CODES[section.id] ?? "—"}
+                        </span>
                         <h2>{langFormat(`tools.section.${section.id}`)}</h2>
                         <span>{section.tools.length}</span>
                       </div>

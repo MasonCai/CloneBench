@@ -692,7 +692,9 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             </SetupStep>
           </aside>
 
-          <main className="ibf-seq-results__main">
+          <main
+            className={`ibf-seq-results__main${result ? " has-result" : ""}`}
+          >
             {syntheticDemo ? (
               <div className="ibf-seq-results__synthetic-notice">
                 <Icon icon="warning-sign" size={14} />
@@ -744,6 +746,9 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                     {langFormat("sequencingResults.emptyState.title")}
                   </strong>
                   <p>{langFormat("sequencingResults.emptyState.body")}</p>
+                  {error ? (
+                    <div className="ibf-seq-results__error">{error}</div>
+                  ) : null}
                 </div>
                 <Button
                   intent="primary"

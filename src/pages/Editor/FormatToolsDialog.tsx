@@ -1,8 +1,8 @@
 import "./FormatToolsDialog.css";
 
-import { Dialog } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import {
   combineFasta,
   parseFasta,
@@ -29,15 +29,6 @@ import { toolLabel } from "./toolLabel";
 // Tools > Convert surface. It is a thin UI over deterministic format engines;
 // parsing, export lossiness, warning classification, and round-trip checks stay
 // in src/features/formats.
-
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
 
 const FORMAT_TOOLS = [
   {
@@ -755,7 +746,9 @@ const FormatToolsDialog = ({
           : langFormat("formatTools.inputFasta");
 
   return (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="formats"
+      defaultPreset="standard"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("formatTools.title")}
@@ -873,7 +866,7 @@ const FormatToolsDialog = ({
           <FormatResultView result={result} />
         </div>
       </div>
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 };
 

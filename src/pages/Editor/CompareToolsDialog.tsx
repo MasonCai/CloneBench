@@ -1,8 +1,9 @@
 import "./CompareToolsDialog.css";
 
-import { Checkbox, Dialog } from "@blueprintjs/core";
+import { Checkbox } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import {
   comparisonFeatureRange,
   comparisonVariantRange,
@@ -21,15 +22,6 @@ import { toolLabel } from "./toolLabel";
 // alignment, variant calling, circular handling, and duplicate grouping stay in
 // src/features/compare.
 
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
-
 const ToolSurface = ({
   children,
   isOpen,
@@ -46,7 +38,9 @@ const ToolSurface = ({
       {children}
     </section>
   ) : (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="compare"
+      defaultPreset="wide"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("compareTools.title")}
@@ -54,7 +48,7 @@ const ToolSurface = ({
       className="ibf-compare"
     >
       {children}
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 
 const COMPARE_TOOLS = [

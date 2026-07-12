@@ -1,8 +1,9 @@
 import "./PrimerToolsDialog.css";
 
-import { Checkbox, Dialog } from "@blueprintjs/core";
+import { Checkbox } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import { reverseComplement } from "@/features/analysis/codonTable.js";
 import { designMutagenesisPrimers } from "@/features/primers/designMutagenesisPrimers.js";
 import { designPrimers } from "@/features/primers/designPrimers.js";
@@ -24,15 +25,6 @@ import type { ToolInputScope } from "./ToolsLauncher";
 // in src/features/primers; it parses form fields and renders engine output, but
 // it does not implement Tm, GC, binding, mutagenesis, or coverage logic itself.
 
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
-
 const ToolSurface = ({
   children,
   isOpen,
@@ -49,7 +41,9 @@ const ToolSurface = ({
       {children}
     </section>
   ) : (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="primers"
+      defaultPreset="standard"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("primerTools.title")}
@@ -57,7 +51,7 @@ const ToolSurface = ({
       className="ibf-primer"
     >
       {children}
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 
 const PRIMER_TOOLS = [

@@ -4,6 +4,21 @@
 
 ## Required Notices
 
+### TeselaGen Open Vector Editor (OVE)
+
+- Use: the map and sequence editor under `src/view/` is a product-adapted OVE
+  port; related `@teselagen/*` packages support UI, parsing, sequence, range,
+  and file operations.
+- Upstream: <https://github.com/TeselaGen/tg-oss>
+- License: MIT.
+- Upstream license copyright: © 2023 Teselagen Biotechnology, Inc.
+- Retained source headers in the port and related packages also identify
+  TeselaGen Biotechnology, Inc. copyright from 2018.
+- Distribution rule: preserve the upstream copyright and MIT permission notice
+  in copies or substantial portions of the software. The in-app About dialog is
+  a user-facing attribution aid; it does not replace the complete notice that
+  must ship with a public build.
+
 ### Source Code Pro
 
 - Bundled file: `src/view/fonts/source-code-pro/SourceCodePro-Regular.woff2`
@@ -24,7 +39,10 @@
 
 ## Known Review Items
 
-- Teselagen OVE and `@teselagen/*`: `corepack yarn check:licenses` confirms package manifests are MIT and keeps tarballs without root LICENSE/NOTICE visible; final upstream copyright/notice preservation still requires human review.
+- Teselagen OVE and `@teselagen/*`: the upstream repository and installed
+  package manifests identify MIT; the user-facing attribution and notice
+  inventory are present, but final packaged-license completeness still requires
+  human review because some npm tarballs omit a root LICENSE/NOTICE file.
 - REBASE-derived enzyme data: must not be bundled without appropriate commercial permission.
 - pLannotate GPLv3: must not be linked into closed core.
 - SnapGene private content: do not copy private feature libraries or proprietary content.

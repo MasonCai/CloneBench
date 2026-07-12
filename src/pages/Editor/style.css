@@ -56,7 +56,7 @@
 
 .ibf-editor__context-label {
   color: var(--ibf-muted);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.05em;
   line-height: 1.1;
@@ -78,7 +78,7 @@
   overflow: hidden;
   max-width: min(36vw, 420px);
   color: var(--ibf-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -192,7 +192,7 @@
   border-radius: 5px;
   background: #e9ecf4;
   color: #526078;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
@@ -216,7 +216,7 @@
 .ibf-editor__document-name {
   overflow: hidden;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -227,7 +227,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 .ibf-editor__document-statuses .is-dirty {
@@ -280,7 +280,7 @@
   min-height: 26px;
   border-radius: 6px !important;
   color: var(--ibf-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ibf-editor__layout-switcher .bp3-button.bp3-active {
@@ -554,6 +554,7 @@
   background: #ffffff;
   border-bottom: 0;
   padding: 1px 8px;
+  font-size: 13px;
 }
 .ibf-editor .tg-menu-bar > * {
   border-radius: 6px;
@@ -577,6 +578,10 @@
 .ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary .bp3-icon {
   color: var(--ibf-accent);
 }
+.ibf-editor .veToolbar a.bp3-button {
+  min-width: 32px;
+  min-height: 32px;
+}
 .ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary:hover {
   background: var(--ibf-accent-soft);
 }
@@ -598,6 +603,7 @@
    `.veTabActive` for the current one (not bp3-tab/aria-selected); the active
    underline defaults to Blueprint blue. Recolor to our indigo + bolder label. */
 .ibf-editor .ve-draggable-tabs .veTab {
+  font-size: 12.5px;
   transition:
     color 0.12s ease,
     border-color 0.12s ease;
@@ -657,6 +663,7 @@
   background: linear-gradient(180deg, #fbfcfe, #f3f5fb);
   border-top: 1px solid var(--ibf-border);
   color: var(--ibf-muted);
+  font-size: 12px;
 }
 
 /* Dark mode for the re-skin */
