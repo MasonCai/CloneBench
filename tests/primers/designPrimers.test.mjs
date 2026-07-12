@@ -240,7 +240,9 @@ test("slides into the flank window when the target boundary has no usable primer
   assert.ok(targetStart - result.forward.end <= 100, "forward within window");
   assert.ok(result.reverse.start - targetEnd <= 100, "reverse within window");
   // Amplicon still fully contains the target.
-  assert.ok(result.forward.end <= targetStart && result.reverse.start >= targetEnd);
+  assert.ok(
+    result.forward.end <= targetStart && result.reverse.start >= targetEnd,
+  );
   // Recovers the same valid flanking primers as the exact-boundary case.
   assert.equal(result.forward.seq, "GCTAGCTGACGATCGTACGCTG");
   assert.equal(result.forward.start, 18);

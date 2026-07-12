@@ -55,11 +55,17 @@ test("restriction scan row split keeps non-cutters inspectable", () => {
   const rows = scanFixtureRows();
   const split = splitRestrictionRows(rows);
 
-  assert.equal(split.cutters.some((row) => row.name === "EcoRI"), true);
-  assert.equal(split.cutters.some((row) => row.name === "BsaI"), true);
-  assert.equal(split.nonCutters.some((row) => row.name === "NotI"), true);
   assert.equal(
-    split.cutters.length + split.nonCutters.length,
-    rows.length,
+    split.cutters.some((row) => row.name === "EcoRI"),
+    true,
   );
+  assert.equal(
+    split.cutters.some((row) => row.name === "BsaI"),
+    true,
+  );
+  assert.equal(
+    split.nonCutters.some((row) => row.name === "NotI"),
+    true,
+  );
+  assert.equal(split.cutters.length + split.nonCutters.length, rows.length);
 });

@@ -68,11 +68,19 @@ test("non-finite edit positions are a no-op (sequence AND features intact)", () 
   for (const badPos of [NaN, undefined]) {
     const ins = insertBases("ATGCAAATTT", feats, badPos, "XX");
     assert.equal(ins.sequence, "ATGCAAATTT", "insert: sequence unchanged");
-    assert.deepEqual(ranges(ins.features), [[1, 3]], "insert: features unchanged");
+    assert.deepEqual(
+      ranges(ins.features),
+      [[1, 3]],
+      "insert: features unchanged",
+    );
   }
   const del = deleteBases("ATGCAAATTT", feats, NaN, 5);
   assert.equal(del.sequence, "ATGCAAATTT", "delete: sequence unchanged");
-  assert.deepEqual(ranges(del.features), [[1, 3]], "delete: features unchanged");
+  assert.deepEqual(
+    ranges(del.features),
+    [[1, 3]],
+    "delete: features unchanged",
+  );
 
   const del2 = deleteBases("ATGCAAATTT", feats, 2, undefined);
   assert.equal(del2.sequence, "ATGCAAATTT");

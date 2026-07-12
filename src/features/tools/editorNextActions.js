@@ -112,6 +112,8 @@ export const suggestEditorNextActions = ({
   );
 
   return suggestions
-    .sort((a, b) => b.priority - a.priority || a.actionId.localeCompare(b.actionId))
+    .sort(
+      (a, b) => b.priority - a.priority || a.actionId.localeCompare(b.actionId),
+    )
     .slice(0, Math.max(0, toCount(limit)));
 };

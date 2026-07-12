@@ -98,9 +98,7 @@ export const digestFragmentDetails = (
   if (!len || len < 0) return [];
 
   const cutDetails = normalizeCutDetails(cuts, len);
-  const namesByPos = new Map(
-    cutDetails.map(({ pos, names }) => [pos, names]),
-  );
+  const namesByPos = new Map(cutDetails.map(({ pos, names }) => [pos, names]));
 
   return digestFragments(
     len,
@@ -135,7 +133,9 @@ export const digestFragmentSelectionRange = (
 ) => {
   const len = Math.trunc(seqLength);
   if (!len || len < 0 || !fragment) return null;
-  const start = Number.isFinite(fragment.start) ? Math.trunc(fragment.start) : 0;
+  const start = Number.isFinite(fragment.start)
+    ? Math.trunc(fragment.start)
+    : 0;
   const end = Number.isFinite(fragment.end) ? Math.trunc(fragment.end) : 0;
   const length = Number.isFinite(fragment.length)
     ? Math.trunc(fragment.length)
@@ -168,7 +168,9 @@ export const digestFragmentSequence = (
   const len = seq.length;
   if (!len || !fragment) return "";
 
-  const start = Number.isFinite(fragment.start) ? Math.trunc(fragment.start) : 0;
+  const start = Number.isFinite(fragment.start)
+    ? Math.trunc(fragment.start)
+    : 0;
   const end = Number.isFinite(fragment.end) ? Math.trunc(fragment.end) : len;
   const length = Number.isFinite(fragment.length)
     ? Math.trunc(fragment.length)
@@ -211,7 +213,9 @@ export const digestFragmentSequenceData = (
   return {
     circular: false,
     clonebenchProvenance: {
-      fragmentEnd: Number.isFinite(fragment?.end) ? Math.trunc(fragment.end) : 0,
+      fragmentEnd: Number.isFinite(fragment?.end)
+        ? Math.trunc(fragment.end)
+        : 0,
       fragmentLength: length,
       fragmentStart: Number.isFinite(fragment?.start)
         ? Math.trunc(fragment.start)

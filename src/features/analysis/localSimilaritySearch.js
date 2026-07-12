@@ -226,7 +226,10 @@ export const localSimilaritySearch = (query, records, options = {}) => {
   const opts = Object.freeze({
     ...merged,
     minIdentity: numberOr(merged.minIdentity, DEFAULTS.minIdentity),
-    minAlignedLength: numberOr(merged.minAlignedLength, DEFAULTS.minAlignedLength),
+    minAlignedLength: numberOr(
+      merged.minAlignedLength,
+      DEFAULTS.minAlignedLength,
+    ),
     maxResults:
       Number.isFinite(merged.maxResults) && merged.maxResults >= 1
         ? Math.trunc(merged.maxResults)

@@ -21,7 +21,11 @@ const assertTabCopy = (localeName, dict) => {
   for (const key of TAB_KEYS) {
     assert.equal(typeof dict[key], "string", `${localeName} missing ${key}`);
     assert.notEqual(dict[key].trim(), "", `${localeName} empty ${key}`);
-    assert.notEqual(dict[key], "Not has key", `${localeName} unresolved ${key}`);
+    assert.notEqual(
+      dict[key],
+      "Not has key",
+      `${localeName} unresolved ${key}`,
+    );
   }
 };
 

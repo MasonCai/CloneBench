@@ -167,11 +167,19 @@ test("fractional mutation coordinates are rejected, not silently truncated", () 
   // Regression: coerceInt(70.5) used to truncate to 70, so the "must be
   // integers" check passed and primers were designed for a shifted mutation.
   // A fractional coordinate must be rejected up front; integers are unchanged.
-  const frac = designMutagenesisPrimers(TEMPLATE, { pos: 70.5, ref: "C", alt: "A" });
+  const frac = designMutagenesisPrimers(TEMPLATE, {
+    pos: 70.5,
+    ref: "C",
+    alt: "A",
+  });
   assert.equal(frac.forward, null);
   assert.match(frac.reason, /must be integers/);
 
-  const ok = designMutagenesisPrimers(TEMPLATE, { pos: 70, ref: "C", alt: "A" });
+  const ok = designMutagenesisPrimers(TEMPLATE, {
+    pos: 70,
+    ref: "C",
+    alt: "A",
+  });
   assert.equal(ok.reason, undefined);
   assert.equal(ok.forward.seq, "GGTTTAAACCCGGGAAATTTACCGGGAAATTTCCCGGG");
 });

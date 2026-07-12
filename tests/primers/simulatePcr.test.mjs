@@ -150,7 +150,10 @@ test("invalid maxProducts falls back to the default instead of dropping all prod
   assert.equal(run({}).products.length, 2);
   assert.equal(run({ maxProducts: Number.NaN }).products.length, 2);
   assert.equal(run({ maxProducts: undefined }).products.length, 2);
-  assert.equal(run({ maxProducts: Number.parseInt("", 10) }).products.length, 2);
+  assert.equal(
+    run({ maxProducts: Number.parseInt("", 10) }).products.length,
+    2,
+  );
 
   const capped = run({ maxProducts: 1 });
   assert.equal(capped.products.length, 1);
@@ -175,7 +178,11 @@ test("invalid maxAmpliconLength falls back to the default instead of rejecting a
     { maxAmpliconLength: Number.NaN },
   ]) {
     const result = run(bad);
-    assert.equal(result.reason, undefined, `${JSON.stringify(bad)} should not fail`);
+    assert.equal(
+      result.reason,
+      undefined,
+      `${JSON.stringify(bad)} should not fail`,
+    );
     assert.ok(
       result.products.length >= 1,
       `${JSON.stringify(bad)} should still find products`,

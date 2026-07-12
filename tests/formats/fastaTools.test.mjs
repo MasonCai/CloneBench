@@ -132,8 +132,14 @@ test("combineFasta warns about duplicate ids across inputs", () => {
   const result = combineFasta([">x\nACGT", ">x\nGGGG"]);
   assert.equal(result.ok, true, result.reason);
   assert.equal(result.text, ">x\nACGT\n>x\nGGGG\n");
-  const dupWarnings = result.warnings.filter((w) => /duplicate FASTA id: x/.test(w));
-  assert.equal(dupWarnings.length, 1, `expected one dup warning: ${JSON.stringify(result.warnings)}`);
+  const dupWarnings = result.warnings.filter((w) =>
+    /duplicate FASTA id: x/.test(w),
+  );
+  assert.equal(
+    dupWarnings.length,
+    1,
+    `expected one dup warning: ${JSON.stringify(result.warnings)}`,
+  );
 });
 
 test("reverse-complements every DNA FASTA record", () => {
