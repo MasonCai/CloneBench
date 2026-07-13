@@ -34,8 +34,8 @@ body {
 }
 
 .bp3-dark .ibf-route-loading span {
-  border-color: rgb(139 147 255 / 22%);
-  border-top-color: #8b93ff;
+  border-color: rgb(130 199 190 / 22%);
+  border-top-color: #82c7be;
 }
 
 @keyframes ibf-route-spin {
@@ -51,11 +51,7 @@ body {
 }
 
 body.bp3-dark {
-  background: #293742;
-}
-
-body.bp3-dark {
-  background-color: --baseColor1;
+  background: var(--ibf-palette-canvas, #19211f);
 }
 h1,
 h4,

@@ -1418,7 +1418,7 @@ const EnzymeToolsDialog = ({
           ) as { start: number; end: number } | null;
           if (!range) return;
           onPublishResult?.(range.start, range.end, {
-            color: ["#2563eb", "#0891b2", "#0d9488", "#4f46e5"][index % 4],
+            color: ["#2563eb", "#0891b2", "#0d9488", "#b17832"][index % 4],
             focus: false,
             id: `enzyme-tool-fragment-${index + 1}-${fragment.start}-${fragment.end}`,
             inputScope: inputScope === "manual" ? "manual" : "whole_sequence",

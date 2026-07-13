@@ -1,14 +1,14 @@
 .ibf-tools-page {
-  --ibf-accent: #245e63;
-  --ibf-accent-fill: #245e63;
-  --ibf-accent-fill-hover: #1d5054;
-  --ibf-accent-soft: #e7efee;
-  --ibf-ink: #202725;
-  --ibf-muted: #69736f;
-  --ibf-border: #d9dedb;
-  --ibf-border-soft: #ecefeb;
-  --ibf-surface: #ffffff;
-  --ibf-canvas: #f4f5f2;
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-border-soft: var(--ibf-palette-border-soft);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-canvas: var(--ibf-palette-canvas);
 
   flex: 1 1 0;
   display: flex;
@@ -515,23 +515,12 @@
   font-size: 13px;
 }
 
-.bp3-dark .ibf-tools-page {
-  --ibf-accent: #79b7b1;
-  --ibf-accent-soft: #294542;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-border-soft: #334057;
-  --ibf-surface: #293742;
-  --ibf-canvas: #1c2430;
-}
-
 .bp3-dark .ibf-tools-page__header,
 .bp3-dark .ibf-tools-page__context,
 .bp3-dark .ibf-tools-page__toolbar,
 .bp3-dark .ibf-tools-page__card,
 .bp3-dark .ibf-tools-page__group-title span {
-  background: #293742;
+  background: var(--ibf-surface);
 }
 
 .bp3-dark .ibf-tools-page__context.is-unbound,
@@ -540,19 +529,19 @@
 }
 
 .bp3-dark .ibf-tools-page__sidebar {
-  background: linear-gradient(180deg, #253341 0%, #202c38 100%);
+  background: linear-gradient(180deg, var(--ibf-palette-rail) 0%, var(--ibf-canvas) 100%);
 }
 
 .bp3-dark .ibf-tools-page__nav-label {
   border-bottom-color: rgba(255, 255, 255, 0.12);
-  background: #26323f;
+  background: var(--ibf-palette-surface-raised);
 }
 .bp3-dark .ibf-tools-page__nav-label--side {
   background: transparent;
 }
 
 .bp3-dark .ibf-tools-page__section strong {
-  background: #334057;
+  background: var(--ibf-palette-surface-raised);
 }
 
 .bp3-dark .ibf-tools-page__header,

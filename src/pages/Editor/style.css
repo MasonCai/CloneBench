@@ -1,12 +1,11 @@
 .ibf-editor {
-  /* shared design tokens (kept in sync with the /verify panel) */
-  --ibf-accent: #4f46e5;
-  --ibf-accent-soft: #eef0fe;
-  --ibf-ink: #1b2333;
-  --ibf-muted: #6b7589;
-  --ibf-border: #e6e9f0;
-  --ibf-surface: #ffffff;
-  --ibf-canvas: #f3f5fb;
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-canvas: var(--ibf-palette-canvas);
 
   display: flex;
   flex-direction: column;
@@ -32,7 +31,7 @@
   gap: 12px;
   min-height: 56px;
   padding: 8px 14px;
-  background: linear-gradient(180deg, #ffffff, #fbfcfe);
+  background: linear-gradient(180deg, var(--ibf-surface), var(--ibf-palette-surface-raised));
   border-bottom: 1px solid var(--ibf-border);
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
@@ -95,12 +94,12 @@
   overflow-x: auto;
   overflow-y: hidden;
   border-bottom: 1px solid var(--ibf-border);
-  background: #f7f8fc;
+  background: var(--ibf-palette-rail);
   scrollbar-width: thin;
 }
 
 .ibf-editor__construction {
-  background: #f8fafc;
+  background: var(--ibf-palette-surface-raised);
   border-bottom: 1px solid #dbe4ee;
   color: #334155;
   padding: 8px 16px;
@@ -448,12 +447,12 @@
 }
 
 .ibf-editor .clonebench-tool-preview-selection .selectionLayer {
-  fill: rgba(79, 70, 229, 0.44);
+  fill: rgba(15, 118, 110, 0.44);
   opacity: 0.48;
 }
 
 .ibf-editor .clonebench-tool-preview-selection.selectionLayerCaret {
-  fill: #4f46e5;
+  fill: #0f766e;
 }
 
 .ibf-editor .veCircularViewCutsite .veCutsite {
@@ -483,7 +482,7 @@
 .bp3-dark .ibf-editor__dpi input,
 .bp3-dark .ibf-editor__map-kind select {
   border-color: rgba(255, 255, 255, 0.22);
-  background: #293742;
+  background: var(--ibf-surface);
   color: #f5f8fa;
 }
 
@@ -660,24 +659,15 @@
 
 /* Status bar */
 .ibf-editor .veStatusBar {
-  background: linear-gradient(180deg, #fbfcfe, #f3f5fb);
+  background: linear-gradient(180deg, var(--ibf-palette-surface-raised), var(--ibf-canvas));
   border-top: 1px solid var(--ibf-border);
   color: var(--ibf-muted);
   font-size: 12px;
 }
 
 /* Dark mode for the re-skin */
-.bp3-dark .ibf-editor {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #38445a;
-  --ibf-surface: #283341;
-  --ibf-canvas: #1c2430;
-}
 .bp3-dark .ibf-editor__bar {
-  background: linear-gradient(180deg, #30404d, #2b3947);
+  background: linear-gradient(180deg, var(--ibf-palette-surface-raised), var(--ibf-surface));
 }
 .bp3-dark .ibf-editor__context strong {
   color: var(--ibf-ink);
@@ -687,21 +677,21 @@
   color: var(--ibf-muted);
 }
 .bp3-dark .ibf-editor .veMenuBarContainer {
-  background: #30404d;
+  background: var(--ibf-surface);
   border-bottom-color: var(--ibf-border);
 }
 .bp3-dark .ibf-editor .tg-menu-bar,
 .bp3-dark .ibf-editor .veToolbar-outer {
-  background: #30404d;
+  background: var(--ibf-surface);
 }
 .bp3-dark .ibf-editor .reflex-layout.reflex-container.vertical,
 .bp3-dark .ibf-editor .reflex-element.ve-panel {
-  background: #263241;
+  background: var(--ibf-palette-surface-raised);
 }
 .bp3-dark .ibf-editor .reflex-splitter {
   background: var(--ibf-border);
   border-color: var(--ibf-border);
 }
 .bp3-dark .ibf-editor .veStatusBar {
-  background: #2a3744;
+  background: var(--ibf-surface);
 }

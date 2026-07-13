@@ -18,16 +18,16 @@
 }
 
 .ibf-rail {
-  --ibf-accent: #245e63;
-  --ibf-accent-fill: #245e63;
-  --ibf-accent-fill-hover: #1d5054;
-  --ibf-accent-soft: #e7efee;
-  --ibf-ink: #202725;
-  --ibf-muted: #69736f;
-  --ibf-border: #d9dedb;
-  --ibf-border-soft: #ecefeb;
-  --ibf-surface: #ffffff;
-  --ibf-faint: #9aa3b5;
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-border-soft: var(--ibf-palette-border-soft);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-faint: var(--ibf-palette-faint);
 
   flex: 0 0 248px;
   width: 248px;
@@ -37,7 +37,7 @@
   padding: 14px 14px;
   overflow: auto;
   border-right: 1px solid var(--ibf-border);
-  background: #f8f9f7;
+  background: var(--ibf-palette-rail);
   color: var(--ibf-ink);
   transition:
     width 0.15s ease,
@@ -598,23 +598,15 @@
 }
 
 .bp3-dark .ibf-rail {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-border-soft: #334057;
-  --ibf-surface: #293742;
-  --ibf-faint: #7f8da3;
-  background: linear-gradient(180deg, #293742 0%, #24313f 100%);
+  background: linear-gradient(180deg, var(--ibf-palette-rail) 0%, var(--ibf-canvas, #19211f) 100%);
 }
 
 .bp3-dark .ibf-rail__actions {
-  background: rgba(32, 43, 56, 0.72);
+  background: rgba(25, 33, 31, 0.72);
 }
 
 .bp3-dark .ibf-rail__actions .bp3-button:not(.bp3-intent-primary) {
-  background: #293742;
+  background: var(--ibf-surface);
 }
 
 .bp3-dark .ibf-rail-settings-popover .bp3-popover-content {

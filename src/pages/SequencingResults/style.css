@@ -1,13 +1,12 @@
 .ibf-seq-results {
-  --ibf-accent: #4f46e5;
-  --ibf-accent-soft: #eef2ff;
-  --ibf-ink: #182231;
-  --ibf-muted: #65748b;
-  --ibf-border: #e2e8f0;
-  --ibf-surface: #ffffff;
-  --ibf-canvas: #f6f8fb;
-  /* Verdict colors routed to the global semantic tokens (theme.css); the
-     .bp3-dark override block below supplies dark values this page lacked. */
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-canvas: var(--ibf-palette-canvas);
+  /* Verdict colors remain semantic and inherit their dark values globally. */
   --ibf-green: var(--ibf-success);
   --ibf-green-soft: var(--ibf-success-soft);
   --ibf-amber: var(--ibf-warn);
@@ -23,21 +22,6 @@
   overflow: hidden;
   background: var(--ibf-canvas);
   color: var(--ibf-ink);
-}
-
-/* This page re-scopes the design tokens locally and previously shipped NO dark
-   variant — so in dark mode every surface stayed white and headings went
-   dark-on-dark. Flip the local tokens to the app's dark palette (mirrors the
-   .bp3-dark values in theme.css). Verdict green/amber/red already resolve via
-   the semantic tokens above. */
-.bp3-dark .ibf-seq-results {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-surface: #2a3442;
-  --ibf-canvas: #1c2430;
 }
 
 .ibf-seq-results__header {
@@ -98,7 +82,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-right: 1px solid rgba(16, 24, 40, 0.1);
+  border-right: 1px solid var(--ibf-border);
   background: var(--ibf-surface);
 }
 
@@ -112,10 +96,14 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(79, 70, 229, 0.18);
+  border: 1px solid var(--ibf-border);
   border-radius: 8px;
-  background: linear-gradient(180deg, #ffffff 0%, #f7f8ff 100%);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
+  box-shadow: 0 8px 20px rgba(31, 45, 41, 0.04);
 }
 
 .ibf-seq-results__quick-icon,

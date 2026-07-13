@@ -9,20 +9,41 @@
    ========================================================================== */
 
 :root {
-  --ibf-accent: #4f46e5;
-  --ibf-accent-hover: #4338ca;
+  /* CloneBench mineral palette. The application chrome stays deliberately
+     neutral so sequence features, variants, and verification evidence own the
+     vivid colors. Deep teal links the product UI to the app icon; ochre is
+     reserved for secondary biological structure cues such as linear maps. */
+  --ibf-palette-accent: #245e63;
+  --ibf-palette-accent-hover: #1b4d51;
+  --ibf-palette-accent-fill: #245e63;
+  --ibf-palette-accent-fill-hover: #1b4d51;
+  --ibf-palette-accent-soft: #e8f0ee;
+  --ibf-palette-ink: #1e2725;
+  --ibf-palette-muted: #68746f;
+  --ibf-palette-faint: #8d9994;
+  --ibf-palette-border: #d9e0dc;
+  --ibf-palette-border-soft: #e9eeeb;
+  --ibf-palette-surface: #ffffff;
+  --ibf-palette-surface-raised: #fbfcfb;
+  --ibf-palette-canvas: #f3f5f3;
+  --ibf-palette-rail: #f7f8f6;
+  --ibf-topology-linear: #946324;
+  --ibf-topology-linear-soft: #f6efe5;
+
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-hover: var(--ibf-palette-accent-hover);
   /* Solid CTA fill, decoupled from --ibf-accent: the accent doubles as
      accent-colored TEXT on dark surfaces, so it must stay light in dark mode —
      but a fill sitting behind white text needs the opposite (dark enough for
      ≥4.5:1). In light mode the two coincide. */
-  --ibf-accent-fill: #4f46e5;
-  --ibf-accent-fill-hover: #4338ca;
-  --ibf-accent-soft: #eef0fe;
-  --ibf-ink: #1b2333;
-  --ibf-muted: #6b7589;
-  --ibf-border: #e6e9f0;
-  --ibf-surface: #ffffff;
-  --ibf-elevate: 0 4px 18px rgba(16, 24, 40, 0.1), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-elevate: 0 4px 18px rgba(31, 45, 41, 0.1), 0 1px 3px rgba(31, 45, 41, 0.08);
   /* Semantic status colors — the single source of truth for success/warn/
      danger/info/neutral state (badges, verdict pills, coverage, warnings).
      Each is a foreground paired with a -soft background; both flip in dark
@@ -39,18 +60,34 @@
   --ibf-neutral-soft: #eef1f5;
 }
 .bp3-dark {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-hover: #a5acff;
-  /* Deeper than --ibf-accent (#8b93ff, a light lavender that gives white text
-     only ~2.8:1): white on #5b52e8 is ~6.5:1, so filled primary CTAs stay
-     legible in dark mode. */
-  --ibf-accent-fill: #5b52e8;
-  --ibf-accent-fill-hover: #6d64f0;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-surface: #2a3442;
+  --ibf-palette-accent: #82c7be;
+  --ibf-palette-accent-hover: #9bd7cf;
+  --ibf-palette-accent-fill: #2b7774;
+  --ibf-palette-accent-fill-hover: #338984;
+  --ibf-palette-accent-soft: #243d3a;
+  --ibf-palette-ink: #eef3f1;
+  --ibf-palette-muted: #a6b3ae;
+  --ibf-palette-faint: #7f8d88;
+  --ibf-palette-border: #3a4944;
+  --ibf-palette-border-soft: #303d39;
+  --ibf-palette-surface: #242d2b;
+  --ibf-palette-surface-raised: #293330;
+  --ibf-palette-canvas: #19211f;
+  --ibf-palette-rail: #202825;
+  --ibf-topology-linear: #d6a563;
+  --ibf-topology-linear-soft: #3c3224;
+
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-hover: var(--ibf-palette-accent-hover);
+  /* Filled CTAs use a deeper teal than accent text so white labels remain at
+     AA contrast on dark surfaces. */
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
   --ibf-elevate: 0 6px 22px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
   --ibf-success: #46d390;
   --ibf-success-soft: #18352a;
