@@ -2378,12 +2378,12 @@ const EditorPage = (props: EditorPageProps) => {
       }
       onSelectRange(start, end, {
         className: "clonebench-tool-preview-selection",
-        color: "#0f766e",
+        color: "#155e85",
         customTitle: langFormat("sidepanel.toolRangePreview"),
         hideCarets: true,
         style: {
-          background: "rgba(15, 118, 110, 0.34)",
-          fill: "rgba(15, 118, 110, 0.44)",
+          background: "rgba(21, 94, 133, 0.32)",
+          fill: "rgba(21, 94, 133, 0.42)",
           opacity: 0.48,
         },
       });

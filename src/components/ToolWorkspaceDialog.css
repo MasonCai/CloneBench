@@ -1,14 +1,14 @@
 .ibf-tool-window.bp3-dialog {
-  --ibf-accent: #245e63;
-  --ibf-accent-fill: #245e63;
-  --ibf-accent-fill-hover: #1d5054;
-  --ibf-accent-soft: #e7efee;
-  --ibf-ink: #202725;
-  --ibf-muted: #69736f;
-  --ibf-border: #d9dedb;
-  --ibf-border-soft: #ecefeb;
-  --ibf-canvas: #f4f5f2;
-  --ibf-surface: #ffffff;
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-border-soft: var(--ibf-palette-border-soft);
+  --ibf-canvas: var(--ibf-palette-canvas);
+  --ibf-surface: var(--ibf-palette-surface);
 
   display: flex;
   flex-direction: column;

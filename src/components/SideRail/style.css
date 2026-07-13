@@ -136,6 +136,14 @@
   height: 26px;
 }
 
+.ibf-rail__logo-backbone {
+  stroke: var(--ibf-accent);
+}
+
+.ibf-rail__logo-feature {
+  stroke: var(--ibf-brand-feature);
+}
+
 .ibf-rail__brand-copy {
   flex: 1 1 auto;
   min-width: 0;
@@ -222,7 +230,7 @@
 }
 
 .ibf-rail__actions .bp3-button.bp3-intent-primary:not(.bp3-minimal) {
-  border-color: #1d5054;
+  border-color: var(--ibf-accent-hover);
   background: var(--ibf-accent);
   box-shadow: none;
 }
@@ -598,7 +606,7 @@
 }
 
 .bp3-dark .ibf-rail {
-  background: linear-gradient(180deg, var(--ibf-palette-rail) 0%, var(--ibf-canvas, #19211f) 100%);
+  background: linear-gradient(180deg, var(--ibf-palette-rail) 0%, var(--ibf-canvas, #101820) 100%);
 }
 
 .bp3-dark .ibf-rail__actions {

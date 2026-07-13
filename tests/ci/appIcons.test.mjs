@@ -140,16 +140,18 @@ test("generated assets match the checked-in canonical-source manifest", async ()
   }
 });
 
-test("desktop, favicon, and in-app marks share the CloneBench brand colors", async () => {
+test("desktop, favicon, and in-app marks share the CloneBench ocean palette", async () => {
   const source = (await read("src-tauri/app-icon.svg")).toString("utf8");
   const favicon = (await read("public/clonebench.svg")).toString("utf8");
   const rail = (await read("src/components/SideRail/index.tsx")).toString(
     "utf8",
   );
 
-  for (const artwork of [source, favicon, rail]) {
-    assert.match(artwork, /#245e63/i);
-    assert.match(artwork, /#b17832/i);
-    assert.doesNotMatch(artwork, /#ffc131|#24c8db/i);
+  for (const artwork of [source, favicon]) {
+    assert.match(artwork, /#155e85/i);
+    assert.match(artwork, /#4aa6c6/i);
+    assert.doesNotMatch(artwork, /#ffc131|#24c8db|#b17832/i);
   }
+  assert.match(rail, /ibf-rail__logo-backbone/);
+  assert.match(rail, /ibf-rail__logo-feature/);
 });

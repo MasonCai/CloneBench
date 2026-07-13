@@ -23,8 +23,8 @@ body {
 .ibf-route-loading span {
   width: 24px;
   height: 24px;
-  border: 2px solid rgb(36 94 99 / 18%);
-  border-top-color: #245e63;
+  border: 2px solid rgb(21 94 133 / 18%);
+  border-top-color: #155e85;
   border-radius: 50%;
   animation: ibf-route-spin 700ms linear infinite;
 }
@@ -34,8 +34,8 @@ body {
 }
 
 .bp3-dark .ibf-route-loading span {
-  border-color: rgb(130 199 190 / 22%);
-  border-top-color: #82c7be;
+  border-color: rgb(104 195 228 / 22%);
+  border-top-color: #68c3e4;
 }
 
 @keyframes ibf-route-spin {
@@ -51,7 +51,7 @@ body {
 }
 
 body.bp3-dark {
-  background: var(--ibf-palette-canvas, #19211f);
+  background: var(--ibf-palette-canvas, #101820);
 }
 h1,
 h4,

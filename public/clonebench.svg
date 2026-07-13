@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="CloneBench">
-  <circle cx="16" cy="16" r="11" fill="none" stroke="#245e63" stroke-width="3" />
-  <path d="M16 5 A 11 11 0 0 1 26.5 13" fill="none" stroke="#b17832" stroke-width="3" stroke-linecap="round" />
-  <line x1="16" y1="2" x2="16" y2="7.5" stroke="#245e63" stroke-width="3" stroke-linecap="round" />
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#155e85" stroke-width="3" />
+  <path d="M16 5 A 11 11 0 0 1 26.5 13" fill="none" stroke="#4aa6c6" stroke-width="3" stroke-linecap="round" />
+  <line x1="16" y1="2" x2="16" y2="7.5" stroke="#155e85" stroke-width="3" stroke-linecap="round" />
 </svg>

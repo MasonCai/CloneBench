@@ -7,20 +7,20 @@ const theme = readFileSync(themePath, "utf8");
 
 const palette = {
   light: {
-    accent: "#245e63",
-    accentFill: "#245e63",
-    canvas: "#f3f5f3",
-    ink: "#1e2725",
-    muted: "#68746f",
+    accent: "#155e85",
+    accentFill: "#155e85",
+    canvas: "#f4f6f8",
+    ink: "#17212b",
+    muted: "#5f6f7e",
     surface: "#ffffff",
   },
   dark: {
-    accent: "#82c7be",
-    accentFill: "#2b7774",
-    canvas: "#19211f",
-    ink: "#eef3f1",
-    muted: "#a6b3ae",
-    surface: "#242d2b",
+    accent: "#68c3e4",
+    accentFill: "#14779d",
+    canvas: "#101820",
+    ink: "#edf3f7",
+    muted: "#a7b4bf",
+    surface: "#18232d",
   },
 };
 
@@ -47,13 +47,13 @@ const contrast = (foreground, background) => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
-test("canonical light and dark mineral palette remains explicit", () => {
+test("canonical light and dark ocean palette remains explicit", () => {
   for (const value of Object.values(palette.light))
     assert.match(theme, new RegExp(value));
   for (const value of Object.values(palette.dark))
     assert.match(theme, new RegExp(value));
-  assert.match(theme, /--ibf-topology-linear: #946324/);
-  assert.match(theme, /--ibf-topology-linear: #d6a563/);
+  assert.match(theme, /--ibf-topology-linear: #5f7d91/);
+  assert.match(theme, /--ibf-topology-linear: #93b2c4/);
 });
 
 test("primary text and actions meet WCAG AA contrast", () => {
@@ -73,7 +73,7 @@ test("primary text and actions meet WCAG AA contrast", () => {
   }
 });
 
-test("product chrome no longer carries the legacy indigo palette", () => {
+test("product chrome no longer carries the legacy tinted palettes", () => {
   const files = [
     "src/theme.css",
     "src/components/SideRail/style.css",
@@ -83,7 +83,8 @@ test("product chrome no longer carries the legacy indigo palette", () => {
     "src/pages/Tools/style.css",
     "src/router/style.css",
   ];
-  const legacyChromeColors = /#(?:4f46e5|4338ca|8b93ff|5b52e8|6d64f0|2c3350)/i;
+  const legacyChromeColors =
+    /#(?:4f46e5|4338ca|8b93ff|5b52e8|6d64f0|2c3350|245e63|82c7be|2b7774|946324|d6a563)/i;
   for (const file of files) {
     assert.doesNotMatch(readFileSync(file, "utf8"), legacyChromeColors, file);
   }

@@ -447,16 +447,16 @@
 }
 
 .ibf-editor .clonebench-tool-preview-selection .selectionLayer {
-  fill: rgba(15, 118, 110, 0.44);
+  fill: rgba(21, 94, 133, 0.42);
   opacity: 0.48;
 }
 
 .ibf-editor .clonebench-tool-preview-selection.selectionLayerCaret {
-  fill: #0f766e;
+  fill: #155e85;
 }
 
 .ibf-editor .veCircularViewCutsite .veCutsite {
-  fill: #0f766e;
+  fill: #147aa3;
 }
 
 .ibf-editor .veCircularViewCutsite:hover .veCutsite,
@@ -491,7 +491,7 @@
 }
 
 .bp3-dark .ibf-editor .veCircularViewCutsite .veCutsite {
-  fill: #5eead4;
+  fill: #68c3e4;
 }
 
 .bp3-dark .ibf-editor .veCircularViewCutsite:hover .veCutsite,

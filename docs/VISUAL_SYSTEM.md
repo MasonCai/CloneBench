@@ -1,22 +1,41 @@
 # CloneBench visual system
 
-CloneBench uses a quiet laboratory-workbench palette: neutral application
-chrome, mineral teal for primary interaction, and semantic colors only where
-the biological data or application state needs them.
+CloneBench uses a cool, neutral scientific workspace with a small amount of
+ocean blue for interaction. Sequence features, bases, variants, coverage, and
+verdicts retain their own semantic colors instead of inheriting brand color.
+
+## Research basis
+
+The palette follows three recurring patterns in current official product
+screenshots:
+
+- [SnapGene](https://www.snapgene.com/guides/introduction-to-snapgene) gives
+  most of the window to white map/sequence space. Blue marks the current file
+  or view, while annotations carry the vivid color.
+- [Benchling](https://help.benchling.com/hc/en-us/articles/39110680274189-DNA-and-RNA-sequence-overview)
+  confines its saturated brand blue to a narrow rail and leaves the working
+  canvas almost white.
+- [Geneious Prime](https://manual.geneious.com/en/latest/GeneiousInterface.html)
+  builds hierarchy primarily with cool gray surfaces, pale blue selection,
+  borders, and compact functional icons.
+
+CloneBench therefore avoids colored page backgrounds, decorative gradients,
+and a second warm brand color. Biological content should be the most colorful
+part of the product.
 
 ## Color hierarchy
 
 | Role | Light | Dark | Usage |
 | --- | --- | --- | --- |
-| Canvas | `#f3f5f3` | `#19211f` | Page background |
-| Surface | `#ffffff` | `#242d2b` | Headers, cards, dialogs |
-| Raised surface | `#fbfcfb` | `#293330` | Secondary panels and hover layers |
-| Ink | `#1e2725` | `#eef3f1` | Primary text |
-| Muted | `#68746f` | `#a6b3ae` | Supporting text |
-| Border | `#d9e0dc` | `#3a4944` | Dividers and controls |
-| Accent | `#245e63` | `#82c7be` | Links, selection, focus, icon emphasis |
-| CTA fill | `#245e63` | `#2b7774` | Primary filled actions |
-| Linear topology | `#946324` | `#d6a563` | Linear plasmid glyphs only |
+| Canvas | `#f4f6f8` | `#101820` | Page background |
+| Surface | `#ffffff` | `#18232d` | Headers, cards, dialogs |
+| Raised surface | `#fafbfc` | `#202c37` | Secondary panels and hover layers |
+| Ink | `#17212b` | `#edf3f7` | Primary text |
+| Muted | `#5f6f7e` | `#a7b4bf` | Supporting text |
+| Border | `#d6dde4` | `#344451` | Dividers and controls |
+| Accent | `#155e85` | `#68c3e4` | Current item, links, focus, icon emphasis |
+| CTA fill | `#155e85` | `#14779d` | Primary filled actions |
+| Linear topology | `#5f7d91` | `#93b2c4` | Subtle map-glyph distinction |
 
 The canonical values live in `src/theme.css` as `--ibf-palette-*` tokens.
 Feature pages must consume those tokens instead of redefining their own hex
@@ -25,19 +44,15 @@ compatibility aliases.
 
 ## Usage rules
 
-- Keep navigation, tool cards, and editor chrome neutral. Accent color is for
-  current navigation, focus, selection, and the primary action—not decoration.
-- Preserve scientific color semantics. Feature annotations, bases, variants,
-  digest fragments, coverage, and verdict states do not inherit topology or
-  brand colors.
-- Circular library glyphs use the accent; linear glyphs use topology ochre.
+- Canvas and surface colors provide the hierarchy. Do not tint whole pages or
+  card grids with the accent.
+- Accent color is limited to current navigation, focus, selection, links, and
+  the primary action.
+- Preserve scientific color semantics. Annotation, base, variant, digest,
+  coverage, and verdict colors never inherit the brand palette.
+- Circular and linear library glyphs differ primarily by shape; their two blues
+  are deliberately close and must not become competing brand colors.
 - Filled actions with white text must meet WCAG AA contrast in both themes.
-- New dark surfaces use graphite/jade neutrals, not blue-gray or lavender.
+- Dark mode uses neutral navy-charcoal surfaces, with no green, purple, or
+  decorative surface gradients.
 - Do not add a page-local theme unless it represents a real semantic domain.
-
-## Reference direction
-
-The restraint follows the established scientific-desktop pattern visible in
-SnapGene, Benchling, and Geneious: application chrome stays mostly neutral and
-the sequence/map content carries the richer color. CloneBench keeps its own
-identity through mineral teal, the plasmid topology pair, and the app icon.

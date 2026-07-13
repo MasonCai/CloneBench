@@ -64,26 +64,26 @@ const RailLogo = () => (
     aria-label={APP_NAME}
   >
     <circle
+      className="ibf-rail__logo-backbone"
       cx="16"
       cy="16"
       r="11"
       fill="none"
-      stroke="#245e63"
       strokeWidth="3"
     />
     <path
+      className="ibf-rail__logo-feature"
       d="M16 5 A 11 11 0 0 1 26.5 13"
       fill="none"
-      stroke="#b17832"
       strokeWidth="3"
       strokeLinecap="round"
     />
     <line
+      className="ibf-rail__logo-backbone"
       x1="16"
       y1="2"
       x2="16"
       y2="7.5"
-      stroke="#245e63"
       strokeWidth="3"
       strokeLinecap="round"
     />

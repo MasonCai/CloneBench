@@ -4,15 +4,15 @@
     and origin tick reuse CloneBench's in-app plasmid mark. Keep this source in
     version control and regenerate platform assets with `yarn icons:generate`.
   -->
-  <rect width="1024" height="1024" rx="224" fill="#f7f8f6" />
-  <rect x="24" y="24" width="976" height="976" rx="204" fill="none" stroke="#d6e1df" stroke-width="48" />
-  <circle cx="512" cy="526" r="286" fill="none" stroke="#245e63" stroke-width="112" />
+  <rect width="1024" height="1024" rx="224" fill="#f4f6f8" />
+  <rect x="24" y="24" width="976" height="976" rx="204" fill="none" stroke="#d6dde4" stroke-width="48" />
+  <circle cx="512" cy="526" r="286" fill="none" stroke="#155e85" stroke-width="112" />
   <path
     d="M512 240 A286 286 0 0 1 785 438"
     fill="none"
-    stroke="#b17832"
+    stroke="#4aa6c6"
     stroke-width="112"
     stroke-linecap="round"
   />
-  <path d="M512 126 V304" fill="none" stroke="#245e63" stroke-width="88" stroke-linecap="round" />
+  <path d="M512 126 V304" fill="none" stroke="#155e85" stroke-width="88" stroke-linecap="round" />
 </svg>

@@ -9,26 +9,27 @@
    ========================================================================== */
 
 :root {
-  /* CloneBench mineral palette. The application chrome stays deliberately
-     neutral so sequence features, variants, and verification evidence own the
-     vivid colors. Deep teal links the product UI to the app icon; ochre is
-     reserved for secondary biological structure cues such as linear maps. */
-  --ibf-palette-accent: #245e63;
-  --ibf-palette-accent-hover: #1b4d51;
-  --ibf-palette-accent-fill: #245e63;
-  --ibf-palette-accent-fill-hover: #1b4d51;
-  --ibf-palette-accent-soft: #e8f0ee;
-  --ibf-palette-ink: #1e2725;
-  --ibf-palette-muted: #68746f;
-  --ibf-palette-faint: #8d9994;
-  --ibf-palette-border: #d9e0dc;
-  --ibf-palette-border-soft: #e9eeeb;
+  /* CloneBench ocean palette. Product chrome is cool-neutral and nearly
+     colorless so maps, annotations, variants, and verification evidence keep
+     their scientific color meaning. Ocean blue appears only in interaction
+     states and the brand mark. */
+  --ibf-palette-accent: #155e85;
+  --ibf-palette-accent-hover: #0e4e70;
+  --ibf-palette-accent-fill: #155e85;
+  --ibf-palette-accent-fill-hover: #0e4e70;
+  --ibf-palette-accent-soft: #e6f1f6;
+  --ibf-palette-ink: #17212b;
+  --ibf-palette-muted: #5f6f7e;
+  --ibf-palette-faint: #8795a2;
+  --ibf-palette-border: #d6dde4;
+  --ibf-palette-border-soft: #e8edf1;
   --ibf-palette-surface: #ffffff;
-  --ibf-palette-surface-raised: #fbfcfb;
-  --ibf-palette-canvas: #f3f5f3;
-  --ibf-palette-rail: #f7f8f6;
-  --ibf-topology-linear: #946324;
-  --ibf-topology-linear-soft: #f6efe5;
+  --ibf-palette-surface-raised: #fafbfc;
+  --ibf-palette-canvas: #f4f6f8;
+  --ibf-palette-rail: #f8f9fb;
+  --ibf-brand-feature: #4aa6c6;
+  --ibf-topology-linear: #5f7d91;
+  --ibf-topology-linear-soft: #e9f0f4;
 
   --ibf-accent: var(--ibf-palette-accent);
   --ibf-accent-hover: var(--ibf-palette-accent-hover);
@@ -43,7 +44,7 @@
   --ibf-muted: var(--ibf-palette-muted);
   --ibf-border: var(--ibf-palette-border);
   --ibf-surface: var(--ibf-palette-surface);
-  --ibf-elevate: 0 4px 18px rgba(31, 45, 41, 0.1), 0 1px 3px rgba(31, 45, 41, 0.08);
+  --ibf-elevate: 0 4px 18px rgba(23, 33, 43, 0.1), 0 1px 3px rgba(23, 33, 43, 0.08);
   /* Semantic status colors — the single source of truth for success/warn/
      danger/info/neutral state (badges, verdict pills, coverage, warnings).
      Each is a foreground paired with a -soft background; both flip in dark
@@ -60,26 +61,27 @@
   --ibf-neutral-soft: #eef1f5;
 }
 .bp3-dark {
-  --ibf-palette-accent: #82c7be;
-  --ibf-palette-accent-hover: #9bd7cf;
-  --ibf-palette-accent-fill: #2b7774;
-  --ibf-palette-accent-fill-hover: #338984;
-  --ibf-palette-accent-soft: #243d3a;
-  --ibf-palette-ink: #eef3f1;
-  --ibf-palette-muted: #a6b3ae;
-  --ibf-palette-faint: #7f8d88;
-  --ibf-palette-border: #3a4944;
-  --ibf-palette-border-soft: #303d39;
-  --ibf-palette-surface: #242d2b;
-  --ibf-palette-surface-raised: #293330;
-  --ibf-palette-canvas: #19211f;
-  --ibf-palette-rail: #202825;
-  --ibf-topology-linear: #d6a563;
-  --ibf-topology-linear-soft: #3c3224;
+  --ibf-palette-accent: #68c3e4;
+  --ibf-palette-accent-hover: #8bd3ed;
+  --ibf-palette-accent-fill: #14779d;
+  --ibf-palette-accent-fill-hover: #166f92;
+  --ibf-palette-accent-soft: #183847;
+  --ibf-palette-ink: #edf3f7;
+  --ibf-palette-muted: #a7b4bf;
+  --ibf-palette-faint: #7f8e9b;
+  --ibf-palette-border: #344451;
+  --ibf-palette-border-soft: #293743;
+  --ibf-palette-surface: #18232d;
+  --ibf-palette-surface-raised: #202c37;
+  --ibf-palette-canvas: #101820;
+  --ibf-palette-rail: #141e27;
+  --ibf-brand-feature: #80cee8;
+  --ibf-topology-linear: #93b2c4;
+  --ibf-topology-linear-soft: #263844;
 
   --ibf-accent: var(--ibf-palette-accent);
   --ibf-accent-hover: var(--ibf-palette-accent-hover);
-  /* Filled CTAs use a deeper teal than accent text so white labels remain at
+  /* Filled CTAs use a deeper blue than accent text so white labels remain at
      AA contrast on dark surfaces. */
   --ibf-accent-fill: var(--ibf-palette-accent-fill);
   --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
