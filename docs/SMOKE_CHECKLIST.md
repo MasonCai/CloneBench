@@ -205,3 +205,28 @@ Notes:
 
 **DEFERRED / 待干净树复测**
 - 本次验证依赖当前未提交的 editor UX/i18n 工作树；相关变更完成独立提交后，需要在干净树上重复该 smoke。
+
+### Run 2026-07-13 — T2 isolated native save/autosave/crash-reopen smoke
+
+- Date: 2026-07-13
+- Commit: `99fd062` + 本次 T2 first-save tab rekey 修复
+- Platform: macOS (darwin 25.x, arm64)；`cargo tauri dev` + Computer Use
+- Tester: 自动化（Codex，原生 Tauri 窗口 + 隔离 SQLite 只读核对）
+- Result: **PARTIAL**（本轮覆盖的新建保存、autosave、强杀重启、序列搜索通过；完整 T2 仍受存储设计确认与剩余 GUI smoke 约束）
+
+**隔离边界**
+- 运行时通过 Tauri config override 使用 bundle id `com.ibioflow.smoke`，数据写入独立的 `Application Support/com.ibioflow.smoke/library.sqlite`，未触碰正式 `com.ibioflow.app` 用户库。
+- 测试序列为本轮手写 30 bp 合成 DNA；不包含用户序列或外部 fixture。
+
+**PASS（已实测）**
+- 新建空白文档，在 OVE 序列视图插入 30 bp 后用 `Cmd+S` 保存；记录获得稳定 UUID 并进入隔离库。
+- 首次保存原本会同时留下 dirty `/editor/new` 与已保存记录两个标签；本轮复现后修为 tab `rekey`。复测时新建→保存前后标签总数不增加，当前草稿原位变成已保存记录；Save As 仍保留源标签语义。
+- 已保存记录尾部再插入 1 bp；等待 debounced autosave 后 dirty 标记消失，编辑器显示 31 bp。
+- 随后直接终止 dev app 进程并以同一隔离 bundle id 重启；记录仍以 31 bp 打开，证明最近成功 autosave 在进程终止后保留。
+- SQLite 只读核对显示该记录 `length(sequence)=31`、row `version=3`，`sequence_versions` 仍只有 create baseline 1 条；autosave 更新当前行但没有制造版本历史快照。
+- 重启后回到 Library，用完整 31 bp 序列搜索，只返回该 31 bp 记录。
+
+**DEFERRED / 仍需团队或后续实机**
+- `STORAGE_DESIGN.md` 目前仅 rusqlite 引擎已确认，整体设计仍待团队确认，因此本轮不勾选 T2 完成。
+- 文件夹创建/移动/筛选重启、回收站恢复、备份恢复、原生 open/save dialog 与正式 release CSP/fs runtime grant 本轮未重复；继续沿用清单待测状态。
+- 正常窗口关闭与重新打开已由强制进程终止这一更严格路径覆盖数据保留，但退出前未保存草稿的产品策略仍需团队确认。

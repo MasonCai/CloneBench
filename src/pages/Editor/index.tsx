@@ -1407,6 +1407,9 @@ const EditorPage = (props: EditorPageProps) => {
   // re-run [id] effect skips the redundant reload that would otherwise clobber
   // edits typed during the create round-trip.
   const selfCreatedIdRef = useRef<string | null>(null);
+  // A first save turns the current /editor/new tab into the saved record tab.
+  // Save As intentionally leaves this unset so the source tab stays open.
+  const selfCreatedTabIdRef = useRef<string | null>(null);
   const saveBlockedRef = useRef(false);
   const autosaveTimerRef = useRef<number | null>(null);
   const autosavePendingSeqRef = useRef<OveSequenceData | null>(null);
@@ -1692,6 +1695,17 @@ const EditorPage = (props: EditorPageProps) => {
     // navigation to a different id clears it and reloads below.
     const isSelfCreated = selfCreatedIdRef.current === id;
     selfCreatedIdRef.current = null;
+    const selfCreatedTabId = isSelfCreated ? selfCreatedTabIdRef.current : null;
+    selfCreatedTabIdRef.current = null;
+    if (selfCreatedTabId && selfCreatedTabId !== documentTabId) {
+      setOpenDocumentTabs(
+        openDocumentTabWorkspace.rekey(selfCreatedTabId, {
+          dirty: false,
+          id: documentTabId,
+          path: documentTabPath,
+        }) as OpenDocumentTab[],
+      );
+    }
     const previousWorkspaceId = resultWorkspaceOwnerIdRef.current;
     resultWorkspaceOwnerIdRef.current = id;
     const restoredWorkspace =
@@ -1803,6 +1817,8 @@ const EditorPage = (props: EditorPageProps) => {
     };
   }, [
     draftToken,
+    documentTabId,
+    documentTabPath,
     id,
     loadVerificationRecords,
     onClearSelection,
@@ -1813,6 +1829,7 @@ const EditorPage = (props: EditorPageProps) => {
     seq: OveSequenceData,
     sourcePath?: string | null,
     routeGeneration = routeGenerationRef.current,
+    replaceDocumentTab = false,
   ) => {
     const sequenceDataJson = JSON.stringify(seq);
     const name = seq.name || sourcePath || langFormat("editor.untitled");
@@ -1830,6 +1847,7 @@ const EditorPage = (props: EditorPageProps) => {
       // The editor already holds this record's live content; tell the re-run
       // [id] effect not to reload-and-clobber it.
       selfCreatedIdRef.current = created.id;
+      selfCreatedTabIdRef.current = replaceDocumentTab ? documentTabId : null;
       props.history.replace(`/editor/${created.id}`);
     }
     return created;
@@ -1894,7 +1912,12 @@ const EditorPage = (props: EditorPageProps) => {
       } else if (isAutosave) {
         return false;
       } else if (isTauri()) {
-        const created = await createRecord(seq, undefined, routeGeneration);
+        const created = await createRecord(
+          seq,
+          undefined,
+          routeGeneration,
+          mode !== "save_as",
+        );
         if (
           !isCurrentRoute(routeGeneration) ||
           recordRef.current?.id !== created.id
