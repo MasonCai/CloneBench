@@ -90,7 +90,7 @@ Notes:
 - [ ] capabilities 权限最小化，未出现任意 fs/shell 权限。
 - [ ] dialog save/open 可用。
 - [ ] path API 可取 app data 目录。
-- [ ] macOS 启动正常。
+- [x] macOS 启动正常。
 - [ ] Windows CI build 正常。
 - [ ] 快捷键 Cmd(mac)↔Ctrl(win) 按平台映射正确。
 - [ ] rusqlite/SQLite 原生二进制在 Windows 与 macOS 均加载成功。
@@ -100,14 +100,14 @@ Notes:
 
 ## v0.1 回归
 
-- [ ] 根路径进入 Library。
-- [ ] Library 空状态提供新建、导入、示例入口。
-- [ ] 新建空序列并保存。
+- [x] 根路径进入 Library。
+- [x] Library 空状态提供新建、导入、示例入口。
+- [x] 新建空序列并保存。
 - [ ] 导入 GenBank 保存入库。
 - [ ] 搜索名称命中。
 - [ ] 搜索序列片段命中。
 - [ ] 标签筛选命中。
-- [ ] 文件夹移动后重启仍保留。
+- [x] 文件夹移动后重启仍保留。
 - [ ] 复制序列生成新 id。
 - [ ] 删除进入可恢复状态或明确二次确认。
 - [ ] 回收站：删除后在"回收站"可见；恢复回到库；彻底删除后不再出现。
@@ -230,3 +230,36 @@ Notes:
 - `STORAGE_DESIGN.md` 目前仅 rusqlite 引擎已确认，整体设计仍待团队确认，因此本轮不勾选 T2 完成。
 - 文件夹创建/移动/筛选重启、回收站恢复、备份恢复、原生 open/save dialog 与正式 release CSP/fs runtime grant 本轮未重复；继续沿用清单待测状态。
 - 正常窗口关闭与重新打开已由强制进程终止这一更严格路径覆盖数据保留，但退出前未保存草稿的产品策略仍需团队确认。
+
+### Run 2026-07-13 — T2 isolated release bundle + folder persistence smoke
+
+- Date: 2026-07-13
+- Commit: `25ea00a` + 本次 release bundle 修复
+- Platform: macOS (darwin 25.x, arm64)；unsigned release `.app` + Computer Use
+- Tester: 自动化（Codex，隔离 Tauri bundle id + 原生窗口交互）
+- Result: **PASS**（release 启动/路由、保存、文件夹移动与重启持久化）；备份恢复仍 deferred
+
+**隔离边界**
+
+- release smoke 使用 bundle id `com.ibioflow.smokerelease` 与产品名 `CloneBench Smoke Release`，未读取或写入正式 `com.ibioflow.app` 用户库。
+- 测试数据仅包含文件夹 `Release smoke` 和本轮手写 36 bp 合成 DNA。
+
+**发现并修复的发布阻断**
+
+- 原始 release `.app` 白屏；HTML 和资源加载完成，但入口报错 `undefined is not an object (evaluating 'p.Component')`。
+- 根因是自定义 `manualChunks` 强制拆分 React/Blueprint/Teselagen 后产生发布态初始化循环；路由级 lazy chunk 在 Tauri app protocol 下也无法可靠切换 Editor。
+- 修复为 Tauri 相对资产基址 `base: "./"`，移除危险 vendor 手工分包，并让桌面工作区保持在 release entry graph。保留原 CSP 后复测通过。
+
+**PASS（已实测）**
+
+- unsigned release `.app` 从 `tauri://localhost#/library` 正常渲染 Library，无白屏；Editor 路由可进入并完整渲染 OVE。
+- 创建文件夹 `Release smoke`；进入 Editor 插入 36 bp，`Cmd+S` 保存并获得稳定 UUID。
+- 回到 Library 将记录从 Unfiled 移到 `Release smoke`，文件夹筛选显示 1 条 linear / 36 bp 记录。
+- 终止 release 进程并重启同一隔离 app；文件夹、记录和 folder membership 全部保留，重新点击文件夹仍显示同一记录。
+- 自动化门禁：724 tests、production build、TypeScript 与 ESLint 均通过；release `.app` 保留 CSP 打包成功。
+
+**DEFERRED / 仍需后续实机**
+
+- 回收站恢复、备份恢复、原生 open/save dialog、正式签名/公证包与 Windows 可视化启动未在本轮执行。
+- 备份恢复属于破坏性数据替换，本轮未在没有单独确认的情况下触发。
+- 移除不安全分包后主入口约 5.05 MB（gzip 1.60 MB）；桌面正确性已恢复，后续性能优化需以 release 原生 smoke 为门禁重新设计。

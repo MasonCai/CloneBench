@@ -4,21 +4,15 @@ import { test } from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("heavy workspaces are loaded behind route-level dynamic imports", async () => {
+test("desktop workspaces stay in the release entry graph", async () => {
   const router = await read("../../src/router/index.tsx");
 
   for (const page of ["Editor", "SequencingResults", "Tools"]) {
-    assert.match(
-      router,
-      new RegExp(`lazy\\(\\(\\) => import\\(\"@/pages/${page}\"\\)\\)`),
-    );
+    assert.match(router, new RegExp(`import ${page} from \"@/pages/${page}\"`));
   }
-  assert.match(router, /<Suspense fallback=\{<RouteLoading \/>\}>/);
   assert.match(router, /import Library from "@\/pages\/Library"/);
-  assert.doesNotMatch(
-    router,
-    /component=\{(?:Editor|SequencingResults|Tools)\}/,
-  );
+  assert.doesNotMatch(router, /lazy\(\(\) => import\(/);
+  assert.doesNotMatch(router, /<Suspense/);
   for (const page of ["Editor", "SequencingResults", "Tools"]) {
     assert.match(
       router,
@@ -35,13 +29,10 @@ test("the global store does not import the OVE UI barrel", async () => {
   assert.doesNotMatch(store, /from "\.\/view"/);
 });
 
-test("large stable dependencies are split into cacheable vendor groups", async () => {
+test("production bundling does not force React into circular vendor chunks", async () => {
   const vite = await read("../../vite.config.js");
 
-  for (const chunk of ["framework", "blueprint-positioning", "bio-io"]) {
-    assert.match(vite, new RegExp(`return \"${chunk}\"`));
-  }
-  assert.match(vite, /`blueprint-\$\{blueprintPackage\[1\]\}`/);
-  assert.match(vite, /`teselagen-\$\{teselagenPackage\[1\]\}`/);
-  assert.match(vite, /manualChunks\(id\)/);
+  assert.doesNotMatch(vite, /return "framework"/);
+  assert.doesNotMatch(vite, /return `blueprint-/);
+  assert.doesNotMatch(vite, /return `teselagen-/);
 });
