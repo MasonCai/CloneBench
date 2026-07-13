@@ -67,6 +67,7 @@
 - [ ] **T7 CI 构建与跨平台基础**
   - 验收：Windows 和 macOS CI 至少跑 install、check-types、lint、test、Tauri build；产物可下载；签名/公证仍留到 v0.3。
   - 跨平台基础（北极星 §9，Windows 最易漏测）：快捷键 Cmd↔Ctrl 按平台映射；所有路径走 Tauri path API（不硬编码分隔符）；Windows 构建捆绑/引导 WebView2 运行时；rusqlite/SQLite 在 Windows/macOS 各带对的原生二进制。
+  - 打包图标进展：已用项目自有的质粒环标志建立 `src-tauri/app-icon.svg` 单一母版，并用 `yarn icons:generate` 可重复生成 PNG/ICNS/ICO 与 Windows Store 全套尺寸；自动化门禁校验尺寸、容器、Tauri 默认图标黑名单，并在打包后核对 macOS `.app` 的 ICNS / Windows `.exe` 的内嵌 ICO。macOS unsigned `.app` 已在 Finder 实测为 CloneBench 图标；Windows 包内图标由当前 CI gate 继续验证。此项不代表 T7 其他跨平台验收已全部完成。
 
 **v0.1 总验收**：启动进 Library；新建/导入/保存/重启数据仍在；核心格式可验证；导出图可用于发表级场景；常见特征可注释；字体合规；Windows/macOS 构建产物存在；冒烟清单通过；新增 UI 中英文齐全。
 

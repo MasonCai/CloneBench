@@ -8,6 +8,8 @@
     "run": "cargo tauri dev",
     "dev": "vite",
     "tauri:dev": "cargo tauri dev",
+    "icons:generate": "bash scripts/icons/generate-icons.sh",
+    "icons:verify-bundle": "node scripts/icons/verify-bundle-icons.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "tauri:build": "cargo tauri build",

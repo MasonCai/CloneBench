@@ -92,6 +92,8 @@ Notes:
 - [ ] path API 可取 app data 目录。
 - [x] macOS 启动正常。
 - [ ] Windows CI build 正常。
+- [x] macOS `.app` 在 Finder/运行时显示 CloneBench 质粒环图标，不显示 Tauri 默认图标。
+- [ ] Windows `.exe`、任务栏与安装器显示同一 CloneBench 图标（CI 自动核对 `.exe` 内嵌 ICO，仍需 Windows 可视化确认）。
 - [ ] 快捷键 Cmd(mac)↔Ctrl(win) 按平台映射正确。
 - [ ] rusqlite/SQLite 原生二进制在 Windows 与 macOS 均加载成功。
 - [ ] `.dna`/`.gb` 文件关联：双击打开可用或记录现状（v0.3 目标）。
@@ -263,3 +265,29 @@ Notes:
 - 回收站恢复、备份恢复、原生 open/save dialog、正式签名/公证包与 Windows 可视化启动未在本轮执行。
 - 备份恢复属于破坏性数据替换，本轮未在没有单独确认的情况下触发。
 - 移除不安全分包后主入口约 5.05 MB（gzip 1.60 MB）；桌面正确性已恢复，后续性能优化需以 release 原生 smoke 为门禁重新设计。
+
+### Run 2026-07-13 — T7 packaged app icon smoke
+
+- Date: 2026-07-13
+- Commit: `4a9d391` + 本次 T7 图标修复
+- Platform: macOS (darwin 26.3.1, arm64)；unsigned release `.app` + Finder + Computer Use
+- Tester: 自动化（Codex，bundle resource 校验 + 原生 Finder/应用启动）
+- Result: **PASS**（macOS `.app` 图标和运行时）；Windows 包内自动校验待 CI，Windows 可视化仍 deferred
+
+**发现并修复的发布问题**
+
+- `src-tauri/icons/*` 全部仍是 Tauri 黄/青默认模板；已有 release `.app/Contents/Resources/icon.icns` 与默认模板哈希完全一致。
+- 旧 ICNS 只有单一 512px representation，旧 ICO 只有 16/32/128/256；不满足现代 macOS/Windows 小尺寸覆盖。
+- 新增项目自有 `src-tauri/app-icon.svg` 母版，复用侧栏的环形质粒、feature arc 和 origin tick 语义；Tauri 2 CLI 统一生成 17 个桌面/Windows Store 资产，未提交无关 Android/iOS 输出。
+
+**PASS（已实测）**
+
+- `cargo tauri build --ci --no-sign --bundles app` 成功生成 `CloneBench.app`；包内 `icon.icns` 与仓库生成资产 SHA-256 一致，`CFBundleIconFile=icon.icns`。
+- Finder 图标视图中，新 `CloneBench.app` 显示深青/赭色质粒环；同目录的旧隔离 `CloneBench Smoke Release.app` 仍显示 Tauri 黄/青图标，视觉对照明确。
+- 原生启动新 `.app` 后 Library 正常渲染，无白屏；图标修复未影响 T2 release 启动路径。
+- 快速回归覆盖 Tauri config 引用、PNG 尺寸、ICNS/ICO representation、默认模板哈希黑名单，以及 CI 的打包后图标步骤。
+
+**DEFERRED / 环境边界**
+
+- 本机完整 `targets=all` 在 DMG Finder 美化 AppleScript 阶段遇到 `AppleEvent timed out (-1712)`；`.app` 已在此前完成并通过图标/运行时验证。这是本机 Finder 自动化权限/超时，不是图标或二进制构建失败；macOS GitHub runner继续验证完整 DMG。
+- Windows `.exe` 的内嵌 ICO由新增 CI 步骤自动阻断；Explorer、任务栏和安装器的人工视觉确认仍待 Windows 实机。

@@ -206,6 +206,7 @@ T2 实现前必须确认 [STORAGE_DESIGN.md](./STORAGE_DESIGN.md)。
 - T5 注释：小而准，来源明确，golden 覆盖边界。
 - T6 字体：删除专有字体，NOTICES 同步。
 - T7 CI：先 unsigned build，签名留到 v0.3。
+- T7 图标：`src-tauri/app-icon.svg` 是桌面包唯一母版；修改后运行 `yarn icons:generate`，不手工编辑生成的 PNG/ICNS/ICO。CI 在上传产物前运行包内图标核对，禁止 Tauri 默认模板图标回归。
 
 ## 7. v0.2 开发打法
 

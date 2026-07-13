@@ -68,7 +68,7 @@ const RailLogo = () => (
       cy="16"
       r="11"
       fill="none"
-      stroke="var(--ibf-accent)"
+      stroke="#245e63"
       strokeWidth="3"
     />
     <path
@@ -83,7 +83,7 @@ const RailLogo = () => (
       y1="2"
       x2="16"
       y2="7.5"
-      stroke="var(--ibf-accent)"
+      stroke="#245e63"
       strokeWidth="3"
       strokeLinecap="round"
     />

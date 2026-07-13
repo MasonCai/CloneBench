@@ -148,6 +148,10 @@ T6 fonts:
   [ ] Sequence/monospace text uses Source Code Pro; no Menlo/Monaco fallback
       misalignment. Check on macOS AND Windows.
 
+T7 package identity:
+  [ ] Finder/Dock (macOS) and Explorer/taskbar/installer (Windows) show the
+      CloneBench plasmid-ring icon — never the Tauri scaffold icon.
+
 Performance (EXECUTION_PLAN §12; search already verified headless <200ms):
   [ ] BAC (~1.4MB) opens < 3s and is interactive.
   [ ] Library list with >=2000 plasmids scrolls smoothly (~60fps).
