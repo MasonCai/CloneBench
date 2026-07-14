@@ -3,6 +3,7 @@
 
 mod commands;
 mod db;
+mod object_store;
 mod safety;
 
 use std::sync::Mutex;
@@ -59,6 +60,23 @@ fn main() {
             commands::library_list_backups,
             commands::library_restore_backup,
             commands::library_export_all,
+            commands::data_drive::data_create_batch,
+            commands::data_drive::data_list_batches,
+            commands::data_drive::data_list_assets,
+            commands::data_drive::data_import_files,
+            commands::data_drive::data_create_sample,
+            commands::data_drive::data_assign_asset,
+            commands::data_drive::data_create_tag,
+            commands::data_drive::data_list_tags,
+            commands::data_drive::data_set_batch_tags,
+            commands::data_drive::data_delete_batches,
+            commands::data_drive::data_restore_batches,
+            commands::data_drive::data_purge_batches,
+            commands::data_drive::data_verify_asset,
+            commands::data_drive::data_create_analysis_task,
+            commands::data_drive::data_list_analysis_tasks,
+            commands::data_drive::data_update_analysis_task_status,
+            commands::data_drive::data_storage_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

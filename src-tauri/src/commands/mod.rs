@@ -1,5 +1,7 @@
 //! Thin Tauri command wrappers over the db layer. All locking + error mapping
 //! lives here; the real logic is in `db::library` / `safety` (and unit-tested).
+pub mod data_drive;
+
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -19,7 +21,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    fn lock(&self) -> DbResult<std::sync::MutexGuard<'_, Connection>> {
+    pub(crate) fn lock(&self) -> DbResult<std::sync::MutexGuard<'_, Connection>> {
         self.conn
             .lock()
             .map_err(|e| DbError::Io(format!("db lock poisoned: {e}")))
