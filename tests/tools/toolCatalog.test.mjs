@@ -192,6 +192,21 @@ test("visible tools use user-facing product language", () => {
   }
 });
 
+test("cloning tools expose common method names as search-only aliases", () => {
+  const aliases = [
+    ["clone.terminal-homology", "gibson"],
+    ["clone.type-iis", "golden gate"],
+    ["clone.recombination-assembly", "gateway"],
+  ];
+
+  for (const [id, alias] of aliases) {
+    const matches = listTools({ query: alias });
+    const tool = matches.find((entry) => entry.id === id);
+    assert.ok(tool, `${id} missing search alias ${alias}`);
+    assert.equal(tool.label.toLowerCase().includes(alias), false);
+  }
+});
+
 test("visible tools have a launch surface or explicit editor context", async () => {
   const surfaceFiles = {
     analyze: "src/pages/Editor/AnalysisToolsDialog.tsx",

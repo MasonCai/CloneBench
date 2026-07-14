@@ -560,9 +560,14 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                 leftIcon="search"
                 value={query}
                 placeholder={langFormat("tools.search.placeholder")}
-                onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                  setQuery(event.currentTarget.value)
-                }
+                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                  const nextQuery = event.currentTarget.value;
+                  setQuery(nextQuery);
+                  // Text search is global by default. Without this reset, a
+                  // match in another category can increment the sidebar count
+                  // while the results pane incorrectly stays empty.
+                  if (nextQuery.trim()) setActiveSection("all");
+                }}
               />
             </div>
 
