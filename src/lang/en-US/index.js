@@ -1849,10 +1849,6 @@ const langs = {
   "sequencingResults.taskPage.title": "Sequencing analysis task",
   "sequencingResults.taskPage.subtitle":
     "Run deterministic local comparisons and review each sample's verdict and evidence",
-  "sequencingResults.tabs.label": "Sequencing workspace modes",
-  "sequencingResults.tabs.data": "Data",
-  "sequencingResults.tabs.analysis": "Analysis",
-  "sequencingResults.tabs.results": "Results",
   "sequencingResults.data.title": "Current data",
   "sequencingResults.data.subtitle":
     "Manage the imported reference, result files, and sample grouping without mixing in analysis conclusions.",

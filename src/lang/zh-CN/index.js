@@ -1792,10 +1792,6 @@ const langs = {
   "sequencingResults.taskPage.title": "测序分析任务",
   "sequencingResults.taskPage.subtitle":
     "在本机运行确定性比对，并逐样本复核判定与证据",
-  "sequencingResults.tabs.label": "测序工作区模式",
-  "sequencingResults.tabs.data": "数据",
-  "sequencingResults.tabs.analysis": "分析",
-  "sequencingResults.tabs.results": "结果",
   "sequencingResults.data.title": "当前数据",
   "sequencingResults.data.subtitle":
     "管理本次导入的参考、结果文件和样本分组；分析结论不会混在这里。",
