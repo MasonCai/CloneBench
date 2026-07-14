@@ -1,8 +1,8 @@
 # CloneBench visual system
 
-CloneBench uses a cool, neutral scientific workspace with a small amount of
-ocean blue for interaction. Sequence features, bases, variants, coverage, and
-verdicts retain their own semantic colors instead of inheriting brand color.
+CloneBench uses a titanium-silver scientific workspace with restrained indigo
+interaction. Sequence features, bases, variants, coverage, and verdicts retain
+their own semantic colors instead of inheriting brand color.
 
 ## Research basis
 
@@ -19,23 +19,23 @@ screenshots:
   builds hierarchy primarily with cool gray surfaces, pale blue selection,
   borders, and compact functional icons.
 
-CloneBench therefore avoids colored page backgrounds, decorative gradients,
-and a second warm brand color. Biological content should be the most colorful
-part of the product.
+CloneBench therefore uses a cool silver canvas, pure-white work surfaces, and a
+deep indigo interaction color. It avoids decorative gradients and bright AI-like
+purple; biological content remains the most colorful part of the product.
 
 ## Color hierarchy
 
 | Role | Light | Dark | Usage |
 | --- | --- | --- | --- |
-| Canvas | `#f4f6f8` | `#101820` | Page background |
+| Canvas | `#f3f4f8` | `#101820` | Page background |
 | Surface | `#ffffff` | `#18232d` | Headers, cards, dialogs |
-| Raised surface | `#fafbfc` | `#202c37` | Secondary panels and hover layers |
-| Ink | `#17212b` | `#edf3f7` | Primary text |
-| Muted | `#5f6f7e` | `#a7b4bf` | Supporting text |
-| Border | `#d6dde4` | `#344451` | Dividers and controls |
-| Accent | `#155e85` | `#68c3e4` | Current item, links, focus, icon emphasis |
-| CTA fill | `#155e85` | `#14779d` | Primary filled actions |
-| Linear topology | `#5f7d91` | `#93b2c4` | Subtle map-glyph distinction |
+| Raised surface | `#f8f9fc` | `#202c37` | Secondary panels and hover layers |
+| Ink | `#20263a` | `#edf3f7` | Primary text |
+| Muted | `#6a7085` | `#a7b4bf` | Supporting text |
+| Border | `#d9dde8` | `#344451` | Dividers and controls |
+| Accent | `#3d5a9a` | `#68c3e4` | Current item, links, focus, icon emphasis |
+| CTA fill | `#3d5a9a` | `#14779d` | Primary filled actions |
+| Linear topology | `#7182a6` | `#93b2c4` | Subtle map-glyph distinction |
 
 The canonical values live in `src/theme.css` as `--ibf-palette-*` tokens.
 Feature pages must consume those tokens instead of redefining their own hex

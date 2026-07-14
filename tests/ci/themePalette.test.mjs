@@ -7,11 +7,11 @@ const theme = readFileSync(themePath, "utf8");
 
 const palette = {
   light: {
-    accent: "#155e85",
-    accentFill: "#155e85",
-    canvas: "#f4f6f8",
-    ink: "#17212b",
-    muted: "#5f6f7e",
+    accent: "#3d5a9a",
+    accentFill: "#3d5a9a",
+    canvas: "#f3f4f8",
+    ink: "#20263a",
+    muted: "#6a7085",
     surface: "#ffffff",
   },
   dark: {
@@ -47,12 +47,12 @@ const contrast = (foreground, background) => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
-test("canonical light and dark ocean palette remains explicit", () => {
+test("canonical light titanium-indigo and dark ocean palettes remain explicit", () => {
   for (const value of Object.values(palette.light))
     assert.match(theme, new RegExp(value));
   for (const value of Object.values(palette.dark))
     assert.match(theme, new RegExp(value));
-  assert.match(theme, /--ibf-topology-linear: #5f7d91/);
+  assert.match(theme, /--ibf-topology-linear: #7182a6/);
   assert.match(theme, /--ibf-topology-linear: #93b2c4/);
 });
 
@@ -78,7 +78,9 @@ test("product chrome no longer carries the legacy tinted palettes", () => {
     "src/theme.css",
     "src/components/SideRail/style.css",
     "src/pages/Editor/style.css",
+    "src/pages/Editor/ToolsLauncher.css",
     "src/pages/Library/style.css",
+    "src/pages/Library/UserLicenseDialog.css",
     "src/pages/SequencingResults/style.css",
     "src/pages/Tools/style.css",
     "src/router/style.css",

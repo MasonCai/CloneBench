@@ -9,27 +9,26 @@
    ========================================================================== */
 
 :root {
-  /* CloneBench ocean palette. Product chrome is cool-neutral and nearly
-     colorless so maps, annotations, variants, and verification evidence keep
-     their scientific color meaning. Ocean blue appears only in interaction
-     states and the brand mark. */
-  --ibf-palette-accent: #155e85;
-  --ibf-palette-accent-hover: #0e4e70;
-  --ibf-palette-accent-fill: #155e85;
-  --ibf-palette-accent-fill-hover: #0e4e70;
-  --ibf-palette-accent-soft: #e6f1f6;
-  --ibf-palette-ink: #17212b;
-  --ibf-palette-muted: #5f6f7e;
-  --ibf-palette-faint: #8795a2;
-  --ibf-palette-border: #d6dde4;
-  --ibf-palette-border-soft: #e8edf1;
+  /* CloneBench titanium-indigo palette. Cool silver chrome creates hierarchy
+     without tinting scientific content; restrained indigo is reserved for
+     navigation, selection, focus, and primary actions. */
+  --ibf-palette-accent: #3d5a9a;
+  --ibf-palette-accent-hover: #31497f;
+  --ibf-palette-accent-fill: #3d5a9a;
+  --ibf-palette-accent-fill-hover: #31497f;
+  --ibf-palette-accent-soft: #e9edf8;
+  --ibf-palette-ink: #20263a;
+  --ibf-palette-muted: #6a7085;
+  --ibf-palette-faint: #8c92a5;
+  --ibf-palette-border: #d9dde8;
+  --ibf-palette-border-soft: #e9ebf1;
   --ibf-palette-surface: #ffffff;
-  --ibf-palette-surface-raised: #fafbfc;
-  --ibf-palette-canvas: #f4f6f8;
-  --ibf-palette-rail: #f8f9fb;
-  --ibf-brand-feature: #4aa6c6;
-  --ibf-topology-linear: #5f7d91;
-  --ibf-topology-linear-soft: #e9f0f4;
+  --ibf-palette-surface-raised: #f8f9fc;
+  --ibf-palette-canvas: #f3f4f8;
+  --ibf-palette-rail: #f6f7fa;
+  --ibf-brand-feature: #6d8bd0;
+  --ibf-topology-linear: #7182a6;
+  --ibf-topology-linear-soft: #edf0f7;
 
   --ibf-accent: var(--ibf-palette-accent);
   --ibf-accent-hover: var(--ibf-palette-accent-hover);
@@ -44,7 +43,7 @@
   --ibf-muted: var(--ibf-palette-muted);
   --ibf-border: var(--ibf-palette-border);
   --ibf-surface: var(--ibf-palette-surface);
-  --ibf-elevate: 0 4px 18px rgba(23, 33, 43, 0.1), 0 1px 3px rgba(23, 33, 43, 0.08);
+  --ibf-elevate: 0 4px 18px rgba(32, 38, 58, 0.1), 0 1px 3px rgba(32, 38, 58, 0.08);
   /* Semantic status colors — the single source of truth for success/warn/
      danger/info/neutral state (badges, verdict pills, coverage, warnings).
      Each is a foreground paired with a -soft background; both flip in dark

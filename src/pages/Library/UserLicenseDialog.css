@@ -11,8 +11,8 @@
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  color: #1f2937;
-  background: #f7f9fc;
+  color: var(--ibf-ink);
+  background: var(--ibf-palette-canvas);
 }
 
 .ibf-user-license__status {
@@ -22,10 +22,10 @@
   gap: 14px;
   min-height: 92px;
   padding: 14px 16px;
-  border: 1px solid #e3e8f2;
+  border: 1px solid var(--ibf-border);
   border-left-width: 4px;
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--ibf-surface);
 }
 
 .ibf-user-license__status h3 {
@@ -37,7 +37,7 @@
 
 .ibf-user-license__status p {
   margin: 0;
-  color: #596579;
+  color: var(--ibf-muted);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -65,10 +65,10 @@
   min-height: 24px;
   max-width: 100%;
   padding: 3px 8px;
-  color: #25314a;
-  border: 1px solid #dce2ee;
+  color: var(--ibf-ink);
+  border: 1px solid var(--ibf-border);
   border-radius: 999px;
-  background: #f4f6fb;
+  background: var(--ibf-palette-surface-raised);
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
@@ -83,15 +83,15 @@
 .ibf-user-license__field {
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid #e3e8f2;
+  border: 1px solid var(--ibf-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--ibf-surface);
 }
 
 .ibf-user-license__field span {
   display: block;
   margin-bottom: 3px;
-  color: #667085;
+  color: var(--ibf-muted);
   font-size: 12px;
 }
 
@@ -99,7 +99,7 @@
   display: block;
   min-height: 18px;
   overflow-wrap: anywhere;
-  color: #1f2937;
+  color: var(--ibf-ink);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.35;
@@ -110,7 +110,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  color: #3d4a5c;
+  color: var(--ibf-muted);
   font-size: 13px;
   font-weight: 600;
 }
@@ -120,10 +120,10 @@
   min-height: 96px;
   resize: vertical;
   padding: 10px 12px;
-  color: #182026;
-  border: 1px solid #d7deea;
+  color: var(--ibf-ink);
+  border: 1px solid var(--ibf-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--ibf-surface);
   font-family: "Source Code Pro", ui-monospace, Consolas, "Liberation Mono",
     monospace;
   font-size: 12px;
@@ -131,8 +131,8 @@
 }
 
 .ibf-user-license__token textarea:focus {
-  outline: 2px solid rgba(79, 70, 229, 0.24);
-  border-color: #6b63f0;
+  outline: 2px solid var(--ibf-accent-soft);
+  border-color: var(--ibf-accent);
 }
 
 .ibf-user-license__actions {
@@ -148,16 +148,16 @@
   flex-direction: column;
   gap: 3px;
   padding: 10px 12px;
-  color: #556174;
-  border: 1px solid #e1e7f1;
+  color: var(--ibf-muted);
+  border: 1px solid var(--ibf-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--ibf-surface);
   font-size: 12px;
   line-height: 1.45;
 }
 
 .ibf-user-license__note strong {
-  color: #263248;
+  color: var(--ibf-ink);
 }
 
 .bp3-dark .ibf-user-license__body {

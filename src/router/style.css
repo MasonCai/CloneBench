@@ -17,14 +17,14 @@ body {
   flex: 1;
   place-items: center;
   min-height: 100%;
-  background: var(--surface, #f7f8f6);
+  background: var(--ibf-palette-canvas, #f3f4f8);
 }
 
 .ibf-route-loading span {
   width: 24px;
   height: 24px;
-  border: 2px solid rgb(21 94 133 / 18%);
-  border-top-color: #155e85;
+  border: 2px solid rgb(61 90 154 / 18%);
+  border-top-color: var(--ibf-palette-accent, #3d5a9a);
   border-radius: 50%;
   animation: ibf-route-spin 700ms linear infinite;
 }
