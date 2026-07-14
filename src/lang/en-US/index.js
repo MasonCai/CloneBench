@@ -1786,9 +1786,39 @@ const langs = {
   "toolsPage.density.large": "Large tool cards",
 
   // Sequencing results workspace: current Sanger + consensus-sequence support.
-  "sequencingResults.title": "Sequencing results",
+  "sequencingResults.title": "Sequencing",
   "sequencingResults.subtitle":
-    "Import local Sanger traces or consensus sequences, compare them with a design, and save the analysis",
+    "Manage local sequencing data, run reference comparisons, and review analysis evidence",
+  "sequencingResults.tabs.label": "Sequencing workspace modes",
+  "sequencingResults.tabs.data": "Data",
+  "sequencingResults.tabs.analysis": "Analysis",
+  "sequencingResults.tabs.results": "Results",
+  "sequencingResults.data.title": "Current data",
+  "sequencingResults.data.subtitle":
+    "Manage the imported reference, result files, and sample grouping without mixing in analysis conclusions.",
+  "sequencingResults.data.session": "Current session",
+  "sequencingResults.analysis.title": "Analysis readiness",
+  "sequencingResults.analysis.subtitle":
+    "Confirm inputs and reference topology, then create a new deterministic local run.",
+  "sequencingResults.analysis.topology": "Reference topology",
+  "sequencingResults.analysis.circular": "Circular",
+  "sequencingResults.analysis.linear": "Linear",
+  "sequencingResults.analysis.localEngine": "Local engine",
+  "sequencingResults.analysis.readyTitle": "Ready to analyze",
+  "sequencingResults.analysis.readyBody":
+    "The reference and result files are ready. Rerunning does not overwrite saved records.",
+  "sequencingResults.analysis.blockedTitle": "Setup is incomplete",
+  "sequencingResults.analysis.blockedBody":
+    "Return to Data and add a reference plus at least one result file.",
+  "sequencingResults.readiness.ready": "Ready",
+  "sequencingResults.readiness.missing": "Missing",
+  "sequencingResults.action.reviewData": "Review data",
+  "sequencingResults.action.reanalyze": "Adjust and reanalyze",
+  "sequencingResults.resultTabs.label": "Result content",
+  "sequencingResults.resultTabs.overview": "Overview",
+  "sequencingResults.resultTabs.alignment": "Alignment",
+  "sequencingResults.resultTabs.quality": "Quality",
+  "sequencingResults.resultTabs.variants": "Variants",
   "sequencingResults.back": "Library",
   "sequencingResults.run": "Run comparison",
   "sequencingResults.loadExample": "Load example",

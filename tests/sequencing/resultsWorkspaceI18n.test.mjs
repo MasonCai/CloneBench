@@ -14,6 +14,32 @@ const REQUIRED_KEYS = [
   "rail.sequencing",
   "sequencingResults.title",
   "sequencingResults.subtitle",
+  "sequencingResults.tabs.label",
+  "sequencingResults.tabs.data",
+  "sequencingResults.tabs.analysis",
+  "sequencingResults.tabs.results",
+  "sequencingResults.data.title",
+  "sequencingResults.data.subtitle",
+  "sequencingResults.data.session",
+  "sequencingResults.analysis.title",
+  "sequencingResults.analysis.subtitle",
+  "sequencingResults.analysis.topology",
+  "sequencingResults.analysis.circular",
+  "sequencingResults.analysis.linear",
+  "sequencingResults.analysis.localEngine",
+  "sequencingResults.analysis.readyTitle",
+  "sequencingResults.analysis.readyBody",
+  "sequencingResults.analysis.blockedTitle",
+  "sequencingResults.analysis.blockedBody",
+  "sequencingResults.readiness.ready",
+  "sequencingResults.readiness.missing",
+  "sequencingResults.action.reviewData",
+  "sequencingResults.action.reanalyze",
+  "sequencingResults.resultTabs.label",
+  "sequencingResults.resultTabs.overview",
+  "sequencingResults.resultTabs.alignment",
+  "sequencingResults.resultTabs.quality",
+  "sequencingResults.resultTabs.variants",
   "sequencingResults.back",
   "sequencingResults.run",
   "sequencingResults.clear",
@@ -173,8 +199,8 @@ test("sequencing results workspace keys exist in every supported language", () =
 });
 
 test("workspace copy names only the file classes currently supported", () => {
-  assert.equal(enUS["sequencingResults.title"], "Sequencing results");
-  assert.equal(zhCN["sequencingResults.title"], "测序结果");
+  assert.equal(enUS["sequencingResults.title"], "Sequencing");
+  assert.equal(zhCN["sequencingResults.title"], "测序");
   assert.doesNotMatch(enUS["sequencingResults.subtitle"], /NGS|Nanopore/i);
   assert.doesNotMatch(zhCN["sequencingResults.subtitle"], /二代|Nanopore/i);
   assert.equal(enUS["rail.sequencing"], "Sequencing");

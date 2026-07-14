@@ -1731,9 +1731,39 @@ const langs = {
   "toolsPage.density.large": "放大工具卡片",
 
   // 测序结果工作区：管理当前真实支持的 Sanger 与共识序列
-  "sequencingResults.title": "测序结果",
+  "sequencingResults.title": "测序",
   "sequencingResults.subtitle":
-    "导入本地 Sanger 峰图或共识序列，与参考设计比对并保存分析记录",
+    "管理本地测序数据、运行参考比对并复核分析证据",
+  "sequencingResults.tabs.label": "测序工作区模式",
+  "sequencingResults.tabs.data": "数据",
+  "sequencingResults.tabs.analysis": "分析",
+  "sequencingResults.tabs.results": "结果",
+  "sequencingResults.data.title": "当前数据",
+  "sequencingResults.data.subtitle":
+    "管理本次导入的参考、结果文件和样本分组；分析结论不会混在这里。",
+  "sequencingResults.data.session": "当前会话",
+  "sequencingResults.analysis.title": "分析准备",
+  "sequencingResults.analysis.subtitle":
+    "确认输入和参考拓扑后，在本机创建一次新的确定性分析运行。",
+  "sequencingResults.analysis.topology": "参考拓扑",
+  "sequencingResults.analysis.circular": "环状",
+  "sequencingResults.analysis.linear": "线状",
+  "sequencingResults.analysis.localEngine": "本地引擎",
+  "sequencingResults.analysis.readyTitle": "可以开始分析",
+  "sequencingResults.analysis.readyBody":
+    "参考和结果文件已就绪；重新分析不会覆盖已保存记录。",
+  "sequencingResults.analysis.blockedTitle": "尚未准备完成",
+  "sequencingResults.analysis.blockedBody":
+    "返回数据模式，补齐参考设计和至少一个结果文件。",
+  "sequencingResults.readiness.ready": "已就绪",
+  "sequencingResults.readiness.missing": "缺失",
+  "sequencingResults.action.reviewData": "检查数据",
+  "sequencingResults.action.reanalyze": "调整并重新分析",
+  "sequencingResults.resultTabs.label": "结果内容",
+  "sequencingResults.resultTabs.overview": "概览",
+  "sequencingResults.resultTabs.alignment": "比对",
+  "sequencingResults.resultTabs.quality": "质量",
+  "sequencingResults.resultTabs.variants": "变异",
   "sequencingResults.back": "序列库",
   "sequencingResults.run": "开始比对",
   "sequencingResults.loadExample": "载入示例",

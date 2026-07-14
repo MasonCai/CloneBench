@@ -75,6 +75,9 @@ import WorkspaceOverview from "./WorkspaceOverview";
 type SequencingResultsProps = { history: { push: (path: string) => void } };
 type RunStatus = "idle" | "running" | "done" | "error";
 type ReferenceSource = "file" | "library";
+type WorkspaceMode = "data" | "analysis" | "results";
+type ResultView = "overview" | "alignment" | "quality" | "variants";
+type ResultViewIcon = "dashboard" | "comparison" | "pulse" | "changes";
 type ConsequenceInfo = {
   region: string;
   consequence: string;
@@ -185,17 +188,21 @@ const FilePickRow = ({
 );
 
 const SetupStep = ({
+  className = "",
   children,
   hint,
   index,
   title,
 }: {
+  className?: string;
   children: ReactNode;
   hint: string;
   index: string;
   title: string;
 }) => (
-  <section className="ibf-seq-results__setup-step">
+  <section
+    className={`ibf-seq-results__setup-step${className ? ` ${className}` : ""}`}
+  >
     <div className="ibf-seq-results__step-title">
       <span>{index}</span>
       <div>
@@ -208,6 +215,8 @@ const SetupStep = ({
 );
 
 const SequencingResults = ({ history }: SequencingResultsProps) => {
+  const [activeMode, setActiveMode] = useState<WorkspaceMode>("data");
+  const [resultView, setResultView] = useState<ResultView>("overview");
   const [reference, setReference] = useState<PickedFile | null>(null);
   const [reads, setReads] = useState<PickedFile[]>([]);
   const [circular, setCircular] = useState(true);
@@ -367,6 +376,8 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     setReference(null);
     setReads([]);
     resetAnalysis();
+    setActiveMode("data");
+    setResultView("overview");
   };
 
   // One-click demo: verify the bundled example plasmid against two SYNTHETIC
@@ -427,6 +438,8 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
         if (!runGuard.isCurrent(generation)) return;
         setResult(next);
         setStatus("done");
+        setResultView("overview");
+        setActiveMode("results");
       } catch (e) {
         if (!runGuard.isCurrent(generation)) return;
         setResult(null);
@@ -483,6 +496,8 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       setConsequences(nextConsequences);
       setResult(next);
       setStatus("done");
+      setResultView("overview");
+      setActiveMode("results");
     } catch (e) {
       if (!runGuard.isCurrent(generation)) return;
       setResult(null);
@@ -682,7 +697,10 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   return (
     <div className="ibf-shell">
       <SideRail active="sequencing" history={history} />
-      <div className="ibf-shell__main ibf-seq-results">
+      <div
+        className={`ibf-shell__main ibf-seq-results is-mode-${activeMode}`}
+        data-result-view={resultView}
+      >
         <header className="ibf-seq-results__header">
           <div className="ibf-seq-results__identity">
             <h1>{langFormat("sequencingResults.title")}</h1>
@@ -692,26 +710,79 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             <Tag minimal icon="offline">
               {langFormat("sequencingResults.localOnly")}
             </Tag>
-            <Tag
-              minimal
-              className={`ibf-seq-results__verdict is-${verdictClass(result)} is-status-${status}`}
-            >
-              {langFormat(workspaceStatusKey(status, result))}
-            </Tag>
+            {status === "running" || status === "error" ? (
+              <Tag
+                minimal
+                className={`ibf-seq-results__verdict is-${verdictClass(result)} is-status-${status}`}
+              >
+                {langFormat(workspaceStatusKey(status, result))}
+              </Tag>
+            ) : null}
           </div>
           <div className="ibf-seq-results__actions">
-            <Button
-              icon="lightbulb"
-              minimal
-              disabled={running}
-              onClick={loadExample}
-            >
-              {langFormat("sequencingResults.loadExample")}
-            </Button>
-            <Button icon="refresh" minimal disabled={running} onClick={clear}>
-              {langFormat("sequencingResults.clear")}
-            </Button>
-            {result && refSource === "library" && result.reads.length === 1 ? (
+            {activeMode === "data" ? (
+              <>
+                <Button
+                  icon="lightbulb"
+                  minimal
+                  disabled={running}
+                  onClick={loadExample}
+                >
+                  {langFormat("sequencingResults.loadExample")}
+                </Button>
+                <Button
+                  icon="refresh"
+                  minimal
+                  disabled={running}
+                  onClick={clear}
+                >
+                  {langFormat("sequencingResults.clear")}
+                </Button>
+                <Button
+                  intent="primary"
+                  icon="import"
+                  disabled={running}
+                  onClick={() => setInput.current?.click()}
+                >
+                  {langFormat("sequencingResults.importSet.action")}
+                </Button>
+              </>
+            ) : null}
+            {activeMode === "analysis" ? (
+              <>
+                <Button
+                  icon="folder-open"
+                  minimal
+                  disabled={running}
+                  onClick={() => setActiveMode("data")}
+                >
+                  {langFormat("sequencingResults.action.reviewData")}
+                </Button>
+                <Button
+                  intent="primary"
+                  icon={running ? "time" : "play"}
+                  disabled={!canRun}
+                  loading={running}
+                  onClick={run}
+                >
+                  {langFormat("sequencingResults.run")}
+                </Button>
+              </>
+            ) : null}
+            {activeMode === "results" && result ? (
+              <Button
+                icon="settings"
+                minimal
+                disabled={running}
+                onClick={() => setActiveMode("analysis")}
+              >
+                {langFormat("sequencingResults.action.reanalyze")}
+              </Button>
+            ) : null}
+            {activeMode === "results" &&
+            result &&
+            refSource === "library" &&
+            result.reads.length === 1 ? (
               <Button
                 icon="comparison"
                 disabled={!canOpenInEditor}
@@ -720,7 +791,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                 {langFormat("sequencingResults.openInEditor")}
               </Button>
             ) : null}
-            {result && refSource === "library" ? (
+            {activeMode === "results" && result && refSource === "library" ? (
               <Button
                 icon="floppy-disk"
                 disabled={!canSave}
@@ -730,17 +801,35 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                 {langFormat("sequencingResults.save")}
               </Button>
             ) : null}
-            <Button
-              intent="primary"
-              icon={running ? "time" : "play"}
-              disabled={!canRun}
-              loading={running}
-              onClick={run}
-            >
-              {langFormat("sequencingResults.run")}
-            </Button>
           </div>
         </header>
+
+        <nav
+          className="ibf-seq-results__mode-tabs"
+          aria-label={langFormat("sequencingResults.tabs.label")}
+          role="tablist"
+        >
+          {(["data", "analysis", "results"] as WorkspaceMode[]).map((mode) => (
+            <Button
+              key={mode}
+              minimal
+              active={activeMode === mode}
+              aria-selected={activeMode === mode}
+              disabled={mode === "results" && !result}
+              role="tab"
+              icon={
+                mode === "data"
+                  ? "folder-open"
+                  : mode === "analysis"
+                    ? "comparison"
+                    : "chart"
+              }
+              onClick={() => setActiveMode(mode)}
+            >
+              {langFormat(`sequencingResults.tabs.${mode}`)}
+            </Button>
+          ))}
+        </nav>
 
         <div className="ibf-seq-results__body">
           <aside className="ibf-seq-results__intake">
@@ -791,6 +880,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             </section>
 
             <SetupStep
+              className="is-reference"
               index="1"
               title={langFormat("sequencingResults.step.reference")}
               hint={langFormat("sequencingResults.step.referenceHint")}
@@ -868,6 +958,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             </SetupStep>
 
             <SetupStep
+              className="is-reads"
               index="2"
               title={langFormat("sequencingResults.step.reads")}
               hint={langFormat("sequencingResults.step.readsHint")}
@@ -888,6 +979,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             </SetupStep>
 
             <SetupStep
+              className="is-settings"
               index="3"
               title={langFormat("sequencingResults.step.settings")}
               hint={langFormat("sequencingResults.step.settingsHint")}
@@ -912,6 +1004,94 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
           <main
             className={`ibf-seq-results__main${result ? " has-result" : ""}`}
           >
+            <section className="ibf-seq-results__mode-heading is-data-heading">
+              <div>
+                <h2>{langFormat("sequencingResults.data.title")}</h2>
+                <p>{langFormat("sequencingResults.data.subtitle")}</p>
+              </div>
+              <Tag minimal>{langFormat("sequencingResults.data.session")}</Tag>
+            </section>
+
+            <section className="ibf-seq-results__analysis-summary">
+              <div className="ibf-seq-results__mode-heading">
+                <div>
+                  <h2>{langFormat("sequencingResults.analysis.title")}</h2>
+                  <p>{langFormat("sequencingResults.analysis.subtitle")}</p>
+                </div>
+                <Tag minimal icon="offline">
+                  {langFormat("sequencingResults.localOnly")}
+                </Tag>
+              </div>
+              <div className="ibf-seq-results__analysis-context">
+                <div>
+                  <span>{langFormat("sequencingResults.reference")}</span>
+                  <strong>{referenceName ?? "—"}</strong>
+                  <Tag minimal intent={hasReference ? "success" : "warning"}>
+                    {langFormat(
+                      hasReference
+                        ? "sequencingResults.readiness.ready"
+                        : "sequencingResults.readiness.missing",
+                    )}
+                  </Tag>
+                </div>
+                <div>
+                  <span>{langFormat("sequencingResults.reads")}</span>
+                  <strong>{readsMeta}</strong>
+                  <Tag
+                    minimal
+                    intent={reads.length > 0 ? "success" : "warning"}
+                  >
+                    {langFormat(
+                      reads.length > 0
+                        ? "sequencingResults.readiness.ready"
+                        : "sequencingResults.readiness.missing",
+                    )}
+                  </Tag>
+                </div>
+                <div>
+                  <span>
+                    {langFormat("sequencingResults.analysis.topology")}
+                  </span>
+                  <strong>
+                    {langFormat(
+                      circular
+                        ? "sequencingResults.analysis.circular"
+                        : "sequencingResults.analysis.linear",
+                    )}
+                  </strong>
+                  <Tag minimal>
+                    {langFormat("sequencingResults.analysis.localEngine")}
+                  </Tag>
+                </div>
+              </div>
+              <div
+                className={`ibf-seq-results__analysis-readiness${canRun ? " is-ready" : ""}`}
+              >
+                <Icon icon={canRun ? "tick-circle" : "warning-sign"} />
+                <div>
+                  <strong>
+                    {langFormat(
+                      canRun
+                        ? "sequencingResults.analysis.readyTitle"
+                        : "sequencingResults.analysis.blockedTitle",
+                    )}
+                  </strong>
+                  <span>
+                    {langFormat(
+                      canRun
+                        ? "sequencingResults.analysis.readyBody"
+                        : "sequencingResults.analysis.blockedBody",
+                    )}
+                  </span>
+                </div>
+              </div>
+              {error ? (
+                <div className="ibf-seq-results__error" role="alert">
+                  {error}
+                </div>
+              ) : null}
+            </section>
+
             <WorkspaceOverview
               hasReference={hasReference}
               libraryReference={refSource === "library"}
@@ -934,6 +1114,36 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               warningCount={warnings.length}
             />
             <SequencingSuggestions reads={workspaceReadFiles} />
+
+            {result ? (
+              <div
+                className="ibf-seq-results__result-tabs"
+                role="tablist"
+                aria-label={langFormat("sequencingResults.resultTabs.label")}
+              >
+                {(
+                  [
+                    ["overview", "dashboard"],
+                    ["alignment", "comparison"],
+                    ["quality", "pulse"],
+                    ["variants", "changes"],
+                  ] as Array<[ResultView, ResultViewIcon]>
+                ).map(([view, icon]) => (
+                  <Button
+                    key={view}
+                    minimal
+                    small
+                    active={resultView === view}
+                    aria-selected={resultView === view}
+                    role="tab"
+                    icon={icon}
+                    onClick={() => setResultView(view)}
+                  >
+                    {langFormat(`sequencingResults.resultTabs.${view}`)}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
             {syntheticDemo ? (
               <div className="ibf-seq-results__synthetic-notice">
                 <Icon icon="warning-sign" size={14} />
@@ -1014,17 +1224,19 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             ) : null}
 
             {result ? (
-              <SangerQualityOverview
-                disabled={running}
-                onEditingChange={setTrimEditing}
-                onSelectionChange={reanalyzeWithSangerTrim}
-                reads={result.reads}
-                selections={trimSelections}
-              />
+              <div className="ibf-seq-results__result-section is-quality">
+                <SangerQualityOverview
+                  disabled={running}
+                  onEditingChange={setTrimEditing}
+                  onSelectionChange={reanalyzeWithSangerTrim}
+                  reads={result.reads}
+                  selections={trimSelections}
+                />
+              </div>
             ) : null}
 
             {refSource === "library" && savedRecords.length > 0 ? (
-              <section className="ibf-seq-results__panel is-saved-records">
+              <section className="ibf-seq-results__panel is-saved-records is-overview">
                 <h2>
                   {langFormat("sequencingResults.saved.title", {
                     count: savedRecords.length,
@@ -1060,7 +1272,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             ) : null}
 
             <section
-              className="ibf-seq-results__metrics"
+              className="ibf-seq-results__metrics is-overview"
               aria-label={langFormat("sequencingResults.table.title")}
             >
               <div>
@@ -1090,7 +1302,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             </section>
 
             <section className="ibf-seq-results__grid">
-              <div className="ibf-seq-results__panel">
+              <div className="ibf-seq-results__panel is-alignment">
                 <div className="ibf-seq-results__section-title">
                   <h2>{langFormat("sequencingResults.reads.title")}</h2>
                 </div>
@@ -1148,7 +1360,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                 )}
               </div>
 
-              <div className="ibf-seq-results__panel">
+              <div className="ibf-seq-results__panel is-variants">
                 <div className="ibf-seq-results__section-title">
                   <h2>{langFormat("sequencingResults.variants.title")}</h2>
                 </div>
@@ -1193,7 +1405,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               </div>
             </section>
 
-            <section className="ibf-seq-results__panel">
+            <section className="ibf-seq-results__panel is-variants">
               <div className="ibf-seq-results__section-title">
                 <h2>{langFormat("sequencingResults.warnings.title")}</h2>
               </div>
@@ -1217,7 +1429,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               )}
             </section>
 
-            <section className="ibf-seq-results__panel">
+            <section className="ibf-seq-results__panel is-overview">
               <div className="ibf-seq-results__section-title">
                 <h2>{langFormat("sequencingResults.record.title")}</h2>
                 <Tag

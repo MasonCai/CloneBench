@@ -82,9 +82,9 @@ test("verification trust copy is explicit and bilingual", async () => {
   assert.match(results, /verify\.synthetic\.notice/);
   assert.match(
     english,
-    /["']sequencingResults\.title["']:\s*["']Sequencing results["']/,
+    /["']sequencingResults\.title["']:\s*["']Sequencing["']/,
   );
-  assert.match(chinese, /["']sequencingResults\.title["']:\s*["']测序结果["']/);
+  assert.match(chinese, /["']sequencingResults\.title["']:\s*["']测序["']/);
   assert.doesNotMatch(demo, /name: "pET-28a\(\+\)"/);
   assert.doesNotMatch(demo, /name: "pcDNA3\.1\(\+\)"/);
   assert.match(demo, /name: "Synthetic expression-vector layout"/);
