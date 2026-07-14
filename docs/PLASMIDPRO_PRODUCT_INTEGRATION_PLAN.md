@@ -273,6 +273,10 @@ Acceptance:
 
 ### 7.5 P6: Sequencing Results Workspace
 
+The current product contract and phased boundary are maintained in
+[`SEQUENCING_RESULTS_WORKSPACE.md`](./SEQUENCING_RESULTS_WORKSPACE.md). That
+document does not authorize the future dataset storage schema.
+
 Goal: consume Plasmidsaurus and other Sanger/NGS/Nanopore vendor results at
 batch scale without turning the plasmid editor into a dashboard.
 

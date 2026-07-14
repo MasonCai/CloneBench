@@ -1833,6 +1833,75 @@ const langs = {
   "sequencingResults.readCount": "{total} file(s)",
   "sequencingResults.localOnly": "Local only",
   "sequencingResults.status.idle": "Not run",
+  "sequencingResults.inbox.title": "Results inbox",
+  "sequencingResults.inbox.binding": "Needs reference",
+  "sequencingResults.inbox.ready": "Ready to analyze",
+  "sequencingResults.inbox.review": "Needs review",
+  "sequencingResults.inbox.differences": "Differences found",
+  "sequencingResults.batch.title": "Current batch",
+  "sequencingResults.batch.subtitle":
+    "Review the reference and result files in this import",
+  "sequencingResults.batch.fileCount": "{count} file(s)",
+  "sequencingResults.batch.referenceMissing": "No design reference is bound",
+  "sequencingResults.batch.referenceSelected": "Selected design reference",
+  "sequencingResults.batch.readsMissing": "No result files added",
+  "sequencingResults.fileRole.reference": "Reference",
+  "sequencingResults.fileRole.result": "Result",
+  "sequencingResults.fileType.library": "Library design",
+  "sequencingResults.fileType.sanger": "Sanger trace",
+  "sequencingResults.fileType.genbank": "GenBank sequence",
+  "sequencingResults.fileType.fasta": "FASTA sequence",
+  "sequencingResults.fileType.text": "Text sequence",
+  "sequencingResults.fileType.sequence": "Sequence file",
+  "sequencingResults.fileState.reference": "Bound",
+  "sequencingResults.fileState.queued": "Queued",
+  "sequencingResults.fileState.aligned": "Aligned",
+  "sequencingResults.fileState.difference": "Difference",
+  "sequencingResults.fileState.review": "Review",
+  "sequencingResults.nextStep.title": "Next step",
+  "sequencingResults.nextStep.import":
+    "Import a file set, or choose a reference and result sequences separately.",
+  "sequencingResults.nextStep.bind":
+    "Choose a design reference for the current result files.",
+  "sequencingResults.nextStep.addReads":
+    "Add AB1 traces or FASTA / GenBank result sequences.",
+  "sequencingResults.nextStep.run":
+    "Confirm the reference topology, then run the local comparison.",
+  "sequencingResults.nextStep.running":
+    "This batch is being analyzed locally. Please wait.",
+  "sequencingResults.nextStep.fix":
+    "Check the reference file and topology setting, then run again.",
+  "sequencingResults.nextStep.reviewDifferences":
+    "Review the changed positions and per-read evidence.",
+  "sequencingResults.nextStep.review":
+    "Check unaligned reads, coverage, and import warnings.",
+  "sequencingResults.nextStep.saveOrOpen":
+    "Save the analysis record or open one aligned sequence in the editor.",
+  "sequencingResults.nextStep.complete":
+    "Analysis is complete; use a library reference to save or open it in the editor.",
+  "sequencingResults.suggestions.title": "Filename suggestions",
+  "sequencingResults.suggestions.unconfirmed": "Not confirmed",
+  "sequencingResults.suggestions.disclaimer":
+    "Suggested from filenames only. Review the sample name and direction before using them as evidence.",
+  "sequencingResults.suggestions.unnamed": "Unnamed sample",
+  "sequencingResults.suggestions.role.forward": "Forward trace",
+  "sequencingResults.suggestions.role.reverse": "Reverse trace",
+  "sequencingResults.suggestions.role.consensus": "Consensus sequence",
+  "sequencingResults.suggestions.ready": "Pair suggested",
+  "sequencingResults.suggestions.review": "Review pairing",
+  "sequencingResults.sanger.title": "Sanger quality review",
+  "sequencingResults.sanger.recommendation": "Recommendation only",
+  "sequencingResults.sanger.disclaimer":
+    "The Q20-based range is an auditable suggestion. Base calls are unchanged and instrument compatibility is unverified.",
+  "sequencingResults.sanger.meanQ": "Mean Q",
+  "sequencingResults.sanger.recommendedRange": "Suggested clear range",
+  "sequencingResults.sanger.lowQuality": "Below Q20",
+  "sequencingResults.sanger.mixedPeaks": "Mixed peaks",
+  "sequencingResults.sanger.range": "{start}-{end}",
+  "sequencingResults.sanger.noSafeRange": "No safe automatic range",
+  "sequencingResults.sanger.status.ready": "Ready",
+  "sequencingResults.sanger.status.review": "Review",
+  "sequencingResults.sanger.status.unavailable": "Unavailable",
   "sequencingResults.emptyState.title": "Waiting for comparison",
   "sequencingResults.emptyState.body":
     "After you choose a reference and result sequences, coverage, variants, and analysis records appear here.",

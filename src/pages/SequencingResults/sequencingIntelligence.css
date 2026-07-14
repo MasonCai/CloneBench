@@ -1,0 +1,113 @@
+.ibf-seq-intel {
+  min-width: 0;
+  margin-bottom: 14px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-surface);
+}
+
+.ibf-seq-intel__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ibf-border);
+}
+
+.ibf-seq-intel__heading > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ibf-seq-intel__heading .bp3-icon,
+.ibf-seq-intel__heading .bp5-icon {
+  color: var(--ibf-accent);
+}
+
+.ibf-seq-intel__heading strong {
+  font-size: 12px;
+}
+
+.ibf-seq-intel > p {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--ibf-muted);
+  background: var(--ibf-palette-surface-raised);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.ibf-seq-intel__suggestion-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ibf-seq-intel__suggestion-list li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--ibf-border);
+}
+
+.ibf-seq-intel__suggestion-list li:first-child {
+  border-top: 0;
+}
+
+.ibf-seq-intel__suggestion-list strong,
+.ibf-seq-intel__suggestion-list span {
+  display: block;
+}
+
+.ibf-seq-intel__suggestion-list strong {
+  font-size: 12px;
+}
+
+.ibf-seq-intel__suggestion-list span {
+  margin-top: 2px;
+  color: var(--ibf-muted);
+  font-size: 10.5px;
+}
+
+.ibf-seq-intel__quality-table-wrap {
+  overflow-x: auto;
+}
+
+.ibf-seq-intel__quality-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.ibf-seq-intel__quality-table th,
+.ibf-seq-intel__quality-table td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ibf-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ibf-seq-intel__quality-table thead th {
+  border-top: 0;
+  color: var(--ibf-muted);
+  background: var(--ibf-palette-surface-raised);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.ibf-seq-intel__mono {
+  font-family: "Source Code Pro", ui-monospace, Consolas, "Liberation Mono",
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .ibf-seq-intel__heading {
+    align-items: flex-start;
+  }
+}

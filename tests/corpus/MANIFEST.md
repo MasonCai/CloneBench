@@ -66,6 +66,14 @@ tests/corpus/
 提交并用于回归，但不能替代真实仪器兼容性证据；团队授权的真实 AB1 仍应放入
 `tests/corpus/fixtures/`，默认不提交。
 
+### 已提交 Sanger 质量/修剪策略 golden
+
+`tests/corpus/golden/sanger-trim-policy.json` 是项目自建的 CC0 合成质量数组与
+混合峰索引，覆盖干净读段、低质量首尾、全低质量、自定义阈值、末端/内部混合峰。
+期望区间采用 0-based half-open 坐标，测试位于
+`tests/sequencing/sangerTrimProjection.test.mjs`。该策略只给出可审计的区间建议，
+不重判或修改碱基；数据明确不是仪器输出，真实仪器兼容性仍为 `unverified`。
+
 ## Fixture 记录模板
 
 ```text

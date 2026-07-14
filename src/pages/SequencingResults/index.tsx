@@ -1,4 +1,5 @@
 import "./style.css";
+import "./sequencingIntelligence.css";
 
 import { Button, Checkbox, Icon, Tag } from "@blueprintjs/core";
 import {
@@ -55,6 +56,10 @@ import {
   type SequenceSummary,
   type VerificationRecordSummary,
 } from "@/services/tauri/libraryClient";
+
+import SangerQualityOverview from "./SangerQualityOverview";
+import SequencingSuggestions from "./SequencingSuggestions";
+import WorkspaceOverview from "./WorkspaceOverview";
 
 type SequencingResultsProps = { history: { push: (path: string) => void } };
 type RunStatus = "idle" | "running" | "done" | "error";
@@ -761,6 +766,36 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
           <main
             className={`ibf-seq-results__main${result ? " has-result" : ""}`}
           >
+            <WorkspaceOverview
+              hasReference={hasReference}
+              libraryReference={refSource === "library"}
+              reads={reads.map((read) => ({
+                bytes: read.content.size,
+                name: read.name,
+              }))}
+              reference={
+                hasReference
+                  ? {
+                      bytes:
+                        refSource === "file"
+                          ? (reference?.content.size ?? 0)
+                          : undefined,
+                      name:
+                        referenceName ??
+                        langFormat("sequencingResults.batch.referenceSelected"),
+                    }
+                  : null
+              }
+              result={result}
+              status={status}
+              warningCount={warnings.length}
+            />
+            <SequencingSuggestions
+              reads={reads.map((read) => ({
+                bytes: read.content.size,
+                name: read.name,
+              }))}
+            />
             {syntheticDemo ? (
               <div className="ibf-seq-results__synthetic-notice">
                 <Icon icon="warning-sign" size={14} />
@@ -827,8 +862,10 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               </div>
             )}
 
+            {result ? <SangerQualityOverview reads={result.reads} /> : null}
+
             {refSource === "library" && savedRecords.length > 0 ? (
-              <section className="ibf-seq-results__panel">
+              <section className="ibf-seq-results__panel is-saved-records">
                 <h2>
                   {langFormat("sequencingResults.saved.title", {
                     count: savedRecords.length,

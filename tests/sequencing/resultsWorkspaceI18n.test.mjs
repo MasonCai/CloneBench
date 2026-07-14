@@ -25,6 +25,62 @@ const REQUIRED_KEYS = [
   "sequencingResults.readCount",
   "sequencingResults.localOnly",
   "sequencingResults.status.idle",
+  "sequencingResults.inbox.title",
+  "sequencingResults.inbox.binding",
+  "sequencingResults.inbox.ready",
+  "sequencingResults.inbox.review",
+  "sequencingResults.inbox.differences",
+  "sequencingResults.batch.title",
+  "sequencingResults.batch.subtitle",
+  "sequencingResults.batch.fileCount",
+  "sequencingResults.batch.referenceMissing",
+  "sequencingResults.batch.referenceSelected",
+  "sequencingResults.batch.readsMissing",
+  "sequencingResults.fileRole.reference",
+  "sequencingResults.fileRole.result",
+  "sequencingResults.fileType.library",
+  "sequencingResults.fileType.sanger",
+  "sequencingResults.fileType.genbank",
+  "sequencingResults.fileType.fasta",
+  "sequencingResults.fileType.text",
+  "sequencingResults.fileType.sequence",
+  "sequencingResults.fileState.reference",
+  "sequencingResults.fileState.queued",
+  "sequencingResults.fileState.aligned",
+  "sequencingResults.fileState.difference",
+  "sequencingResults.fileState.review",
+  "sequencingResults.nextStep.title",
+  "sequencingResults.nextStep.import",
+  "sequencingResults.nextStep.bind",
+  "sequencingResults.nextStep.addReads",
+  "sequencingResults.nextStep.run",
+  "sequencingResults.nextStep.running",
+  "sequencingResults.nextStep.fix",
+  "sequencingResults.nextStep.reviewDifferences",
+  "sequencingResults.nextStep.review",
+  "sequencingResults.nextStep.saveOrOpen",
+  "sequencingResults.nextStep.complete",
+  "sequencingResults.suggestions.title",
+  "sequencingResults.suggestions.unconfirmed",
+  "sequencingResults.suggestions.disclaimer",
+  "sequencingResults.suggestions.unnamed",
+  "sequencingResults.suggestions.role.forward",
+  "sequencingResults.suggestions.role.reverse",
+  "sequencingResults.suggestions.role.consensus",
+  "sequencingResults.suggestions.ready",
+  "sequencingResults.suggestions.review",
+  "sequencingResults.sanger.title",
+  "sequencingResults.sanger.recommendation",
+  "sequencingResults.sanger.disclaimer",
+  "sequencingResults.sanger.meanQ",
+  "sequencingResults.sanger.recommendedRange",
+  "sequencingResults.sanger.lowQuality",
+  "sequencingResults.sanger.mixedPeaks",
+  "sequencingResults.sanger.range",
+  "sequencingResults.sanger.noSafeRange",
+  "sequencingResults.sanger.status.ready",
+  "sequencingResults.sanger.status.review",
+  "sequencingResults.sanger.status.unavailable",
   "sequencingResults.metric.reference",
   "sequencingResults.metric.reads",
   "sequencingResults.metric.aligned",
@@ -87,6 +143,16 @@ test("workspace copy names only the file classes currently supported", () => {
   assert.doesNotMatch(zhCN["sequencingResults.subtitle"], /二代|Nanopore/i);
   assert.equal(enUS["rail.sequencing"], "Sequencing");
   assert.equal(zhCN["rail.sequencing"], "测序");
+
+  const capabilityCopyKeys = [
+    "sequencingResults.subtitle",
+    "sequencingResults.step.readsHint",
+    "sequencingResults.nextStep.addReads",
+  ];
+  for (const key of capabilityCopyKeys) {
+    assert.doesNotMatch(enUS[key], /FASTQ|BAM|NGS|Nanopore/i);
+    assert.doesNotMatch(zhCN[key], /FASTQ|BAM|二代|三代|Nanopore/i);
+  }
 });
 
 test("sequencing results interpolation placeholders are preserved", () => {
@@ -98,4 +164,10 @@ test("sequencing results interpolation placeholders are preserved", () => {
   assert.match(zhCN["sequencingResults.record.evidenceValue"], /\{aligned\}/);
   assert.match(zhCN["sequencingResults.record.evidenceValue"], /\{total\}/);
   assert.match(zhCN["sequencingResults.record.evidenceValue"], /\{variants\}/);
+  assert.match(enUS["sequencingResults.batch.fileCount"], /\{count\}/);
+  assert.match(zhCN["sequencingResults.batch.fileCount"], /\{count\}/);
+  assert.match(enUS["sequencingResults.sanger.range"], /\{start\}/);
+  assert.match(enUS["sequencingResults.sanger.range"], /\{end\}/);
+  assert.match(zhCN["sequencingResults.sanger.range"], /\{start\}/);
+  assert.match(zhCN["sequencingResults.sanger.range"], /\{end\}/);
 });
