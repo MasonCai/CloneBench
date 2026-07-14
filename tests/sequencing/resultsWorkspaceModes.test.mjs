@@ -80,7 +80,10 @@ test("sequencing method suggestions gate unsupported raw-read analysis honestly"
     source,
     /analysisProfile\.availability === ANALYSIS_AVAILABILITY\.PLANNED/,
   );
-  assert.match(source, /sequencingResults\.method\.\$\{modality\.suggestedMethod\}/);
+  assert.match(
+    source,
+    /sequencingResults\.method\.\$\{modality\.suggestedMethod\}/,
+  );
   assert.match(source, /\.fastq,\.fq,\.gz/);
   assert.match(source, /sequencingResults\.analysis\.plannedBody/);
 });
