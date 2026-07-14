@@ -14,8 +14,11 @@ import {
   type LatestVerificationStatus,
   libraryClient,
   type SequenceSummary,
+  type VerificationRecord,
   type VerificationRecordSummary,
 } from "@/services/tauri/libraryClient";
+
+import VerificationRecordDetail from "./VerificationRecordDetail";
 
 // The Tasks workspace is the app-level home for analysis runs and their
 // evidence — today that means sequencing verification records, which already
@@ -74,6 +77,12 @@ const Tasks = ({ history }: TasksProps) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history_, setHistory] = useState<VerificationRecordSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
+  const [recordDetail, setRecordDetail] = useState<VerificationRecord | null>(
+    null,
+  );
+  const [recordLoading, setRecordLoading] = useState(false);
+  const [recordError, setRecordError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!desktopRuntime) return undefined;
@@ -96,7 +105,10 @@ const Tasks = ({ history }: TasksProps) => {
           const status = statusById.get(sequence.id);
           return status && status.recordId ? [{ sequence, status }] : [];
         });
-        if (!cancelled) setRows(next);
+        if (!cancelled) {
+          setRows(next);
+          setSelectedId((current) => current ?? next[0]?.sequence.id ?? null);
+        }
       } catch {
         if (!cancelled) setRows([]);
       } finally {
@@ -111,16 +123,26 @@ const Tasks = ({ history }: TasksProps) => {
   useEffect(() => {
     if (!selectedId) {
       setHistory([]);
+      setSelectedRecordId(null);
+      setRecordDetail(null);
       return undefined;
     }
     let cancelled = false;
     void (async () => {
       setHistoryLoading(true);
+      setSelectedRecordId(null);
+      setRecordDetail(null);
       try {
         const records = await libraryClient.listVerificationRecords(selectedId);
-        if (!cancelled) setHistory(records);
+        if (!cancelled) {
+          setHistory(records);
+          setSelectedRecordId(records[0]?.id ?? null);
+        }
       } catch {
-        if (!cancelled) setHistory([]);
+        if (!cancelled) {
+          setHistory([]);
+          setSelectedRecordId(null);
+        }
       } finally {
         if (!cancelled) setHistoryLoading(false);
       }
@@ -129,6 +151,35 @@ const Tasks = ({ history }: TasksProps) => {
       cancelled = true;
     };
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedRecordId) {
+      setRecordDetail(null);
+      setRecordError(null);
+      setRecordLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    void (async () => {
+      setRecordLoading(true);
+      setRecordError(null);
+      try {
+        const record =
+          await libraryClient.getVerificationRecord(selectedRecordId);
+        if (!cancelled) setRecordDetail(record);
+      } catch {
+        if (!cancelled) {
+          setRecordDetail(null);
+          setRecordError(langFormat("tasksPage.record.loadFailed"));
+        }
+      } finally {
+        if (!cancelled) setRecordLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedRecordId]);
 
   const filteredRows = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -352,42 +403,60 @@ const Tasks = ({ history }: TasksProps) => {
               <ul className="ibf-tasks__history">
                 {history_.map((record) => (
                   <li key={record.id} className="ibf-tasks__history-item">
-                    <div className="ibf-tasks__history-top">
-                      <Tag
-                        minimal
-                        className={`ibf-tasks__verdict is-${verdictClass(record.verdict)}`}
-                      >
-                        {langFormat(verdictKey(record.verdict))}
-                      </Tag>
-                      <span className="ibf-tasks__history-when">
-                        {formatWhen(record.createdAt)}
-                      </span>
-                    </div>
-                    <div className="ibf-tasks__history-meta">
-                      <span>
-                        {langFormat("tasksPage.col.reference")}:{" "}
-                        {record.referenceName}
-                      </span>
-                      <span>v{record.sequenceVersion}</span>
-                      <span>
-                        {langFormat("tasksPage.detail.reads", {
-                          aligned: record.alignedReads,
-                          total: record.totalReads,
-                        })}
-                      </span>
-                      <span>
-                        {langFormat("tasksPage.col.coverage")}:{" "}
-                        {formatPercent(record.coverage)}
-                      </span>
-                      <span>
-                        {langFormat("tasksPage.col.variants")}:{" "}
-                        {formatNumber(record.variantCount)}
-                      </span>
-                    </div>
+                    <button
+                      type="button"
+                      className={
+                        selectedRecordId === record.id ? "is-selected" : ""
+                      }
+                      aria-pressed={selectedRecordId === record.id}
+                      onClick={() => setSelectedRecordId(record.id)}
+                    >
+                      <div className="ibf-tasks__history-top">
+                        <Tag
+                          minimal
+                          className={`ibf-tasks__verdict is-${verdictClass(record.verdict)}`}
+                        >
+                          {langFormat(verdictKey(record.verdict))}
+                        </Tag>
+                        <span className="ibf-tasks__history-when">
+                          {formatWhen(record.createdAt)}
+                        </span>
+                      </div>
+                      <div className="ibf-tasks__history-meta">
+                        <span>
+                          {langFormat("tasksPage.col.reference")}:{" "}
+                          {record.referenceName}
+                        </span>
+                        <span>v{record.sequenceVersion}</span>
+                        <span>
+                          {langFormat("tasksPage.detail.reads", {
+                            aligned: record.alignedReads,
+                            total: record.totalReads,
+                          })}
+                        </span>
+                        <span>
+                          {langFormat("tasksPage.col.coverage")}:{" "}
+                          {formatPercent(record.coverage)}
+                        </span>
+                        <span>
+                          {langFormat("tasksPage.col.variants")}:{" "}
+                          {formatNumber(record.variantCount)}
+                        </span>
+                      </div>
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
+            <VerificationRecordDetail
+              error={recordError}
+              loading={recordLoading}
+              record={recordDetail}
+              verdictClassName={verdictClass(recordDetail?.verdict ?? null)}
+              verdictLabel={langFormat(
+                verdictKey(recordDetail?.verdict ?? null),
+              )}
+            />
           </>
         ) : (
           <div className="ibf-tasks__detail-placeholder">
