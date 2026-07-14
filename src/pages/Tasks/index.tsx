@@ -5,6 +5,10 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import SideRail from "@/components/SideRail";
 import {
+  filterTaskRows,
+  TASK_TIME_FILTER,
+} from "@/features/sequencing/taskHistoryFilters.js";
+import {
   formatNumber,
   formatPercent,
 } from "@/features/sequencing/ui/evidenceDisplay.js";
@@ -30,6 +34,7 @@ import VerificationRecordDetail from "./VerificationRecordDetail";
 
 type TasksProps = { history: { push: (path: string) => void } };
 type VerdictFilter = "all" | "PASS" | "FAIL" | "WARN" | "BLOCKED";
+type TimeFilter = "all" | "day" | "week" | "month";
 
 type TaskRow = {
   sequence: SequenceSummary;
@@ -52,19 +57,6 @@ const verdictClass = (verdict: string | null): string => {
   return "idle";
 };
 
-// A verdict counts against the filter bucket even when it is a PASS_WITH_WARNINGS
-// or any non-PASS/FAIL/BLOCKED string — those all read as "WARN" in the UI.
-const matchesFilter = (
-  verdict: string | null,
-  filter: VerdictFilter,
-): boolean => {
-  if (filter === "all") return true;
-  if (filter === "WARN") {
-    return verdict != null && !["PASS", "FAIL", "BLOCKED"].includes(verdict);
-  }
-  return verdict === filter;
-};
-
 const formatWhen = (value: string | null): string =>
   value ? value.replace("T", " ").slice(0, 16) : "—";
 
@@ -74,6 +66,7 @@ const Tasks = ({ history }: TasksProps) => {
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<VerdictFilter>("all");
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history_, setHistory] = useState<VerificationRecordSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -182,13 +175,17 @@ const Tasks = ({ history }: TasksProps) => {
   }, [selectedRecordId]);
 
   const filteredRows = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    return rows.filter((row) => {
-      if (!matchesFilter(row.status.verdict, filter)) return false;
-      if (!normalized) return true;
-      return row.sequence.name.toLocaleLowerCase().includes(normalized);
-    });
-  }, [rows, query, filter]);
+    return filterTaskRows(rows, {
+      query,
+      time: timeFilter,
+      verdict: filter,
+    }) as TaskRow[];
+  }, [rows, query, filter, timeFilter]);
+
+  useEffect(() => {
+    if (filteredRows.some((row) => row.sequence.id === selectedId)) return;
+    setSelectedId(filteredRows[0]?.sequence.id ?? null);
+  }, [filteredRows, selectedId]);
 
   const selected = useMemo(
     () => rows.find((row) => row.sequence.id === selectedId) ?? null,
@@ -287,9 +284,36 @@ const Tasks = ({ history }: TasksProps) => {
               ))}
             </select>
           </label>
+          <label className="ibf-tasks__filter">
+            <span>{langFormat("tasksPage.time.label")}</span>
+            <select
+              value={timeFilter}
+              onChange={(event) =>
+                setTimeFilter(event.currentTarget.value as TimeFilter)
+              }
+            >
+              {(
+                [
+                  TASK_TIME_FILTER.ALL,
+                  TASK_TIME_FILTER.DAY,
+                  TASK_TIME_FILTER.WEEK,
+                  TASK_TIME_FILTER.MONTH,
+                ] as TimeFilter[]
+              ).map((value) => (
+                <option key={value} value={value}>
+                  {langFormat(`tasksPage.time.${value}`)}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="ibf-tasks__summary">
-          <span>{langFormat("tasksPage.count", { count: rows.length })}</span>
+          <span>
+            {langFormat("tasksPage.displayCount", {
+              total: rows.length,
+              visible: filteredRows.length,
+            })}
+          </span>
           {staleCount > 0 ? (
             <Tag minimal intent="warning" icon="warning-sign">
               {langFormat("tasksPage.staleCount", { count: staleCount })}
