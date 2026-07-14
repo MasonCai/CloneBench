@@ -269,3 +269,113 @@ ID/版本/checksum、覆盖度、read 摘要、变异摘要、导入警告、输
 多个分析版本，需要单独确认新的存储设计（建议拆分 dataset、sample、file、
 analysis run、artifact），并明确原始文件保留策略、容量、校验和、删除/备份语义。
 在该设计确认前不得新增相关表，也不得宣称已经支持原始 NGS/Nanopore 数据管理。
+
+## 12. 数据网盘扩展提案（待单独确认，不构成建表授权）
+
+本节补齐 [`DATA_TASKS_TOOLS_IA.md`](DATA_TASKS_TOOLS_IA.md) 所需的数据网盘语义。它是
+**评审输入，不是已批准 schema**；在团队逐项确认 §12.8 前，不得创建下列表或在 UI 宣称
+原始测序文件已经持久化。
+
+### 12.1 文件本体：SQLite 管元数据，对象目录管大文件
+
+FASTQ/BAM/AB1/厂商交付包不应作为 BLOB 塞进 `library.sqlite`。建议使用本地托管、按内容
+寻址的对象目录：
+
+```text
+<appDataDir>/ibioflow/
+├── library.sqlite
+├── objects/sha256/ab/cd/<full-checksum>.blob
+├── staging/<import-session-id>/
+├── backups/
+└── recovery/
+```
+
+- 默认“导入”=复制到托管对象目录；原路径只作为可清除的来源元数据，不作为唯一数据源。
+- 对超大文件允许后续增加“仅链接外部文件”，但必须显示易失/离线状态，不能与托管文件混淆。
+- 对象以 SHA-256 + byte size 唯一标识，相同内容只存一份；数据库行通过 checksum 引用对象。
+- 列表、搜索、标签和任务历史只查元数据，不读取文件本体；这样上万文件仍可分页/虚拟滚动。
+- 文件内容、路径和 checksum 不进入遥测或普通日志。
+
+### 12.2 候选实体边界
+
+候选模型保持“资产 → 绑定 → 任务 → 证据”的单向关系：
+
+| 实体 | 最小职责 | 关键字段（候选） |
+| --- | --- | --- |
+| `data_batches` | 一次导入/厂商交付或实验批次 | id, name, method, folder_id, state, created_at, deleted_at |
+| `data_assets` | 原始 read、共识、参考、附件的元数据 | id, batch_id, kind, format, original_name, byte_size, checksum, storage_mode, object_path, deleted_at |
+| `samples` | 批次内生物样本，不等同于文件 | id, batch_id, name, state, created_at, deleted_at |
+| `sample_assets` | 样本与文件的显式角色绑定 | sample_id, asset_id, role, source, confirmed_at |
+| `analysis_tasks` | 一次不可变输入快照上的运行 | id, type, method, status, params_json, created_at, started_at, finished_at, error_code |
+| `task_inputs` | 任务创建时的资产/序列版本快照 | task_id, source_kind, source_id, source_version, checksum, role, snapshot_json |
+| `analysis_artifacts` | 判定、证据或可复用派生产物 | id, task_id, sample_id, kind, summary_json, evidence_json, checksum, object_path |
+| `tags` / `entity_tags` | 跨序列、批次、样本、文件和任务的标签 | tag id/name/color；entity_type/entity_id/tag_id |
+
+约束：
+
+- `sample_assets` 的自动分组只能写“待确认”状态；用户确认后才可成为任务输入。
+- 每个样本必须创建独立任务或独立 sample-scoped artifact，不能把多样本合成一个 verdict。
+- `task_inputs` 创建后不可原地修改；重跑创建新任务，并记录 `rerun_of`，保证历史可审计。
+- 库参考必须快照 `sequence_id + version + checksum + topology`；文件输入必须快照 asset id + checksum。
+- 派生 consensus 可先作为 artifact；用户执行“提升为库条目”后再事务化创建 `sequences`，并记录来源。
+- 原始二/三代 reads 的存在不等于分析能力存在；任务类型必须受确定性引擎能力表门控。
+
+### 12.3 文件夹、标签与可扩展列表
+
+- 复用现有 `folders` 层级作为数据目录；`sequences` 与 `data_batches` 都可挂 folder，单个文件默认
+  随批次管理，避免用户面对数万 read 时逐文件整理。
+- 标签使用规范化表，不继续为新实体复制 `tags_json`；支持批量打标签、交集筛选和标签重命名。
+- 固定智能视图：最近导入、未归档、待绑定参考、可分析、需复核、发现差异、回收站。
+- 默认列表粒度是“批次”，展开后才加载样本和文件；支持服务端分页、稳定排序和多选批处理。
+- 搜索索引只放名称、样本名、标签、厂商/格式和备注；绝不把原始序列或 read 内容送进 FTS。
+
+### 12.4 流式导入与崩溃恢复
+
+一次导入必须可取消、可报告进度，并按以下顺序提交：
+
+1. 在 `staging/<import-session-id>` 流式复制，同时计算 checksum，不把全文件读入内存。
+2. 做格式/大小/重复项预检；压缩包先列清单并防路径穿越、软链接逃逸和解压炸弹。
+3. 用户确认冲突策略后，把新对象 fsync 并原子移动到内容寻址目录。
+4. 单事务写 batch/asset/sample 草稿与 import event；事务成功后文件才对列表可见。
+5. 启动 healthcheck 清理超时 staging，并把“有对象无元数据 / 有元数据无对象”报告为可修复状态。
+
+同一批次导入部分失败时保留成功项和逐文件错误清单，但不可把不完整批次标成“可分析”。
+
+### 12.5 删除、引用与容量
+
+- 批次/文件先软删除进入 30 天回收站；恢复时保持样本绑定和标签。
+- 被已保存任务输入引用的 asset 即使从数据视图删除，也必须保留对象，直到任务/证据保留策略允许清理。
+- 对象删除采用引用计数/可达性扫描，不因删除一个重复文件行而误删共享内容。
+- 设置页显示：数据库、原始文件、派生产物、staging、备份各自占用；支持按批次查看大文件。
+- 清理动作先展示将影响的任务和不可恢复内容；默认只清 staging/可重建缓存，不自动删原始证据。
+
+### 12.6 备份与导出语义
+
+原有“完整库包 = SQLite + manifest”只适合序列库。引入大文件后必须区分：
+
+- **元数据备份**：SQLite + 对象清单；体积小，但不能恢复原始测序文件。
+- **完整数据备份**：WAL-safe SQLite + manifest + 所有可达对象；可能数十 GB，必须显示估算体积、目标空间和进度。
+- **选中批次导出**：可移植包包含批次/样本/标签、引用的序列版本、文件与任务证据；导入时重新校验 checksum。
+
+自动轮转默认只覆盖元数据备份。完整数据备份必须由用户选择目标目录并显式开启；任何模式都不上传云端。
+
+### 12.7 最低验证矩阵
+
+- 10,000 文件 / 1,000 批次分页、筛选和批量标签不读取文件本体。
+- 20 GB 单文件流式导入内存稳定；取消、磁盘满、应用崩溃后 staging 可恢复/清理。
+- 重复导入只新增元数据引用；删除一个引用不破坏另一个批次。
+- 多样本批次逐样本任务；部分确认、漏文件、参考版本变化均阻断或标记 stale。
+- 软删除/恢复保持绑定；已保存任务引用的原始对象不会被垃圾回收。
+- 元数据备份与完整数据备份分别恢复，UI 不把前者描述成“包含原始文件”。
+- 文件名、路径、标签、序列内容均不出现在遥测/崩溃日志。
+
+### 12.8 进入实现前必须确认的决策
+
+1. 默认存储模式是否确定为“托管复制”，外部链接是否推迟。
+2. `folders` 是否扩展为跨序列/批次共用目录；标签是否迁到规范化表。
+3. 原始文件与派生产物的默认保留期，以及任务引用是否永久保护对象。
+4. 元数据备份/完整数据备份的默认策略、容量提示和导出包格式。
+5. 对象目录是否允许用户迁移到外置盘，以及离线/重连时的行为。
+6. 上述候选表、不可变任务输入和逐样本 artifact 边界是否批准。
+
+只有这六项被明确记录为“已确认”后，才能把本节转成 migration、Rust commands 与 UI 验收任务。
