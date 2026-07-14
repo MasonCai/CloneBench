@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const read = (path) =>
+  readFile(new URL(`../../${path}`, import.meta.url), "utf8");
+
+test("Data route opens the persistent batch workspace and keeps session import separate", async () => {
+  const [router, workspace] = await Promise.all([
+    read("src/router/index.tsx"),
+    read("src/pages/DataDrive/index.tsx"),
+  ]);
+  assert.match(router, /path="\/data\/sequencing"[\s\S]*<DataDrive/);
+  assert.match(
+    router,
+    /path="\/data\/sequencing\/import"[\s\S]*surface="data"/,
+  );
+  assert.match(workspace, /dataDriveClient\.listBatches/);
+  assert.match(workspace, /dataDriveClient\.storageStats/);
+  assert.match(workspace, /dataDriveClient\.healthcheck/);
+  assert.match(workspace, /dataDriveClient\.exportFullBackup/);
+  assert.match(workspace, /PAGE_SIZE = 100/);
+  assert.match(workspace, /recycleBin/);
+});
+
+test("desktop data client exposes managed imports, tags, tasks, protection, and checksum verification", async () => {
+  const client = await read("src/services/tauri/dataDriveClient.ts");
+  for (const command of [
+    "data_create_batch",
+    "data_list_batches",
+    "data_import_files",
+    "data_cancel_import",
+    "data_set_batch_tags",
+    "data_delete_batches",
+    "data_restore_batches",
+    "data_purge_batches",
+    "data_verify_asset",
+    "data_create_analysis_task",
+    "data_create_analysis_artifact",
+    "data_read_asset",
+    "data_storage_stats",
+    "data_estimate_full_backup",
+    "data_export_full_backup",
+    "data_healthcheck",
+  ]) {
+    assert.match(client, new RegExp(command));
+  }
+});
+
+test("data-drive copy is complete in English and Chinese", async () => {
+  const [english, chinese] = await Promise.all([
+    read("src/lang/en-US/index.js"),
+    read("src/lang/zh-CN/index.js"),
+  ]);
+  for (const key of [
+    "dataDrive.title",
+    "dataDrive.import.description",
+    "dataDrive.storage.managed",
+    "dataDrive.purge.confirm",
+    "dataDrive.verifyObject.success",
+    "dataDrive.desktop.description",
+    "dataDrive.backup.confirm",
+    "dataDrive.import.cancelRunning",
+    "dataDrive.task.sourceBatch",
+  ]) {
+    const pattern = new RegExp(`"${key.replaceAll(".", "\\.")}"`);
+    assert.match(english, pattern);
+    assert.match(chinese, pattern);
+  }
+});
+
+test("managed sequencing analysis freezes exact inputs and stores sample-scoped evidence", async () => {
+  const workspace = await read("src/pages/SequencingResults/index.tsx");
+  assert.match(workspace, /managedAnalysisAssetIds/);
+  assert.match(workspace, /dataDriveClient\.readAsset/);
+  assert.match(workspace, /dataDriveClient\.createTask/);
+  assert.match(workspace, /dataDriveClient\.createArtifact/);
+  assert.match(workspace, /buildVerificationEvidence\(sample\.result\)/);
+  assert.match(workspace, /rerunOf: managedTaskId/);
+});

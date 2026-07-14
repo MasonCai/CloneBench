@@ -1,6 +1,7 @@
-import { Icon, Tag } from "@blueprintjs/core";
+import { Checkbox, Icon, Tag } from "@blueprintjs/core";
 
 import { langFormat } from "@/lang";
+import type { SequenceSummary } from "@/services/tauri/libraryClient";
 
 type SequencingTaskSetupProps = {
   analysisPlanned: boolean;
@@ -12,6 +13,13 @@ type SequencingTaskSetupProps = {
   readsCount: number;
   readsMeta: string;
   referenceName: string | null;
+  managedBatchName?: string | null;
+  libraryReferences?: SequenceSummary[];
+  methodValue?: string;
+  selectedLibraryRefId?: string;
+  onCircularChange?: (value: boolean) => void;
+  onLibraryReferenceChange?: (id: string) => void;
+  onMethodChange?: (value: "" | "sanger" | "short_read" | "long_read") => void;
 };
 
 const SequencingTaskSetup = ({
@@ -24,6 +32,13 @@ const SequencingTaskSetup = ({
   readsCount,
   readsMeta,
   referenceName,
+  managedBatchName,
+  libraryReferences = [],
+  methodValue = "",
+  selectedLibraryRefId = "",
+  onCircularChange,
+  onLibraryReferenceChange,
+  onMethodChange,
 }: SequencingTaskSetupProps) => (
   <section className="ibf-seq-results__analysis-summary">
     <div className="ibf-seq-results__mode-heading">
@@ -35,6 +50,61 @@ const SequencingTaskSetup = ({
         {langFormat("sequencingResults.localOnly")}
       </Tag>
     </div>
+    {managedBatchName ? (
+      <section className="ibf-seq-results__managed-binding">
+        <div className="ibf-seq-results__managed-source">
+          <span>{langFormat("dataDrive.task.sourceBatch")}</span>
+          <strong>{managedBatchName}</strong>
+          <Tag minimal>{langFormat("dataDrive.storage.managed")}</Tag>
+        </div>
+        <label>
+          <span>{langFormat("dataDrive.task.reference")}</span>
+          <select
+            value={selectedLibraryRefId}
+            onChange={(event) =>
+              onLibraryReferenceChange?.(event.currentTarget.value)
+            }
+          >
+            <option value="">
+              {langFormat("dataDrive.task.referencePlaceholder")}
+            </option>
+            {libraryReferences.map((record) => (
+              <option key={record.id} value={record.id}>
+                {record.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>{langFormat("dataDrive.task.method")}</span>
+          <select
+            value={methodValue}
+            onChange={(event) =>
+              onMethodChange?.(
+                event.currentTarget.value as
+                  | ""
+                  | "sanger"
+                  | "short_read"
+                  | "long_read",
+              )
+            }
+          >
+            <option value="">{langFormat("dataDrive.method.unknown")}</option>
+            {(["sanger", "short_read", "long_read"] as const).map((value) => (
+              <option key={value} value={value}>
+                {langFormat(`sequencingResults.method.${value}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Checkbox
+          checked={circular}
+          onChange={(event) => onCircularChange?.(event.currentTarget.checked)}
+        >
+          {langFormat("verify.circular.label")}
+        </Checkbox>
+      </section>
+    ) : null}
     <div className="ibf-seq-results__analysis-context">
       <div>
         <span>{langFormat("sequencingResults.reference")}</span>

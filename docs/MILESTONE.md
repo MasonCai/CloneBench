@@ -50,6 +50,7 @@
   - 验收：团队确认 [STORAGE_DESIGN.md](./STORAGE_DESIGN.md) 后再实现；本地库支持序列和文件夹核心模型；支持 list/get/create/update/delete/search；OVE `onSave/onSaveAs/onImport/onDuplicate/onDelete` 接真实存储；autosave 和版本历史落盘；关闭重开数据保留；模拟崩溃恢复不丢最近成功保存的数据。
   - 决策：`STORAGE_DESIGN.md` §12 数据网盘扩展已于 2026-07-15 按推荐默认值确认，可实施托管对象、批次/资产/样本/任务/标签、引用保护及分层备份；不包含 Phase 4 FASTQ 深度分析或 Phase 5 AI。
   - 进展：Rust 侧 rusqlite 命令已覆盖 list/get/create/update/delete/restore/duplicate/search/folders/versions/backup/list-backups/restore-backup/export；前端 Library 已接 list/search/open/duplicate/delete、回收站 list/restore/permanent delete、文件夹 create/rename/delete/filter/move、备份与用户选择目录导出完整库包（`library.sqlite` + `manifest.json`），并支持从备份原地恢复（先把当前库快照到 `recovery/`，完整性校验通过才回填，损坏备份拒绝，命令名仅限 `backups/` 目录防路径穿越），Editor 已接 save/save-as/import/duplicate/delete、debounced autosave、版本历史只读加载与保存冲突恢复（重新加载/另存副本）；autosave 更新主行且不追加 `sequence_versions` 快照，create 首次落盘已事务化；文件型 DB reopen 测试覆盖文件夹移动与 autosave 当前行保留，崩溃前未提交事务测试覆盖最后提交状态保留，备份清单测试覆盖 SQLite 完整性校验，恢复备份测试覆盖原地替换 + 当前库预快照 + 损坏备份拒绝，导出包测试覆盖 manifest 与 SQLite 快照可读。缺口：原生 Tauri 保存流、关闭重开 UI、进程级崩溃恢复仍需实机 smoke。
+  - 数据网盘进展：schema v4 与 SHA-256 对象目录已接批次/资产/样本/标签、不可变任务输入、逐样本证据、流式导入/去重/取消、分页筛选、回收站与任务引用保护；每日元数据备份自动轮转，完整数据备份先估算目标空间并逐对象校验。1,000 批次/10,000 文件元数据测试不读取对象本体。缺口：原生长文件/磁盘满/重启/恢复 smoke，以及选中批次可移植包。
 
 - [ ] **T3 核心格式**
   - 验收：用 corpus 证明 `.dna`、GenBank、FASTA、EMBL、ApE、Plasmidsaurus `.gbk` 的实际导入能力；导出 GenBank、FASTA、Teselagen JSON；`.dna` 写出能力明确为支持或不支持；有损导出前告警；往返测试记录到 `docs/FORMAT_FIDELITY.md`。

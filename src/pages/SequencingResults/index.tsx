@@ -70,6 +70,11 @@ import {
 import { sequenceChecksum } from "@/features/tools/resultArtifactContext.js";
 import { langFormat } from "@/lang";
 import {
+  type DataAssetRecord,
+  type DataBatchSummary,
+  dataDriveClient,
+} from "@/services/tauri/dataDriveClient";
+import {
   type CreateSequenceInput,
   isTauri,
   libraryClient,
@@ -108,7 +113,7 @@ type SequencingResultsProps = {
   history: {
     push: (path: string, state?: SequencingLocationState) => void;
   };
-  location?: { state?: SequencingLocationState };
+  location?: { search?: string; state?: SequencingLocationState };
   surface?: SequencingSurface;
 };
 type RunStatus = "idle" | "running" | "done" | "error";
@@ -237,6 +242,15 @@ const SequencingResults = ({
   const [selectedSampleId, setSelectedSampleId] = useState("");
   const [promotingConsensus, setPromotingConsensus] = useState(false);
   const [promotionError, setPromotionError] = useState<string | null>(null);
+  const [managedBatch, setManagedBatch] = useState<DataBatchSummary | null>(
+    null,
+  );
+  const [managedAssets, setManagedAssets] = useState<DataAssetRecord[]>([]);
+  const [managedAnalysisAssetIds, setManagedAnalysisAssetIds] = useState<
+    string[]
+  >([]);
+  const [managedLoading, setManagedLoading] = useState(false);
+  const [managedTaskId, setManagedTaskId] = useState<string | null>(null);
   const groupingFingerprint = useRef(
     initialDraft?.groupingReview
       ? JSON.stringify(initialDraft.groupingReview)
@@ -416,6 +430,90 @@ const SequencingResults = ({
     setSelectedSampleId("");
     setPromotionError(null);
   }, [runGuard]);
+
+  const managedBatchId = useMemo(
+    () =>
+      surface === "task"
+        ? new URLSearchParams(location?.search ?? "").get("batchId")
+        : null,
+    [location?.search, surface],
+  );
+
+  useEffect(() => {
+    if (!desktopRuntime || !managedBatchId || surface !== "task")
+      return undefined;
+    let cancelled = false;
+    setManagedLoading(true);
+    setError(null);
+    void (async () => {
+      try {
+        const [batchRows, assetRows] = await Promise.all([
+          dataDriveClient.listBatches({ query: managedBatchId, limit: 200 }),
+          dataDriveClient.listAssets(managedBatchId),
+        ]);
+        const batch = batchRows.find((row) => row.id === managedBatchId);
+        if (!batch) throw new Error(langFormat("dataDrive.task.batchMissing"));
+        const referenceAsset = assetRows.find(
+          (asset) => asset.kind === "reference",
+        );
+        const analysisAssets = assetRows.filter(
+          (asset) =>
+            asset.kind !== "attachment" &&
+            asset.kind !== "reference" &&
+            (batch.method === "sanger" || asset.kind === "consensus"),
+        );
+        const plannedRawAssets =
+          analysisAssets.length === 0
+            ? assetRows.filter((asset) => asset.kind === "raw_read")
+            : [];
+        const load = async (asset: DataAssetRecord): Promise<PickedFile> => {
+          const content = await dataDriveClient.readAsset(asset.id);
+          return asPickedFile(
+            new File([Uint8Array.from(content.bytes)], asset.originalName),
+          );
+        };
+        const [nextReference, loadedReads] = await Promise.all([
+          referenceAsset ? load(referenceAsset) : Promise.resolve(null),
+          Promise.all(analysisAssets.map(load)),
+        ]);
+        const nextReads = [
+          ...loadedReads,
+          ...plannedRawAssets.map((asset) =>
+            asPickedFile(new File([], asset.originalName)),
+          ),
+        ];
+        if (cancelled) return;
+        resetAnalysis();
+        setManagedBatch(batch);
+        setManagedAssets(assetRows);
+        setManagedAnalysisAssetIds([
+          ...(referenceAsset ? [referenceAsset.id] : []),
+          ...analysisAssets.map((asset) => asset.id),
+          ...plannedRawAssets.map((asset) => asset.id),
+        ]);
+        setManagedTaskId(null);
+        setReference(nextReference);
+        setRefSource(nextReference ? "file" : "library");
+        setLibraryRefId("");
+        setReads(nextReads);
+        setManualMethod(batch.method === "unknown" ? "" : batch.method);
+        setGroupingReview(null);
+        groupingFingerprint.current = "";
+      } catch (cause) {
+        if (!cancelled) {
+          setManagedBatch(null);
+          setManagedAssets([]);
+          setManagedAnalysisAssetIds([]);
+          setError(cause instanceof Error ? cause.message : String(cause));
+        }
+      } finally {
+        if (!cancelled) setManagedLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [desktopRuntime, managedBatchId, resetAnalysis, surface]);
 
   const handleGroupingReviewChange = useCallback(
     (next: GroupingReview) => {
@@ -637,6 +735,7 @@ const SequencingResults = ({
     setError(null);
     setTrimSelections([]);
     setTrimEditing(false);
+    let durableTaskId: string | null = null;
     try {
       let nextRefContext: typeof refContext = null;
       let libraryRecord: SequenceRecord | null = null;
@@ -656,6 +755,55 @@ const SequencingResults = ({
           version: libraryRecord.version,
           checksum: sequenceChecksum(libraryRecord.sequence),
         };
+      }
+
+      if (managedBatch && managedAssets.length > 0) {
+        const analysisAssetIds = new Set(managedAnalysisAssetIds);
+        const assetInputs = managedAssets
+          .filter((asset) => analysisAssetIds.has(asset.id))
+          .map((asset) => ({
+            checksum: asset.checksum,
+            role: asset.kind === "reference" ? "reference" : "read",
+            snapshotJson: JSON.stringify({
+              byteSize: asset.byteSize,
+              format: asset.format,
+              kind: asset.kind,
+              name: asset.originalName,
+            }),
+            sourceId: asset.id,
+            sourceKind: "asset" as const,
+            sourceVersion: null,
+          }));
+        const referenceInput = libraryRecord
+          ? [
+              {
+                checksum: libraryRecord.checksum,
+                role: "reference",
+                snapshotJson: JSON.stringify({
+                  circular: libraryRecord.circular,
+                  name: libraryRecord.name,
+                }),
+                sourceId: libraryRecord.id,
+                sourceKind: "sequence" as const,
+                sourceVersion: libraryRecord.version,
+              },
+            ]
+          : [];
+        const task = await dataDriveClient.createTask({
+          boundSequenceId: libraryRecord?.id ?? null,
+          inputs: [...referenceInput, ...assetInputs],
+          method: selectedMethod,
+          paramsJson: JSON.stringify({
+            batchId: managedBatch.id,
+            circular,
+            grouping: groupingReview,
+          }),
+          rerunOf: managedTaskId,
+          taskType: "sequencing_verify",
+        });
+        durableTaskId = task.id;
+        setManagedTaskId(task.id);
+        await dataDriveClient.updateTaskStatus(task.id, "running");
       }
 
       const nextSampleRuns = await Promise.all(
@@ -700,11 +848,38 @@ const SequencingResults = ({
       setSelectedSampleId(first.sampleId);
       setConsequences(first.consequences);
       setResult(first.result);
+      if (durableTaskId) {
+        const completedTaskId = durableTaskId;
+        await Promise.all(
+          nextSampleRuns.map((sample) =>
+            dataDriveClient.createArtifact({
+              taskId: completedTaskId,
+              kind: "sequencing_verification",
+              summaryJson: JSON.stringify({
+                sampleKey: sample.sampleId,
+                sampleName: sample.sampleName,
+                verdict: normalizeVerificationVerdict(sample.result),
+                warningCodes: sample.warningCodes,
+                consequences: sample.consequences,
+              }),
+              evidenceJson: JSON.stringify(
+                buildVerificationEvidence(sample.result),
+              ),
+            }),
+          ),
+        );
+        await dataDriveClient.updateTaskStatus(completedTaskId, "done");
+      }
       setStatus("done");
       setResultView("overview");
       setTaskView("results");
     } catch (e) {
       if (!runGuard.isCurrent(generation)) return;
+      if (durableTaskId) {
+        await dataDriveClient
+          .updateTaskStatus(durableTaskId, "failed", "analysis_failed")
+          .catch(() => undefined);
+      }
       setResult(null);
       setError(e instanceof Error ? e.message : String(e));
       setStatus("error");
@@ -1152,12 +1327,42 @@ const SequencingResults = ({
                 analysisPlanned={analysisPlanned}
                 canRun={canRun}
                 circular={circular}
-                error={error}
+                error={
+                  managedLoading ? langFormat("dataDrive.task.loading") : error
+                }
                 groupingReady={groupingReady}
                 hasReference={hasReference}
+                libraryReferences={libRefs}
+                managedBatchName={managedBatch?.name ?? null}
+                methodValue={manualMethod}
+                selectedLibraryRefId={libraryRefId}
+                onCircularChange={(value) => {
+                  setCircular(value);
+                  resetAnalysis();
+                }}
+                onLibraryReferenceChange={(id) => {
+                  setRefSource("library");
+                  setReference(null);
+                  setLibraryRefId(id);
+                  resetAnalysis();
+                }}
+                onMethodChange={(value) => {
+                  setManualMethod(value);
+                  resetAnalysis();
+                }}
                 readsCount={reads.length}
                 readsMeta={readsMeta}
                 referenceName={referenceName}
+              />
+            ) : null}
+
+            {surface === "task" &&
+            taskView === "setup" &&
+            managedBatch &&
+            reads.length > 0 ? (
+              <SequencingSuggestions
+                onReviewChange={handleGroupingReviewChange}
+                reads={workspaceReadFiles}
               />
             ) : null}
 
