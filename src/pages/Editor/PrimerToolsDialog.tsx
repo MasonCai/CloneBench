@@ -269,6 +269,19 @@ const WarningList = ({ warnings }: { warnings?: string[] }) =>
     <div className="ibf-primer__ok">{langFormat("primerTools.noWarnings")}</div>
   );
 
+const primerBatchWarningDetails = (result: PrimerBatchResult) => [
+  ...result.warnings,
+  ...result.primers.flatMap((primer) =>
+    primer.warnings.map((warning) => `${String(primer.id)}: ${warning}`),
+  ),
+  ...result.pairs.flatMap((pair) =>
+    pair.warnings.map(
+      (warning) =>
+        `${String(pair.leftId)} + ${String(pair.rightId)}: ${warning}`,
+    ),
+  ),
+];
+
 // Engine errors are formatted "functionName: message" for developers. Strip the
 // leading function-name prefix so the dialog shows a plain sentence instead of
 // debug-looking output (e.g. "designMutagenesisPrimers: ref mismatch at 670-671"
@@ -399,6 +412,7 @@ const SinglePrimerResult = ({ result }: { result: PrimerPropsResult }) => (
 const BatchPrimerResult = ({ result }: { result: PrimerBatchResult }) => {
   if (!result.ok)
     return <InvalidResult reason={(result as { reason?: string }).reason} />;
+  const warningDetails = primerBatchWarningDetails(result);
   return (
     <div className="ibf-primer__result">
       <MetricGrid
@@ -413,8 +427,7 @@ const BatchPrimerResult = ({ result }: { result: PrimerBatchResult }) => {
           },
           {
             label: langFormat("primerTools.metric.warnings"),
-            value:
-              result.summary.warningCount + result.summary.pairWarningCount,
+            value: warningDetails.length,
           },
         ]}
       />
@@ -426,6 +439,7 @@ const BatchPrimerResult = ({ result }: { result: PrimerBatchResult }) => {
               <th>{langFormat("primerTools.col.length")}</th>
               <th>{langFormat("primerTools.col.gc")}</th>
               <th>{langFormat("primerTools.col.tm")}</th>
+              <th>{langFormat("primerTools.col.notes")}</th>
             </tr>
           </thead>
           <tbody>
@@ -435,12 +449,13 @@ const BatchPrimerResult = ({ result }: { result: PrimerBatchResult }) => {
                 <td>{primer.length}</td>
                 <td>{fmtPercent(primer.gc)}</td>
                 <td>{fmt(primer.tm.recommended, " C")}</td>
+                <td>{primer.warnings.join("; ") || "-"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <WarningList warnings={result.warnings} />
+      <WarningList warnings={warningDetails} />
     </div>
   );
 };

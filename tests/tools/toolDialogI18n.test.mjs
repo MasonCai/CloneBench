@@ -59,6 +59,7 @@ const REQUIRED_KEYS = [
   "primerTools.metric.products",
   "primerTools.metric.coverage",
   "primerTools.metric.coveredBases",
+  "primerTools.col.notes",
   "primerTools.productSequence",
   "primerTools.mutatedSequence",
   "primerTools.mutationType",
