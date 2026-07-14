@@ -11,6 +11,9 @@ import enUS from "../../src/lang/en-US/index.js";
 import zhCN from "../../src/lang/zh-CN/index.js";
 
 const LIBRARY_HOMEPAGE_KEYS = [
+  "library.emptySearch.subtitle",
+  "library.search.clear",
+  "library.search.previewPlaceholder",
   "library.subtitle.local",
   "library.subtitle.preview",
   "library.preview.sample",
@@ -38,4 +41,18 @@ test("library homepage has complete English and Chinese copy", () => {
     assert.notEqual(enUS[key], "Not has key", `en-US unresolved ${key}`);
     assert.notEqual(zhCN[key], "Not has key", `zh-CN unresolved ${key}`);
   }
+});
+
+test("library search states use dedicated preview and no-results copy", async () => {
+  const source = await import("node:fs/promises").then(({ readFile }) =>
+    readFile(
+      new URL("../../src/pages/Library/index.tsx", import.meta.url),
+      "utf8",
+    ),
+  );
+
+  assert.match(source, /library\.search\.previewPlaceholder/);
+  assert.match(source, /library\.emptySearch\.subtitle/);
+  assert.match(source, /library\.search\.clear/);
+  assert.match(source, /hasSearchQuery && !inTrash/);
 });

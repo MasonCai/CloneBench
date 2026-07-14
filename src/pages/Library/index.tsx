@@ -397,9 +397,10 @@ const Library = (props: LibraryProps) => {
     }
   };
 
+  const hasSearchQuery = Boolean(query.trim());
   const emptyTitle = inTrash
     ? langFormat("library.trash.empty.title")
-    : query.trim()
+    : hasSearchQuery
       ? langFormat("library.emptySearch.title")
       : langFormat("library.empty.title");
   const selectedFolderLabel = useMemo(() => {
@@ -691,7 +692,22 @@ const Library = (props: LibraryProps) => {
             placeholder={
               inTrash
                 ? langFormat("library.trash.searchDisabled")
-                : langFormat("library.search.placeholder")
+                : langFormat(
+                    desktopRuntime
+                      ? "library.search.placeholder"
+                      : "library.search.previewPlaceholder",
+                  )
+            }
+            rightElement={
+              hasSearchQuery && !inTrash ? (
+                <Button
+                  minimal
+                  icon="cross"
+                  aria-label={langFormat("library.search.clear")}
+                  title={langFormat("library.search.clear")}
+                  onClick={() => setQuery("")}
+                />
+              ) : undefined
             }
             onChange={(event: ChangeEvent<HTMLInputElement>) =>
               setQuery(event.target.value)
@@ -917,9 +933,22 @@ const Library = (props: LibraryProps) => {
             <p className="ibf-library__empty-subtitle">
               {inTrash
                 ? langFormat("library.trash.empty.subtitle")
-                : langFormat("library.empty.subtitle")}
+                : hasSearchQuery
+                  ? langFormat("library.emptySearch.subtitle")
+                  : langFormat("library.empty.subtitle")}
             </p>
-            {!inTrash ? (
+            {hasSearchQuery && !inTrash ? (
+              <div className="ibf-library__empty-actions">
+                <Button
+                  large
+                  intent="primary"
+                  icon="cross"
+                  onClick={() => setQuery("")}
+                >
+                  {langFormat("library.search.clear")}
+                </Button>
+              </div>
+            ) : !inTrash ? (
               <div className="ibf-library__empty-actions">
                 <Button
                   large

@@ -614,6 +614,8 @@ const langs = {
   "library.empty.subtitle":
     "Create a sequence, import a file, or open the example plasmid to get started.",
   "library.emptySearch.title": "No matching sequences",
+  "library.emptySearch.subtitle":
+    "Try a different name, tag, or base sequence, or clear the search.",
   "library.trash.empty.title": "Trash is empty",
   "library.trash.empty.subtitle": "Deleted sequences will appear here.",
   "library.trash.searchDisabled": "Trash search is disabled",
@@ -771,6 +773,8 @@ const langs = {
     "The saved token is a signed entitlement snapshot, not an API secret. It never contains sequence data. Future login sessions and BYO AI keys must use the desktop secure vault instead of browser storage.",
   "library.previewOnly": "Browser preview",
   "library.search.placeholder": "Search names, tags, or bases",
+  "library.search.previewPlaceholder": "Search names or tags",
+  "library.search.clear": "Clear search",
   "library.refresh": "Refresh library",
   "library.cancel": "Cancel",
   "library.open": "Open",
