@@ -240,7 +240,10 @@ test("editor routes Tools through the active record and route state owns the wor
   assert.match(tools, /<SourceDocumentHeader/);
   assert.match(tools, /sourceDocumentState\.status !== "ready"/);
   assert.match(tools, /history\.push\("\/library"\)/);
-  assert.match(rail, /navPaths\?\.\[item\.id\] \?\? item\.path/);
+  assert.match(
+    rail,
+    /navPaths\?\.\[item\.id(?: as RailModule)?\] \?\? item\.path/,
+  );
   assert.match(
     editor,
     /if \(requestedTab\) \{[\s\S]{0,160}closeToolDialogs\(\);[\s\S]{0,160}setSidePanelTab\(requestedTab\)/,
