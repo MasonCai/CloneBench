@@ -25,6 +25,8 @@ const REQUIRED_KEYS = [
   "sequencingResults.readCount",
   "sequencingResults.localOnly",
   "sequencingResults.status.idle",
+  "sequencingResults.status.running",
+  "sequencingResults.status.error",
   "sequencingResults.inbox.title",
   "sequencingResults.inbox.binding",
   "sequencingResults.inbox.ready",
@@ -62,13 +64,33 @@ const REQUIRED_KEYS = [
   "sequencingResults.nextStep.complete",
   "sequencingResults.suggestions.title",
   "sequencingResults.suggestions.unconfirmed",
+  "sequencingResults.suggestions.session",
   "sequencingResults.suggestions.disclaimer",
+  "sequencingResults.suggestions.noSuggestion",
   "sequencingResults.suggestions.unnamed",
   "sequencingResults.suggestions.role.forward",
   "sequencingResults.suggestions.role.reverse",
   "sequencingResults.suggestions.role.consensus",
+  "sequencingResults.suggestions.role.unassigned",
   "sequencingResults.suggestions.ready",
   "sequencingResults.suggestions.review",
+  "sequencingResults.suggestions.status.pending",
+  "sequencingResults.suggestions.status.accepted",
+  "sequencingResults.suggestions.status.rejected",
+  "sequencingResults.suggestions.sampleName",
+  "sequencingResults.suggestions.fileRole",
+  "sequencingResults.suggestions.accept",
+  "sequencingResults.suggestions.edit",
+  "sequencingResults.suggestions.reject",
+  "sequencingResults.suggestions.saveEdit",
+  "sequencingResults.suggestions.cancelEdit",
+  "sequencingResults.suggestions.blocked",
+  "sequencingResults.suggestions.conflictCount",
+  "sequencingResults.suggestions.basis",
+  "sequencingResults.suggestions.confidence.high",
+  "sequencingResults.suggestions.confidence.medium",
+  "sequencingResults.suggestions.confidence.low",
+  "sequencingResults.suggestions.confidence.none",
   "sequencingResults.sanger.title",
   "sequencingResults.sanger.recommendation",
   "sequencingResults.sanger.disclaimer",
@@ -81,6 +103,20 @@ const REQUIRED_KEYS = [
   "sequencingResults.sanger.status.ready",
   "sequencingResults.sanger.status.review",
   "sequencingResults.sanger.status.unavailable",
+  "sequencingResults.sanger.status.applied",
+  "sequencingResults.sanger.reviewRange",
+  "sequencingResults.sanger.adjust",
+  "sequencingResults.sanger.startBase",
+  "sequencingResults.sanger.endBase",
+  "sequencingResults.sanger.retainedCount",
+  "sequencingResults.sanger.invalidRange",
+  "sequencingResults.sanger.riskCount",
+  "sequencingResults.sanger.acknowledge",
+  "sequencingResults.sanger.restoreSuggested",
+  "sequencingResults.sanger.restoreOriginal",
+  "sequencingResults.sanger.cancelEdit",
+  "sequencingResults.sanger.applyAndRerun",
+  "sequencingResults.sanger.reanalysisError",
   "sequencingResults.metric.reference",
   "sequencingResults.metric.reads",
   "sequencingResults.metric.aligned",
@@ -170,4 +206,22 @@ test("sequencing results interpolation placeholders are preserved", () => {
   assert.match(enUS["sequencingResults.sanger.range"], /\{end\}/);
   assert.match(zhCN["sequencingResults.sanger.range"], /\{start\}/);
   assert.match(zhCN["sequencingResults.sanger.range"], /\{end\}/);
+  assert.match(enUS["sequencingResults.suggestions.fileRole"], /\{name\}/);
+  assert.match(zhCN["sequencingResults.suggestions.fileRole"], /\{name\}/);
+  assert.match(
+    enUS["sequencingResults.suggestions.conflictCount"],
+    /\{count\}/,
+  );
+  assert.match(
+    zhCN["sequencingResults.suggestions.conflictCount"],
+    /\{count\}/,
+  );
+  for (const key of [
+    "sequencingResults.sanger.retainedCount",
+    "sequencingResults.sanger.invalidRange",
+    "sequencingResults.sanger.riskCount",
+  ]) {
+    assert.match(enUS[key], /\{count\}/);
+    assert.match(zhCN[key], /\{count\}/);
+  }
 });

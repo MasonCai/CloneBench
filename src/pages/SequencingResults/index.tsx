@@ -22,8 +22,17 @@ import {
   classifySequencingFiles,
   parseAndVerify,
   parseReadsAndVerify,
+  parseSequencingFiles,
   referenceFromLibrary,
 } from "@/features/sequencing/parseSequencingFiles";
+import {
+  createSequencingRunGuard,
+  referenceStateForImportedSet,
+} from "@/features/sequencing/resultsWorkspaceGuard.js";
+import {
+  reverifyWithSangerTrims,
+  SANGER_TRIM_DEFAULT_MINIMUM_RETAINED_BASES,
+} from "@/features/sequencing/reverifyWithSangerTrims.js";
 import {
   collectImportWarnings,
   describeVariantPositions,
@@ -53,11 +62,13 @@ import { langFormat } from "@/lang";
 import {
   isTauri,
   libraryClient,
+  type SequenceRecord,
   type SequenceSummary,
   type VerificationRecordSummary,
 } from "@/services/tauri/libraryClient";
 
 import SangerQualityOverview from "./SangerQualityOverview";
+import type { SangerTrimSelection } from "./sangerTrimTypes";
 import SequencingSuggestions from "./SequencingSuggestions";
 import WorkspaceOverview from "./WorkspaceOverview";
 
@@ -71,7 +82,6 @@ type ConsequenceInfo = {
   refAa?: string;
   altAa?: string;
 };
-
 const asPickedFile = (file: File): PickedFile => ({
   name: file.name,
   content: file,
@@ -83,6 +93,15 @@ const verdictKey = (result: VerifyResult | null): string => {
   if (result.verdict === "PASS") return "verify.verdict.pass";
   if (result.verdict === "FAIL") return "verify.verdict.fail";
   return "verify.verdict.warn";
+};
+
+const workspaceStatusKey = (
+  status: RunStatus,
+  result: VerifyResult | null,
+): string => {
+  if (status === "running") return "sequencingResults.status.running";
+  if (status === "error") return "sequencingResults.status.error";
+  return verdictKey(result);
 };
 
 const verdictClass = (result: VerifyResult | null): string => {
@@ -111,6 +130,23 @@ const readStatusKey = (read: PerReadResult): string => {
   return read.variants.length > 0
     ? "verify.panel.read.variant"
     : "verify.panel.read.clean";
+};
+
+const consequencesForResult = (
+  record: SequenceRecord,
+  result: VerifyResult,
+): ConsequenceInfo[] => {
+  try {
+    const cdsList = cdsFeaturesFromSequenceData(record.sequenceDataJson);
+    return annotateVariantConsequences(
+      record.sequence,
+      cdsList,
+      result.variants,
+      { circular: result.evidence.circular },
+    ).map((variant) => variant.consequence as ConsequenceInfo);
+  } catch {
+    return [];
+  }
 };
 
 const fileMetadata = (
@@ -182,6 +218,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const referenceInput = useRef<HTMLInputElement | null>(null);
   const readsInput = useRef<HTMLInputElement | null>(null);
   const setInput = useRef<HTMLInputElement | null>(null);
+  const runGuard = useRef(createSequencingRunGuard()).current;
 
   const desktopRuntime = isTauri();
   const [refSource, setRefSource] = useState<ReferenceSource>("file");
@@ -202,6 +239,10 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const [saving, setSaving] = useState(false);
   // Protein consequences aligned to result.variants (library reference only).
   const [consequences, setConsequences] = useState<ConsequenceInfo[]>([]);
+  const [trimSelections, setTrimSelections] = useState<SangerTrimSelection[]>(
+    [],
+  );
+  const [trimEditing, setTrimEditing] = useState(false);
 
   const loadSavedRecords = useCallback(
     async (sequenceId: string) => {
@@ -272,12 +313,18 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const canRun = hasReference && reads.length > 0 && status !== "running";
   const running = status === "running";
   const resetAnalysis = () => {
+    // Invalidate any parser/alignment promise that still belongs to the old
+    // inputs. UI disabling is useful feedback, but this token is the actual
+    // guard against stale async results being written into a new batch.
+    runGuard.invalidate();
     setResult(null);
     setRefContext(null);
     setConsequences([]);
     setError(null);
     setStatus("idle");
     setSyntheticDemo(false);
+    setTrimSelections([]);
+    setTrimEditing(false);
   };
 
   const chooseReference = (event: ChangeEvent<HTMLInputElement>) => {
@@ -299,10 +346,17 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   // and no vendor-format assumptions.
   const chooseSet = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? []).map(asPickedFile);
-    const { reference: ref, reads: rd } = classifySequencingFiles(files);
+    const classified = classifySequencingFiles(files);
+    const { reference: ref, reads: rd } = classified;
+    // "Import file set" starts a new batch. If the set has no GenBank
+    // reference, never retain a reference from the previous batch: users can
+    // intentionally keep one by using the separate "result files" picker.
+    const referenceState = referenceStateForImportedSet(classified);
+    setRefSource("file");
+    setLibraryRefId(referenceState.libraryRefId);
+    setReference(referenceState.reference);
     if (ref) {
-      setRefSource("file");
-      setReference(ref);
+      setCircular(true);
     }
     setReads(rd);
     resetAnalysis();
@@ -357,9 +411,12 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     setReads(demoReads);
     setCircular(isCircular);
     setConsequences([]);
+    setTrimSelections([]);
+    setTrimEditing(false);
     setRefContext(null);
     setLibraryRefId("");
     void (async () => {
+      const generation = runGuard.begin();
       setStatus("running");
       setError(null);
       try {
@@ -367,9 +424,11 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
           { reference: refFile, reads: demoReads },
           { circular: isCircular },
         )) as VerifyResult;
+        if (!runGuard.isCurrent(generation)) return;
         setResult(next);
         setStatus("done");
       } catch (e) {
+        if (!runGuard.isCurrent(generation)) return;
         setResult(null);
         setError(e instanceof Error ? e.message : String(e));
         setStatus("error");
@@ -385,11 +444,16 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       setStatus("error");
       return;
     }
+    const generation = runGuard.begin();
     setStatus("running");
     setSyntheticDemo(false);
     setError(null);
+    setTrimSelections([]);
+    setTrimEditing(false);
     try {
       let next: VerifyResult;
+      let nextRefContext: typeof refContext = null;
+      let nextConsequences: ConsequenceInfo[] = [];
       if (refSource === "library") {
         const record = await libraryClient.get(libraryRefId);
         const ref = referenceFromLibrary({
@@ -400,44 +464,107 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
         next = (await parseReadsAndVerify(ref, reads, {
           circular,
         })) as VerifyResult;
-        setRefContext({
+        nextRefContext = {
           circular,
           sequence: record.sequence,
           sequenceId: record.id,
           version: record.version,
           checksum: sequenceChecksum(record.sequence),
-        });
-        // Annotate protein consequences from the library reference's CDS.
-        try {
-          const cdsList = cdsFeaturesFromSequenceData(record.sequenceDataJson);
-          setConsequences(
-            annotateVariantConsequences(
-              record.sequence,
-              cdsList,
-              next.variants,
-              {
-                circular: next.evidence.circular,
-              },
-            ).map((v) => v.consequence as ConsequenceInfo),
-          );
-        } catch {
-          setConsequences([]);
-        }
+        };
+        nextConsequences = consequencesForResult(record, next);
       } else {
-        setRefContext(null);
-        setConsequences([]);
         next = (await parseAndVerify(
           { reference, reads },
           { circular },
         )) as VerifyResult;
       }
+      if (!runGuard.isCurrent(generation)) return;
+      setRefContext(nextRefContext);
+      setConsequences(nextConsequences);
       setResult(next);
       setStatus("done");
     } catch (e) {
+      if (!runGuard.isCurrent(generation)) return;
       setResult(null);
       setError(e instanceof Error ? e.message : String(e));
       setStatus("error");
       window.toastr?.error?.(langFormat("sequencingResults.error.run"));
+    }
+  };
+
+  const reanalyzeWithSangerTrim = async (
+    readId: string,
+    selection: SangerTrimSelection | null,
+  ) => {
+    if (!result) return;
+    const nextSelections = trimSelections.filter(
+      (item) => item.readId !== readId,
+    );
+    if (selection) nextSelections.push(selection);
+
+    const generation = runGuard.begin();
+    setStatus("running");
+    setError(null);
+    try {
+      const parsed = await parseSequencingFiles({
+        reference: refSource === "file" ? reference : null,
+        reads,
+      });
+      let referenceFile = parsed.referenceFile;
+      let libraryRecord: SequenceRecord | null = null;
+      if (refSource === "library") {
+        if (!refContext) {
+          throw new Error("Sanger trim requires a current library reference");
+        }
+        libraryRecord = await libraryClient.get(refContext.sequenceId);
+        if (
+          libraryRecord.version !== refContext.version ||
+          sequenceChecksum(libraryRecord.sequence) !== refContext.checksum
+        ) {
+          throw new Error("The library reference changed; run analysis again");
+        }
+        referenceFile = referenceFromLibrary({
+          name: libraryRecord.name,
+          sequence: libraryRecord.sequence,
+          circular: refContext.circular,
+        });
+      }
+      if (!referenceFile) {
+        throw new Error("Sanger trim requires a reference sequence");
+      }
+
+      const outcome = reverifyWithSangerTrims(
+        referenceFile,
+        parsed.readFiles,
+        nextSelections,
+        {
+          minimumRetainedBases: SANGER_TRIM_DEFAULT_MINIMUM_RETAINED_BASES,
+          verifyOptions: { circular },
+        },
+      );
+      const next = {
+        ...outcome.verification,
+        ...(outcome.trimAudits.length > 0
+          ? { analysisParameters: { sangerTrims: outcome.trimAudits } }
+          : {}),
+      } as VerifyResult;
+      if (!runGuard.isCurrent(generation)) return;
+      setResult(next);
+      setTrimSelections(nextSelections);
+      setTrimEditing(false);
+      setConsequences(
+        libraryRecord ? consequencesForResult(libraryRecord, next) : [],
+      );
+      setStatus("done");
+    } catch (cause) {
+      if (!runGuard.isCurrent(generation)) return;
+      const message = cause instanceof Error ? cause.message : String(cause);
+      setError(message);
+      setStatus("done");
+      window.toastr?.error?.(
+        langFormat("sequencingResults.sanger.reanalysisError"),
+      );
+      throw cause;
     }
   };
 
@@ -450,6 +577,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       refSource === "library" &&
       refContext &&
       status === "done" &&
+      !trimEditing &&
       !saving,
   );
 
@@ -482,6 +610,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     result &&
       refContext &&
       status === "done" &&
+      !trimEditing &&
       !result.importReport.blocked &&
       result.reads.length === 1 &&
       result.reads[0]?.aligned,
@@ -541,6 +670,14 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const readsMeta = reads.length
     ? readCountText
     : langFormat("sequencingResults.file.none");
+  const workspaceReadFiles = useMemo(
+    () =>
+      reads.map((read) => ({
+        bytes: read.content.size,
+        name: read.name,
+      })),
+    [reads],
+  );
 
   return (
     <div className="ibf-shell">
@@ -551,7 +688,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             <h1>{langFormat("sequencingResults.title")}</h1>
             <p>{langFormat("sequencingResults.subtitle")}</p>
           </div>
-          <div className="ibf-seq-results__header-state">
+          <div className="ibf-seq-results__header-state" aria-live="polite">
             <Tag minimal icon="offline">
               {langFormat("sequencingResults.localOnly")}
             </Tag>
@@ -559,7 +696,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               minimal
               className={`ibf-seq-results__verdict is-${verdictClass(result)} is-status-${status}`}
             >
-              {langFormat(verdictKey(result))}
+              {langFormat(workspaceStatusKey(status, result))}
             </Tag>
           </div>
           <div className="ibf-seq-results__actions">
@@ -612,6 +749,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               type="file"
               className="ibf-seq-results__file-input"
               accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.txt"
+              disabled={running}
               onChange={chooseReference}
             />
             <input
@@ -619,6 +757,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               type="file"
               className="ibf-seq-results__file-input"
               accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.txt"
+              disabled={running}
               multiple
               onChange={chooseReads}
             />
@@ -627,6 +766,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               type="file"
               className="ibf-seq-results__file-input"
               accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.txt"
+              disabled={running}
               multiple
               onChange={chooseSet}
             />
@@ -643,6 +783,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                 small
                 intent="primary"
                 icon="import"
+                disabled={running}
                 onClick={() => setInput.current?.click()}
               >
                 {langFormat("sequencingResults.importSet.action")}
@@ -659,6 +800,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                   small
                   active={refSource === "file"}
                   icon="document-open"
+                  disabled={running}
                   onClick={() => {
                     setRefSource("file");
                     resetAnalysis();
@@ -670,6 +812,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                   small
                   active={refSource === "library"}
                   icon="database"
+                  disabled={running}
                   onClick={() => {
                     setRefSource("library");
                     resetAnalysis();
@@ -687,6 +830,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                   <Button
                     icon="document-open"
                     small
+                    disabled={running}
                     onClick={() => referenceInput.current?.click()}
                   >
                     {langFormat("sequencingResults.chooseReference")}
@@ -699,7 +843,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                     <select
                       className="ibf-seq-results__lib-select"
                       value={libraryRefId}
-                      disabled={!desktopRuntime}
+                      disabled={!desktopRuntime || running}
                       aria-label={langFormat(
                         "sequencingResults.refSource.library",
                       )}
@@ -735,6 +879,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                 <Button
                   icon="import"
                   small
+                  disabled={running}
                   onClick={() => readsInput.current?.click()}
                 >
                   {langFormat("sequencingResults.chooseReads")}
@@ -749,6 +894,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             >
               <Checkbox
                 checked={circular}
+                disabled={running}
                 onChange={(event) => {
                   setCircular(event.currentTarget.checked);
                   resetAnalysis();
@@ -769,10 +915,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             <WorkspaceOverview
               hasReference={hasReference}
               libraryReference={refSource === "library"}
-              reads={reads.map((read) => ({
-                bytes: read.content.size,
-                name: read.name,
-              }))}
+              reads={workspaceReadFiles}
               reference={
                 hasReference
                   ? {
@@ -790,19 +933,19 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               status={status}
               warningCount={warnings.length}
             />
-            <SequencingSuggestions
-              reads={reads.map((read) => ({
-                bytes: read.content.size,
-                name: read.name,
-              }))}
-            />
+            <SequencingSuggestions reads={workspaceReadFiles} />
             {syntheticDemo ? (
               <div className="ibf-seq-results__synthetic-notice">
                 <Icon icon="warning-sign" size={14} />
                 <span>{langFormat("verify.synthetic.notice")}</span>
               </div>
             ) : null}
-            {result ? (
+            {running ? (
+              <div className="ibf-seq-results__headline is-idle">
+                <Icon icon="time" />
+                <span>{langFormat("sequencingResults.nextStep.running")}</span>
+              </div>
+            ) : result ? (
               <div
                 className={`ibf-seq-results__headline is-${verdictClass(result)}`}
               >
@@ -848,7 +991,9 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                   </strong>
                   <p>{langFormat("sequencingResults.emptyState.body")}</p>
                   {error ? (
-                    <div className="ibf-seq-results__error">{error}</div>
+                    <div className="ibf-seq-results__error" role="alert">
+                      {error}
+                    </div>
                   ) : null}
                 </div>
                 <Button
@@ -862,7 +1007,21 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               </div>
             )}
 
-            {result ? <SangerQualityOverview reads={result.reads} /> : null}
+            {error && result ? (
+              <div className="ibf-seq-results__error" role="alert">
+                {error}
+              </div>
+            ) : null}
+
+            {result ? (
+              <SangerQualityOverview
+                disabled={running}
+                onEditingChange={setTrimEditing}
+                onSelectionChange={reanalyzeWithSangerTrim}
+                reads={result.reads}
+                selections={trimSelections}
+              />
+            ) : null}
 
             {refSource === "library" && savedRecords.length > 0 ? (
               <section className="ibf-seq-results__panel is-saved-records">
@@ -927,50 +1086,6 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               <div>
                 <span>{langFormat("sequencingResults.metric.warnings")}</span>
                 <strong>{warnings.length}</strong>
-              </div>
-            </section>
-
-            <section className="ibf-seq-results__panel">
-              <div className="ibf-seq-results__section-title">
-                <h2>{langFormat("sequencingResults.table.title")}</h2>
-                <Tag
-                  className={`ibf-seq-results__verdict is-${verdictClass(result)}`}
-                >
-                  {langFormat(verdictKey(result))}
-                </Tag>
-              </div>
-              {error ? (
-                <div className="ibf-seq-results__error">{error}</div>
-              ) : null}
-              <div className="ibf-seq-results__table-wrap">
-                <table className="ibf-seq-results__table">
-                  <thead>
-                    <tr>
-                      <th>{langFormat("sequencingResults.col.sample")}</th>
-                      <th>{langFormat("sequencingResults.col.reference")}</th>
-                      <th>{langFormat("sequencingResults.col.verdict")}</th>
-                      <th>{langFormat("sequencingResults.col.coverage")}</th>
-                      <th>{langFormat("sequencingResults.col.reads")}</th>
-                      <th>{langFormat("sequencingResults.col.variants")}</th>
-                      <th>{langFormat("sequencingResults.col.warnings")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>{langFormat("sequencingResults.sample.local")}</td>
-                      <td>{referenceName ?? "-"}</td>
-                      <td>{langFormat(verdictKey(result))}</td>
-                      <td>{coverage}</td>
-                      <td>
-                        {result
-                          ? `${result.evidence.alignedReads}/${result.evidence.totalReads}`
-                          : reads.length}
-                      </td>
-                      <td>{result?.evidence.variantCount ?? "-"}</td>
-                      <td>{warnings.length}</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
             </section>
 

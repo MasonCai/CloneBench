@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "source": "Project-authored deterministic synthetic sequences",
+  "license": "CC0-1.0",
+  "instrumentOutput": false,
+  "coordinateConvention": "zero-based-half-open",
+  "defaultMinimumRetainedBases": 20,
+  "reference": "ATGCGTACCTGATCGTTAACCGGATCAGTCCGATGCTAGGCTAACGTACGTTAGCACTGGCATTCGATACCG",
+  "cases": [
+    {
+      "id": "clean-terminal-trim",
+      "sequence": "CTGATCGTTAACCGGATCAGTCCGATGCTAGGCTAACGTA",
+      "range": { "start": 2, "end": 38 },
+      "expectedSequence": "GATCGTTAACCGGATCAGTCCGATGCTAGGCTAACG",
+      "expectedVariantCount": 0,
+      "expectedStrand": 1,
+      "expectedCrossesOrigin": false
+    },
+    {
+      "id": "terminal-variant-excluded",
+      "sequence": "ATGATCGTTAACCGGATCAGTCCGATGCTAGGCTAACGTA",
+      "range": { "start": 1, "end": 40 },
+      "expectedSequence": "TGATCGTTAACCGGATCAGTCCGATGCTAGGCTAACGTA",
+      "expectedVariantCount": 0,
+      "expectedStrand": 1,
+      "expectedCrossesOrigin": false,
+      "untrimmedHasVariant": true
+    },
+    {
+      "id": "internal-variant-retained",
+      "sequence": "CTGATCGTTAACCGGATCAGACCGATGCTAGGCTAACGTA",
+      "range": { "start": 2, "end": 38 },
+      "expectedSequence": "GATCGTTAACCGGATCAGACCGATGCTAGGCTAACG",
+      "expectedVariantCount": 1,
+      "expectedStrand": 1,
+      "expectedCrossesOrigin": false
+    },
+    {
+      "id": "reverse-read-terminal-trim",
+      "sequence": "CAGTGCTAACGTACGTTAGCCTAGCATCGGACTGATCCGGTTAA",
+      "range": { "start": 2, "end": 42 },
+      "expectedSequence": "GTGCTAACGTACGTTAGCCTAGCATCGGACTGATCCGGTT",
+      "expectedVariantCount": 0,
+      "expectedStrand": -1,
+      "expectedCrossesOrigin": false
+    },
+    {
+      "id": "circular-origin-terminal-trim",
+      "sequence": "CACTGGCATTCGATACCGATGCGTACCTGATCGTTAACCGGA",
+      "range": { "start": 1, "end": 41 },
+      "expectedSequence": "ACTGGCATTCGATACCGATGCGTACCTGATCGTTAACCGG",
+      "expectedVariantCount": 0,
+      "expectedStrand": 1,
+      "expectedCrossesOrigin": true
+    }
+  ],
+  "contractCases": [
+    {
+      "id": "manual-trim-without-quality",
+      "expectedQualityValuesTrimmed": false,
+      "expectedOutcome": "verified"
+    },
+    {
+      "id": "range-below-product-minimum",
+      "range": { "start": 0, "end": 19 },
+      "expectedErrorCode": "TRIM_RANGE_TOO_SHORT"
+    },
+    {
+      "id": "range-outside-source",
+      "range": { "start": -1, "end": 30 },
+      "expectedErrorCode": "INVALID_TRIM_RANGE"
+    }
+  ]
+}

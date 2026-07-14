@@ -82,6 +82,54 @@ const stringOrNull = (value) =>
 const arrayOfStrings = (value) =>
   Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 
+const normalizeSangerTrimAudits = (value) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    throw new TypeError("analysisParameters.sangerTrims must be an array");
+  }
+  return value.map((item) => {
+    const audit = requireObject(item, "sanger trim audit");
+    const range = requireObject(audit.range, "sanger trim audit.range");
+    const start = integerOr(range.start, null, "sanger trim range.start");
+    const end = integerOr(range.end, null, "sanger trim range.end");
+    const sourceBaseCount = integerOr(
+      audit.sourceBaseCount,
+      null,
+      "sanger trim sourceBaseCount",
+    );
+    if (start >= end || end > sourceBaseCount) {
+      throw new TypeError("sanger trim range is outside the source read");
+    }
+    if (audit.baseCallsChanged !== false) {
+      throw new TypeError("sanger trim audit must preserve base calls");
+    }
+    const selectionSource = requireNonEmptyString(
+      audit.selectionSource,
+      "sanger trim selectionSource",
+    );
+    if (selectionSource !== "user" && selectionSource !== "recommended") {
+      throw new TypeError("unsupported sanger trim selectionSource");
+    }
+    return {
+      readId: requireNonEmptyString(audit.readId, "sanger trim readId"),
+      policyVersion: requireNonEmptyString(
+        audit.policyVersion,
+        "sanger trim policyVersion",
+      ),
+      selectionSource,
+      coordinateConvention: "zero-based-half-open",
+      range: { start, end, length: end - start },
+      sourceBaseCount,
+      retainedBaseCount: end - start,
+      minimumRetainedBases: requirePositiveInteger(
+        audit.minimumRetainedBases,
+        "sanger trim minimumRetainedBases",
+      ),
+      baseCallsChanged: false,
+    };
+  });
+};
+
 export const normalizeVerificationVerdict = (result) => {
   const r = requireObject(result, "result");
   if (r.importReport?.blocked === true) {
@@ -134,6 +182,9 @@ export const buildVerificationEvidence = (
   const variants = Array.isArray(r.variants)
     ? r.variants.map(sanitizeVariant)
     : [];
+  const sangerTrims = normalizeSangerTrimAudits(
+    r.analysisParameters?.sangerTrims,
+  );
 
   const referenceLength = integerOr(
     evidence.referenceLength,
@@ -151,7 +202,7 @@ export const buildVerificationEvidence = (
     "evidence.variantCount",
   );
 
-  return {
+  const durableEvidence = {
     engine,
     engineVersion,
     referenceLength,
@@ -187,6 +238,10 @@ export const buildVerificationEvidence = (
     reads,
     variants,
   };
+  if (sangerTrims.length > 0) {
+    durableEvidence.analysisParameters = { sangerTrims };
+  }
+  return durableEvidence;
 };
 
 const normalizeInspect = (inspect) => {

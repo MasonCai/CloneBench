@@ -93,6 +93,7 @@ export const parseSequencingFile = async (file) => {
 // Parse a reference file (first record) + any number of read files (all records
 // flattened, so a multi-FASTA of reads expands) into the { referenceFile,
 // readFiles } pair verifyFromParsedFiles consumes.
+/** @param {{ reference?: any, reads?: any[] }} [files] */
 export const parseSequencingFiles = async ({ reference, reads = [] } = {}) => {
   const referenceRecords = reference
     ? await parseSequencingFile(reference)

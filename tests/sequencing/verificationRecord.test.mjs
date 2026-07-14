@@ -130,6 +130,48 @@ test("FAIL evidence keeps variant facts but strips raw alignment data", () => {
   assert.equal("alignedRead" in evidence.reads[0], false);
 });
 
+test("Sanger trim evidence keeps audit parameters but strips extra data", () => {
+  const result = verifySequencing(REF, REF.slice(4, 44), { circular: true });
+  result.analysisParameters = {
+    sangerTrims: [
+      {
+        readId: "trace-1",
+        policyVersion: "clonebench-sanger-trim-v1",
+        selectionSource: "user",
+        coordinateConvention: "zero-based-half-open",
+        range: { start: 4, end: 44, length: 40 },
+        sourceBaseCount: 48,
+        retainedBaseCount: 40,
+        minimumRetainedBases: 20,
+        baseCallsChanged: false,
+        rawQuality: [30, 31, 32],
+      },
+    ],
+  };
+
+  const evidence = buildVerificationEvidence(result);
+  assert.deepEqual(evidence.analysisParameters.sangerTrims, [
+    {
+      readId: "trace-1",
+      policyVersion: "clonebench-sanger-trim-v1",
+      selectionSource: "user",
+      coordinateConvention: "zero-based-half-open",
+      range: { start: 4, end: 44, length: 40 },
+      sourceBaseCount: 48,
+      retainedBaseCount: 40,
+      minimumRetainedBases: 20,
+      baseCallsChanged: false,
+    },
+  ]);
+  assert.equal(
+    "rawQuality" in evidence.analysisParameters.sangerTrims[0],
+    false,
+  );
+
+  result.analysisParameters.sangerTrims[0].baseCallsChanged = true;
+  assert.throws(() => buildVerificationEvidence(result), /preserve base calls/);
+});
+
 test("blocked import becomes a BLOCKED record with warnings preserved", () => {
   const result = verifyFromParsedFiles(
     parsed({ name: "empty-reference", sequence: "" }),

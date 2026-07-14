@@ -62,11 +62,16 @@ const WorkspaceOverview = ({
   warningCount,
 }: WorkspaceOverviewProps) => {
   const hasReads = reads.length > 0;
+  const resultIsCurrent = status !== "running";
   const hasDifferences = Boolean(
-    result && !result.importReport.blocked && result.verdict === "FAIL",
+    resultIsCurrent &&
+      result &&
+      !result.importReport.blocked &&
+      result.verdict === "FAIL",
   );
   const needsReview = Boolean(
-    result &&
+    resultIsCurrent &&
+      result &&
       !hasDifferences &&
       (result.importReport.blocked ||
         result.verdict !== "PASS" ||
@@ -102,6 +107,7 @@ const WorkspaceOverview = ({
   }
 
   const readState = (index: number): FileState => {
+    if (status === "running") return "queued";
     if (result?.importReport.blocked) return "review";
     // A multi-record FASTA/GenBank file can expand to several result reads.
     // Do not assign one expanded record's status to the whole source file.
