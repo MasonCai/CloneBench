@@ -78,7 +78,7 @@ struct BackupManifest<'a> {
     package_version: u8,
     app_version: &'a str,
     exported_at: String,
-    database_path: &'static str,
+    database_path: String,
     objects: &'a [ObjectEntry],
 }
 
@@ -196,7 +196,7 @@ pub fn complete_full_backup(
             package_version: 1,
             app_version: &plan.app_version,
             exported_at: db::now(),
-            database_path: "library.sqlite",
+            database_path: "library.sqlite".into(),
             objects: &plan.objects,
         };
         write_json_atomic(&plan.staging_dir.join("manifest.json"), &manifest)?;
@@ -266,8 +266,12 @@ pub fn create_daily_metadata_backup(
     let backups = app_data.join("backups");
     fs::create_dir_all(&backups).map_err(|error| DbError::Io(error.to_string()))?;
     let sqlite = backups.join(format!("metadata-{date}.sqlite"));
-    if sqlite.exists() {
+    let manifest_path = backups.join(format!("metadata-{date}.objects.json"));
+    if sqlite.exists() && manifest_path.exists() {
         return Ok(None);
+    }
+    if sqlite.exists() {
+        fs::remove_file(&sqlite).map_err(|error| DbError::Io(error.to_string()))?;
     }
     safety::backup(conn, &sqlite)?;
     let objects = object_entries(conn)?;
@@ -276,13 +280,14 @@ pub fn create_daily_metadata_backup(
         package_version: 1,
         app_version,
         exported_at: db::now(),
-        database_path: "library.sqlite",
+        database_path: sqlite
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("metadata.sqlite")
+            .to_string(),
         objects: &objects,
     };
-    if let Err(error) = write_json_atomic(
-        &backups.join(format!("metadata-{date}.objects.json")),
-        &manifest,
-    ) {
+    if let Err(error) = write_json_atomic(&manifest_path, &manifest) {
         let _ = fs::remove_file(&sqlite);
         return Err(error);
     }
@@ -500,6 +505,34 @@ mod tests {
         let report = healthcheck(&conn, &app_data, false).unwrap();
         assert_eq!(report.missing_objects, 1);
         assert_eq!(report.orphan_objects, 1);
+        let _ = fs::remove_dir_all(app_data);
+    }
+
+    #[test]
+    fn daily_metadata_manifest_names_its_actual_sqlite_snapshot() {
+        let app_data = temp_dir("metadata_backup");
+        fs::create_dir_all(&app_data).unwrap();
+        let conn = db::open_in_memory().unwrap();
+        let sqlite = create_daily_metadata_backup(&conn, &app_data, "test")
+            .unwrap()
+            .unwrap();
+        let date = time::OffsetDateTime::now_utc().date().to_string();
+        let manifest: serde_json::Value = serde_json::from_slice(
+            &fs::read(
+                app_data
+                    .join("backups")
+                    .join(format!("metadata-{date}.objects.json")),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            manifest["databasePath"].as_str(),
+            sqlite.file_name().and_then(|name| name.to_str())
+        );
+        assert!(create_daily_metadata_backup(&conn, &app_data, "test")
+            .unwrap()
+            .is_none());
         let _ = fs::remove_dir_all(app_data);
     }
 }
