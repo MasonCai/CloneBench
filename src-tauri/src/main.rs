@@ -2,10 +2,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod data_backup;
 mod db;
 mod object_store;
 mod safety;
 
+use std::collections::HashSet;
 use std::sync::Mutex;
 
 use tauri::Manager;
@@ -15,11 +17,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
-            let db_path = app
-                .path()
-                .app_data_dir()
-                .expect("resolve app data dir")
-                .join("library.sqlite");
+            let app_data = app.path().app_data_dir().expect("resolve app data dir");
+            let db_path = app_data.join("library.sqlite");
             let conn = db::open(&db_path).expect("open library database");
             // Startup integrity probe — logged, never blocks launch.
             match db::healthcheck(&conn) {
@@ -27,8 +26,24 @@ fn main() {
                 Err(e) => eprintln!("library healthcheck error: {e}"),
                 _ => {}
             }
+            match data_backup::healthcheck(&conn, &app_data, true) {
+                Ok(report) if report.missing_objects > 0 || report.orphan_objects > 0 => eprintln!(
+                    "data drive healthcheck: {} missing, {} orphaned object(s)",
+                    report.missing_objects, report.orphan_objects
+                ),
+                Err(error) => eprintln!("data drive healthcheck error: {error}"),
+                _ => {}
+            }
+            if let Err(error) = data_backup::create_daily_metadata_backup(
+                &conn,
+                &app_data,
+                &app.package_info().version.to_string(),
+            ) {
+                eprintln!("metadata backup error: {error}");
+            }
             app.manage(commands::AppState {
                 conn: Mutex::new(conn),
+                cancelled_imports: Mutex::new(HashSet::new()),
             });
             Ok(())
         })
@@ -63,7 +78,8 @@ fn main() {
             commands::data_drive::data_create_batch,
             commands::data_drive::data_list_batches,
             commands::data_drive::data_list_assets,
-            commands::data_drive::data_import_files,
+            commands::data_import::data_import_files,
+            commands::data_import::data_cancel_import,
             commands::data_drive::data_create_sample,
             commands::data_drive::data_assign_asset,
             commands::data_drive::data_create_tag,
@@ -73,10 +89,15 @@ fn main() {
             commands::data_drive::data_restore_batches,
             commands::data_drive::data_purge_batches,
             commands::data_drive::data_verify_asset,
+            commands::data_drive::data_read_asset,
             commands::data_drive::data_create_analysis_task,
             commands::data_drive::data_list_analysis_tasks,
             commands::data_drive::data_update_analysis_task_status,
+            commands::data_drive::data_create_analysis_artifact,
             commands::data_drive::data_storage_stats,
+            commands::data_backup::data_estimate_full_backup,
+            commands::data_backup::data_export_full_backup,
+            commands::data_backup::data_healthcheck,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -4,7 +4,10 @@
 
 use rusqlite::{params, Connection, OptionalExtension};
 
-use super::models::{AnalysisTaskRecord, CreateAnalysisTaskInput, TaskInputDraft};
+use super::models::{
+    AnalysisArtifactRecord, AnalysisTaskRecord, CreateAnalysisArtifactInput,
+    CreateAnalysisTaskInput, TaskInputDraft,
+};
 use super::{insert_event, new_id, now, DbError, DbResult};
 
 const METHODS: &[&str] = &["sanger", "short_read", "long_read", "unknown"];
@@ -246,6 +249,69 @@ pub fn update_task_status(
     Ok(())
 }
 
+pub fn create_artifact(
+    conn: &Connection,
+    input: CreateAnalysisArtifactInput,
+) -> DbResult<AnalysisArtifactRecord> {
+    if input.kind.trim().is_empty() || input.kind.len() > 120 {
+        return Err(DbError::Validation("invalid artifact kind".into()));
+    }
+    parse_object(&input.summary_json, "summaryJson")?;
+    parse_object(&input.evidence_json, "evidenceJson")?;
+    let task_exists = conn
+        .query_row(
+            "SELECT 1 FROM analysis_tasks
+             WHERE id = ?1 AND deleted_at IS NULL AND status IN ('running', 'done')",
+            [&input.task_id],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some();
+    if !task_exists {
+        return Err(DbError::Conflict(format!(
+            "task {} is not running or complete",
+            input.task_id
+        )));
+    }
+    if let Some(sample_id) = input.sample_id.as_deref() {
+        let sample_exists = conn
+            .query_row(
+                "SELECT 1 FROM samples WHERE id = ?1 AND deleted_at IS NULL",
+                [sample_id],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some();
+        if !sample_exists {
+            return Err(DbError::NotFound(format!("sample {sample_id}")));
+        }
+    }
+    let record = AnalysisArtifactRecord {
+        id: new_id(),
+        task_id: input.task_id,
+        sample_id: input.sample_id,
+        kind: input.kind.trim().to_string(),
+        summary_json: input.summary_json,
+        evidence_json: input.evidence_json,
+        created_at: now(),
+    };
+    conn.execute(
+        "INSERT INTO analysis_artifacts
+           (id, task_id, sample_id, kind, summary_json, evidence_json, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            record.id,
+            record.task_id,
+            record.sample_id,
+            record.kind,
+            record.summary_json,
+            record.evidence_json,
+            record.created_at
+        ],
+    )?;
+    Ok(record)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -308,6 +374,26 @@ mod tests {
             )
             .is_err());
         update_task_status(&conn, &task.id, "running", None).unwrap();
+        let artifact = create_artifact(
+            &conn,
+            CreateAnalysisArtifactInput {
+                task_id: task.id.clone(),
+                sample_id: None,
+                kind: "sequencing_verification".into(),
+                summary_json: "{\"sampleKey\":\"A01\",\"verdict\":\"PASS\"}".into(),
+                evidence_json: "{\"coverage\":1.0}".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(artifact.task_id, task.id);
+        let artifact_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM analysis_artifacts WHERE task_id = ?1",
+                [&task.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(artifact_count, 1);
         update_task_status(&conn, &task.id, "done", None).unwrap();
         assert_eq!(get_task(&conn, &task.id).unwrap().unwrap().status, "done");
     }

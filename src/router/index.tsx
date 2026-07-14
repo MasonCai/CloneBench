@@ -7,6 +7,7 @@ import {
   Switch,
 } from "react-router-dom";
 
+import DataDrive from "@/pages/DataDrive";
 import Editor from "@/pages/Editor";
 import Library from "@/pages/Library";
 import LicensePage from "@/pages/License";
@@ -52,6 +53,13 @@ const Routes = () => {
           <Route
             exact
             path="/data/sequencing"
+            render={(routeProps: RouteRenderProps) => (
+              <DataDrive {...routeProps} />
+            )}
+          />
+          <Route
+            exact
+            path="/data/sequencing/import"
             render={(routeProps: RouteRenderProps) => (
               <SequencingResults {...routeProps} surface="data" />
             )}

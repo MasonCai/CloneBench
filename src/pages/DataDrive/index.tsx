@@ -1,0 +1,560 @@
+import "./style.css";
+
+import { Spinner } from "@blueprintjs/core";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import SideRail from "@/components/SideRail";
+import { langFormat } from "@/lang";
+import {
+  type DataAssetRecord,
+  type DataBatchSummary,
+  dataDriveClient,
+  type DataHealthReport,
+  type DataImportProgress,
+  type DataTag,
+  type FullBackupProgress,
+  type ListDataBatchesQuery,
+  type ObjectStoreStats,
+  type SequencingMethod,
+} from "@/services/tauri/dataDriveClient";
+import {
+  type FolderRecord,
+  isTauri,
+  libraryClient,
+} from "@/services/tauri/libraryClient";
+
+import BatchDetail from "./BatchDetail";
+import BatchTable from "./BatchTable";
+import BatchTagDialog from "./BatchTagDialog";
+import DataDriveHeader, { formatBytes } from "./DataDriveHeader";
+import DataDriveToolbar from "./DataDriveToolbar";
+import ImportBatchDialog from "./ImportBatchDialog";
+
+type DataDriveProps = { history: { push: (path: string) => void } };
+const PAGE_SIZE = 100;
+
+const DataDrive = ({ history }: DataDriveProps) => {
+  const desktop = isTauri();
+  const [batches, setBatches] = useState<DataBatchSummary[]>([]);
+  const [assets, setAssets] = useState<DataAssetRecord[]>([]);
+  const [folders, setFolders] = useState<FolderRecord[]>([]);
+  const [tags, setTags] = useState<DataTag[]>([]);
+  const [stats, setStats] = useState<ObjectStoreStats | null>(null);
+  const [health, setHealth] = useState<DataHealthReport | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [method, setMethod] = useState<SequencingMethod | "all">("all");
+  const [tag, setTag] = useState("");
+  const [sort, setSort] = useState<ListDataBatchesQuery["sort"]>("recent");
+  const [recycleBin, setRecycleBin] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(desktop);
+  const [loadingAssets, setLoadingAssets] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [activeImportSession, setActiveImportSession] = useState<string | null>(
+    null,
+  );
+  const [importProgress, setImportProgress] =
+    useState<DataImportProgress | null>(null);
+  const [tagOpen, setTagOpen] = useState(false);
+  const [savingTags, setSavingTags] = useState(false);
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupProgress, setBackupProgress] =
+    useState<FullBackupProgress | null>(null);
+
+  const filters = useMemo<ListDataBatchesQuery>(
+    () => ({
+      deleted: recycleBin,
+      limit: PAGE_SIZE,
+      method,
+      query,
+      sort,
+      tag,
+    }),
+    [method, query, recycleBin, sort, tag],
+  );
+
+  // Monotonic token so a slow in-flight list (e.g. FTS over a large library)
+  // that resolves after a newer filter/search change cannot overwrite the
+  // current results. Mirrors the `cancelled` guard on the listAssets effect.
+  const loadToken = useRef(0);
+  const loadBatches = useCallback(
+    async (append = false) => {
+      if (!desktop) return;
+      const token = (loadToken.current += 1);
+      setLoading(true);
+      setError(null);
+      try {
+        const rows = await dataDriveClient.listBatches({
+          ...filters,
+          offset: append ? batches.length : 0,
+        });
+        if (loadToken.current !== token) return;
+        setBatches((current) => (append ? [...current, ...rows] : rows));
+        setHasMore(rows.length === PAGE_SIZE);
+      } catch (cause) {
+        if (loadToken.current !== token) return;
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        if (loadToken.current === token) setLoading(false);
+      }
+    },
+    [batches.length, desktop, filters],
+  );
+
+  const refreshReferenceData = useCallback(async () => {
+    if (!desktop) return;
+    const [nextTags, nextFolders, nextStats, nextHealth] = await Promise.all([
+      dataDriveClient.listTags(),
+      libraryClient.listFolders(),
+      dataDriveClient.storageStats(),
+      dataDriveClient.healthcheck(),
+    ]);
+    setTags(nextTags);
+    setFolders(nextFolders);
+    setStats(nextStats);
+    setHealth(nextHealth);
+  }, [desktop]);
+
+  useEffect(() => {
+    if (!desktop) return undefined;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void listen<FullBackupProgress>("data-full-backup-progress", (event) => {
+      if (!disposed) setBackupProgress(event.payload);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  }, [desktop]);
+
+  useEffect(() => {
+    if (!desktop) return undefined;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void listen<DataImportProgress>("data-import-progress", (event) => {
+      if (!disposed && event.payload.sessionId === activeImportSession) {
+        setImportProgress(event.payload);
+      }
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  }, [activeImportSession, desktop]);
+
+  useEffect(() => {
+    void loadBatches(false);
+  }, [filters]);
+
+  useEffect(() => {
+    void refreshReferenceData().catch((cause) =>
+      setError(cause instanceof Error ? cause.message : String(cause)),
+    );
+  }, [refreshReferenceData]);
+
+  useEffect(() => {
+    if (!batches.some((batch) => batch.id === selectedId)) {
+      setSelectedId(batches[0]?.id ?? null);
+    }
+    setSelectedIds((current) =>
+      current.filter((id) => batches.some((batch) => batch.id === id)),
+    );
+  }, [batches, selectedId]);
+
+  useEffect(() => {
+    if (!desktop || !selectedId) {
+      setAssets([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingAssets(true);
+    void dataDriveClient
+      .listAssets(selectedId)
+      .then((rows) => {
+        if (!cancelled) setAssets(rows);
+      })
+      .catch((cause) => {
+        if (!cancelled)
+          setError(cause instanceof Error ? cause.message : String(cause));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingAssets(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [desktop, selectedId]);
+
+  const selectedBatch =
+    batches.find((batch) => batch.id === selectedId) ?? null;
+  const actionIds = selectedIds.length
+    ? selectedIds
+    : selectedId
+      ? [selectedId]
+      : [];
+  // saveTags writes the chosen set to EVERY batch in actionIds (replace
+  // semantics). Seed the dialog from the union of all target batches' tags so a
+  // bulk edit preserves and surfaces every existing tag instead of silently
+  // overwriting the non-active batches with only the active batch's tags.
+  const actionTagNames = [
+    ...new Set(
+      batches
+        .filter((batch) => actionIds.includes(batch.id))
+        .flatMap((batch) => batch.tags),
+    ),
+  ];
+
+  const choosePaths = async (): Promise<string[]> => {
+    const chosen = await open({
+      directory: false,
+      multiple: true,
+      filters: [
+        {
+          name: langFormat("dataDrive.import.fileFilter"),
+          extensions: [
+            "ab1",
+            "abif",
+            "fastq",
+            "fq",
+            "gz",
+            "fasta",
+            "fa",
+            "fna",
+            "gb",
+            "gbk",
+            "txt",
+            "pdf",
+            "csv",
+            "tsv",
+          ],
+        },
+      ],
+    });
+    if (!chosen) return [];
+    return Array.isArray(chosen) ? chosen : [chosen];
+  };
+
+  const reportImport = (
+    imported: number,
+    failed: number,
+    reused: number,
+    cancelled: boolean,
+  ) => {
+    if (cancelled) {
+      window.toastr?.warning?.(
+        langFormat("dataDrive.import.cancelled", { imported }),
+      );
+      return;
+    }
+    if (failed > 0) {
+      window.toastr?.warning?.(
+        langFormat("dataDrive.import.partial", { failed, imported }),
+      );
+    } else {
+      window.toastr?.success?.(
+        langFormat("dataDrive.import.success", { imported, reused }),
+      );
+    }
+  };
+
+  const importNewBatch = async (input: {
+    folderId: string | null;
+    method: SequencingMethod;
+    name: string;
+  }) => {
+    setImporting(true);
+    setError(null);
+    try {
+      const paths = await choosePaths();
+      if (!paths.length) return;
+      const batch = await dataDriveClient.createBatch(input);
+      const sessionId = crypto.randomUUID();
+      setActiveImportSession(sessionId);
+      const report = await dataDriveClient.importFiles(
+        batch.id,
+        paths.map((sourcePath) => ({ sourcePath })),
+        sessionId,
+      );
+      reportImport(
+        report.imported,
+        report.failed,
+        report.reusedObjects,
+        report.cancelled,
+      );
+      setImportOpen(false);
+      await Promise.all([loadBatches(false), refreshReferenceData()]);
+      setSelectedId(batch.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setImporting(false);
+      setActiveImportSession(null);
+      setImportProgress(null);
+    }
+  };
+
+  const addFiles = async () => {
+    if (!selectedId) return;
+    setImporting(true);
+    setError(null);
+    try {
+      const paths = await choosePaths();
+      if (!paths.length) return;
+      const sessionId = crypto.randomUUID();
+      setActiveImportSession(sessionId);
+      const report = await dataDriveClient.importFiles(
+        selectedId,
+        paths.map((sourcePath) => ({ sourcePath })),
+        sessionId,
+      );
+      reportImport(
+        report.imported,
+        report.failed,
+        report.reusedObjects,
+        report.cancelled,
+      );
+      setAssets(await dataDriveClient.listAssets(selectedId));
+      await Promise.all([loadBatches(false), refreshReferenceData()]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setImporting(false);
+      setActiveImportSession(null);
+      setImportProgress(null);
+    }
+  };
+
+  const cancelImport = async () => {
+    if (!activeImportSession) return;
+    try {
+      await dataDriveClient.cancelImport(activeImportSession);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const changeRecycleState = async (restore: boolean) => {
+    if (!actionIds.length) return;
+    setLoading(true);
+    try {
+      if (restore) await dataDriveClient.restoreBatches(actionIds);
+      else await dataDriveClient.deleteBatches(actionIds);
+      setSelectedIds([]);
+      await loadBatches(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const purge = async () => {
+    if (!actionIds.length) return;
+    if (!window.confirm(langFormat("dataDrive.purge.confirm"))) return;
+    setLoading(true);
+    try {
+      await dataDriveClient.purgeBatches(actionIds);
+      setSelectedIds([]);
+      await Promise.all([loadBatches(false), refreshReferenceData()]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createTag = async (name: string): Promise<DataTag | null> => {
+    try {
+      const created = await dataDriveClient.createTag(name);
+      setTags((current) => [...current, created]);
+      return created;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      return null;
+    }
+  };
+
+  const saveTags = async (tagIds: string[]) => {
+    if (!actionIds.length) return;
+    setSavingTags(true);
+    try {
+      await dataDriveClient.setBatchTags(actionIds, tagIds);
+      setTagOpen(false);
+      await loadBatches(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSavingTags(false);
+    }
+  };
+
+  const verifyAsset = async (id: string) => {
+    setVerifyingId(id);
+    try {
+      await dataDriveClient.verifyAsset(id);
+      window.toastr?.success?.(langFormat("dataDrive.verifyObject.success"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
+  const exportFullBackup = async () => {
+    const chosen = await open({ directory: true, multiple: false });
+    if (!chosen || Array.isArray(chosen)) return;
+    setBackingUp(true);
+    setBackupProgress(null);
+    setError(null);
+    try {
+      const estimate = await dataDriveClient.estimateFullBackup(chosen);
+      const available = estimate.availableBytes;
+      if (available !== null && available < estimate.estimatedBytes) {
+        throw new Error(
+          langFormat("dataDrive.backup.insufficient", {
+            available: formatBytes(available),
+            required: formatBytes(estimate.estimatedBytes),
+          }),
+        );
+      }
+      if (
+        !window.confirm(
+          langFormat("dataDrive.backup.confirm", {
+            available:
+              available === null
+                ? langFormat("dataDrive.backup.unknownSpace")
+                : formatBytes(available),
+            files: estimate.objectCount,
+            required: formatBytes(estimate.estimatedBytes),
+          }),
+        )
+      ) {
+        return;
+      }
+      const report = await dataDriveClient.exportFullBackup(chosen);
+      window.toastr?.success?.(
+        langFormat("dataDrive.backup.success", { path: report.path }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBackingUp(false);
+      setBackupProgress(null);
+    }
+  };
+
+  return (
+    <div className="ibf-shell">
+      <SideRail active="sequencing" history={history} />
+      <main className="ibf-shell__main ibf-data-drive">
+        <DataDriveHeader
+          activeImportSession={activeImportSession}
+          backingUp={backingUp}
+          backupProgress={backupProgress}
+          batchCount={batches.length}
+          desktop={desktop}
+          error={error}
+          health={health}
+          importing={importing}
+          importProgress={importProgress}
+          stats={stats}
+          onBackup={() => void exportFullBackup()}
+          onCancelImport={() => void cancelImport()}
+          onImport={() => setImportOpen(true)}
+          onSessionImport={() => history.push("/data/sequencing/import")}
+        />
+
+        <DataDriveToolbar
+          actionCount={actionIds.length}
+          method={method}
+          query={query}
+          recycleBin={recycleBin}
+          sort={sort}
+          tag={tag}
+          tags={tags}
+          onDeleteOrRestore={() => void changeRecycleState(recycleBin)}
+          onEditTags={() => setTagOpen(true)}
+          onMethodChange={setMethod}
+          onPurge={() => void purge()}
+          onQueryChange={setQuery}
+          onRecycleBinChange={(value) => {
+            setRecycleBin(value);
+            setSelectedIds([]);
+          }}
+          onSortChange={setSort}
+          onTagChange={setTag}
+        />
+
+        <div className="ibf-data-drive__workspace">
+          {loading && !batches.length ? (
+            <div className="ibf-data-drive__loading">
+              <Spinner size={24} />
+            </div>
+          ) : (
+            <BatchTable
+              batches={batches}
+              hasMore={hasMore}
+              loading={loading}
+              selectedId={selectedId}
+              selectedIds={selectedIds}
+              onLoadMore={() => void loadBatches(true)}
+              onSelect={setSelectedId}
+              onSelectionChange={setSelectedIds}
+            />
+          )}
+          <BatchDetail
+            assets={assets}
+            batch={selectedBatch}
+            loading={loadingAssets}
+            recycleBin={recycleBin}
+            verifyingId={verifyingId}
+            onAddFiles={() => void addFiles()}
+            onAnalyze={() =>
+              selectedId
+                ? history.push(
+                    `/tasks/new/sequencing?batchId=${encodeURIComponent(selectedId)}`,
+                  )
+                : undefined
+            }
+            onEditTags={() => setTagOpen(true)}
+            onVerify={(id) => void verifyAsset(id)}
+          />
+        </div>
+      </main>
+
+      <ImportBatchDialog
+        folders={folders}
+        importing={importing}
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        onCancelImport={() => void cancelImport()}
+        onImport={(input) => void importNewBatch(input)}
+      />
+      <BatchTagDialog
+        currentNames={actionTagNames}
+        isOpen={tagOpen}
+        saving={savingTags}
+        tags={tags}
+        onClose={() => setTagOpen(false)}
+        onCreate={createTag}
+        onSave={(ids) => void saveTags(ids)}
+      />
+    </div>
+  );
+};
+
+export default DataDrive;

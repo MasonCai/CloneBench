@@ -56,7 +56,17 @@ pub fn managed_path(app_data: &Path, relative_path: &str) -> DbResult<PathBuf> {
     Ok(app_data.join("objects").join(relative))
 }
 
+#[cfg(test)]
 pub fn store_file(app_data: &Path, source: &Path) -> DbResult<ManagedObject> {
+    store_file_controlled(app_data, source, || false, |_| {})
+}
+
+pub fn store_file_controlled(
+    app_data: &Path,
+    source: &Path,
+    mut should_cancel: impl FnMut() -> bool,
+    mut on_progress: impl FnMut(u64),
+) -> DbResult<ManagedObject> {
     let metadata = fs::symlink_metadata(source).map_err(|error| io_error("read source", error))?;
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Err(DbError::Validation(
@@ -73,7 +83,13 @@ pub fn store_file(app_data: &Path, source: &Path) -> DbResult<ManagedObject> {
         .write(true)
         .open(&staging_path)
         .map_err(|error| io_error("create staging file", error))?;
-    let result = stream_to_staging(source_file, staging_file, &staging_path);
+    let result = stream_to_staging(
+        source_file,
+        staging_file,
+        &staging_path,
+        &mut should_cancel,
+        &mut on_progress,
+    );
     let (checksum, byte_size) = match result {
         Ok(value) => value,
         Err(error) => {
@@ -141,13 +157,22 @@ pub fn store_file(app_data: &Path, source: &Path) -> DbResult<ManagedObject> {
     })
 }
 
-fn stream_to_staging(source: File, staging: File, staging_path: &Path) -> DbResult<(String, i64)> {
+fn stream_to_staging(
+    source: File,
+    staging: File,
+    staging_path: &Path,
+    should_cancel: &mut impl FnMut() -> bool,
+    on_progress: &mut impl FnMut(u64),
+) -> DbResult<(String, i64)> {
     let mut reader = BufReader::with_capacity(BUFFER_BYTES, source);
     let mut writer = BufWriter::with_capacity(BUFFER_BYTES, staging);
     let mut hasher = Sha256::new();
     let mut total = 0_u64;
     let mut buffer = vec![0_u8; BUFFER_BYTES];
     loop {
+        if should_cancel() {
+            return Err(DbError::Conflict("import cancelled".into()));
+        }
         let read = reader
             .read(&mut buffer)
             .map_err(|error| io_error("read source", error))?;
@@ -161,6 +186,7 @@ fn stream_to_staging(source: File, staging: File, staging_path: &Path) -> DbResu
         total = total
             .checked_add(read as u64)
             .ok_or_else(|| DbError::Validation("file is too large".into()))?;
+        on_progress(total);
     }
     writer
         .flush()
@@ -231,6 +257,38 @@ pub fn remove_object(app_data: &Path, relative_path: &str) -> DbResult<bool> {
     }
 }
 
+pub fn read_object_limited(
+    app_data: &Path,
+    relative_path: &str,
+    checksum: &str,
+    expected_bytes: i64,
+    max_bytes: u64,
+) -> DbResult<Vec<u8>> {
+    if expected_bytes < 0 || expected_bytes as u64 > max_bytes {
+        return Err(DbError::Validation(format!(
+            "managed asset exceeds the analysis loading limit of {max_bytes} bytes"
+        )));
+    }
+    let path = managed_path(app_data, relative_path)?;
+    let file = File::open(path).map_err(|error| io_error("open managed object", error))?;
+    let mut bytes = Vec::with_capacity(expected_bytes as usize);
+    file.take(max_bytes.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|error| io_error("read managed object", error))?;
+    if bytes.len() as u64 > max_bytes || bytes.len() as i64 != expected_bytes {
+        return Err(DbError::CorruptDatabase(
+            "managed object size does not match metadata".into(),
+        ));
+    }
+    let actual = format!("{:x}", Sha256::digest(&bytes));
+    if actual != checksum {
+        return Err(DbError::CorruptDatabase(
+            "managed object failed checksum verification".into(),
+        ));
+    }
+    Ok(bytes)
+}
+
 pub fn stats(app_data: &Path) -> DbResult<ObjectStoreStats> {
     let (object_count, object_bytes) = directory_stats(&app_data.join("objects"))?;
     let (staging_count, staging_bytes) = directory_stats(&app_data.join("staging"))?;
@@ -299,5 +357,29 @@ mod tests {
         let dir = temp_dir();
         assert!(managed_path(&dir, "../outside").is_err());
         assert!(managed_path(&dir, "/absolute").is_err());
+    }
+
+    #[test]
+    fn cancelled_stream_removes_staging_and_never_commits_an_object() {
+        let dir = temp_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("large.fastq");
+        fs::write(&source, vec![b'A'; BUFFER_BYTES * 3]).unwrap();
+        let mut checks = 0;
+        let error = store_file_controlled(
+            &dir,
+            &source,
+            || {
+                checks += 1;
+                checks > 1
+            },
+            |_| {},
+        )
+        .unwrap_err();
+        assert!(matches!(error, DbError::Conflict(_)));
+        let store_stats = stats(&dir).unwrap();
+        assert_eq!(store_stats.object_count, 0);
+        assert_eq!(store_stats.staging_count, 0);
+        let _ = fs::remove_dir_all(dir);
     }
 }

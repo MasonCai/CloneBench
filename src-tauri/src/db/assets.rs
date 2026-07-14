@@ -58,16 +58,22 @@ pub fn create_batch(
     ensure_folder(conn, input.folder_id.as_deref())?;
     let id = new_id();
     let timestamp = now();
+    let state = if input.method == "unknown" {
+        "needs_review"
+    } else {
+        "ready"
+    };
     let tx = conn.transaction()?;
     tx.execute(
         "INSERT INTO data_batches
            (id, name, method, folder_id, state, note, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, 'ready', ?5, ?6, ?6)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
         params![
             id,
             name,
             input.method,
             input.folder_id,
+            state,
             input.note,
             timestamp
         ],
@@ -75,6 +81,19 @@ pub fn create_batch(
     insert_event(&tx, "data_batch", &id, "create", "{}")?;
     tx.commit()?;
     get_batch(conn, &id)?.ok_or_else(|| DbError::NotFound(format!("batch {id}")))
+}
+
+pub fn set_batch_state(conn: &Connection, id: &str, state: &str) -> DbResult<()> {
+    allowed(state, BATCH_STATES, "batch state")?;
+    let changed = conn.execute(
+        "UPDATE data_batches SET state = ?2, updated_at = ?3
+         WHERE id = ?1 AND deleted_at IS NULL",
+        params![id, state, now()],
+    )?;
+    if changed == 0 {
+        return Err(DbError::NotFound(format!("batch {id}")));
+    }
+    Ok(())
 }
 
 pub fn get_batch(conn: &Connection, id: &str) -> DbResult<Option<DataBatchSummary>> {
@@ -653,5 +672,84 @@ mod tests {
             purge_batches(&mut conn, &[batch.id]).unwrap_err(),
             DbError::Conflict(_)
         ));
+    }
+
+    #[test]
+    fn large_metadata_catalog_pages_and_filters_without_object_reads() {
+        let mut conn = open_in_memory().unwrap();
+        let tx = conn.transaction().unwrap();
+        let timestamp = now();
+        for batch_index in 0..1_000 {
+            let batch_id = format!("batch-{batch_index:04}");
+            tx.execute(
+                "INSERT INTO data_batches
+                   (id, name, method, state, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, 'ready', ?4, ?4)",
+                params![
+                    batch_id,
+                    format!("Run {batch_index:04}"),
+                    if batch_index % 2 == 0 {
+                        "sanger"
+                    } else {
+                        "short_read"
+                    },
+                    timestamp
+                ],
+            )
+            .unwrap();
+            for asset_index in 0..10 {
+                tx.execute(
+                    "INSERT INTO data_assets
+                       (id, batch_id, kind, format, original_name, byte_size, checksum,
+                        storage_mode, object_path, state, created_at)
+                     VALUES (?1, ?2, 'raw_read', 'fastq', ?3, 100, ?4,
+                             'managed', ?5, 'ready', ?6)",
+                    params![
+                        format!("asset-{batch_index:04}-{asset_index:02}"),
+                        batch_id,
+                        format!("read-{asset_index:02}.fastq"),
+                        format!("{:064x}", batch_index * 10 + asset_index),
+                        format!("sha256/test/{batch_index:04}-{asset_index:02}.blob"),
+                        timestamp
+                    ],
+                )
+                .unwrap();
+            }
+        }
+        tx.commit().unwrap();
+
+        let first = list_batches(
+            &conn,
+            ListDataBatchesQuery {
+                limit: Some(100),
+                sort: Some("name".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let second = list_batches(
+            &conn,
+            ListDataBatchesQuery {
+                limit: Some(100),
+                offset: Some(100),
+                sort: Some("name".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let sanger = list_batches(
+            &conn,
+            ListDataBatchesQuery {
+                method: Some("sanger".into()),
+                limit: Some(200),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(first.len(), 100);
+        assert_eq!(second.len(), 100);
+        assert_ne!(first[0].id, second[0].id);
+        assert!(first.iter().all(|batch| batch.asset_count == 10));
+        assert!(sanger.iter().all(|batch| batch.method == "sanger"));
     }
 }

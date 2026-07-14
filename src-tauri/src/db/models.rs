@@ -322,6 +322,29 @@ pub struct AnalysisTaskRecord {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CreateAnalysisArtifactInput {
+    pub task_id: String,
+    #[serde(default)]
+    pub sample_id: Option<String>,
+    pub kind: String,
+    pub summary_json: String,
+    pub evidence_json: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisArtifactRecord {
+    pub id: String,
+    pub task_id: String,
+    pub sample_id: Option<String>,
+    pub kind: String,
+    pub summary_json: String,
+    pub evidence_json: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImportDataFileInput {
     pub source_path: String,
     #[serde(default)]
@@ -331,6 +354,7 @@ pub struct ImportDataFileInput {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportDataFilesInput {
+    pub session_id: String,
     pub batch_id: String,
     pub files: Vec<ImportDataFileInput>,
 }
@@ -352,5 +376,13 @@ pub struct ImportDataFilesReport {
     pub imported: i64,
     pub failed: i64,
     pub reused_objects: i64,
+    pub cancelled: bool,
     pub outcomes: Vec<ImportDataFileOutcome>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManagedAssetContent {
+    pub asset: DataAssetRecord,
+    pub bytes: Vec<u8>,
 }

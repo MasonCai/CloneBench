@@ -1,14 +1,12 @@
 //! Thin Tauri wrappers for approved Phase 3 data-drive storage.
 
-use std::path::{Path, PathBuf};
-
 use tauri::{AppHandle, Manager, State};
 
 use super::AppState;
 use crate::db::models::{
-    AnalysisTaskRecord, CreateAnalysisTaskInput, CreateDataBatchInput, DataAssetRecord,
-    DataBatchSummary, ImportDataFileOutcome, ImportDataFilesInput, ImportDataFilesReport,
-    ListDataBatchesQuery, SampleRecord, TagRecord,
+    AnalysisArtifactRecord, AnalysisTaskRecord, CreateAnalysisArtifactInput,
+    CreateAnalysisTaskInput, CreateDataBatchInput, DataAssetRecord, DataBatchSummary,
+    ListDataBatchesQuery, ManagedAssetContent, SampleRecord, TagRecord,
 };
 use crate::db::{self, DbError, DbResult};
 use crate::object_store::{self, ObjectStoreStats};
@@ -38,138 +36,6 @@ pub fn data_list_assets(
 ) -> DbResult<Vec<DataAssetRecord>> {
     let conn = state.lock()?;
     db::assets::list_assets(&conn, &batch_id)
-}
-
-#[tauri::command]
-pub fn data_import_files(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    input: ImportDataFilesInput,
-) -> DbResult<ImportDataFilesReport> {
-    if input.files.is_empty() || input.files.len() > 10_000 {
-        return Err(DbError::Validation("import requires 1-10000 files".into()));
-    }
-    let app_data = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| DbError::Io(error.to_string()))?;
-    {
-        let conn = state.lock()?;
-        if db::assets::get_batch(&conn, &input.batch_id)?.is_none() {
-            return Err(DbError::NotFound(format!("batch {}", input.batch_id)));
-        }
-    }
-
-    let mut outcomes = Vec::with_capacity(input.files.len());
-    let mut imported = 0_i64;
-    let mut failed = 0_i64;
-    let mut reused_objects = 0_i64;
-    for file in input.files {
-        let source = PathBuf::from(&file.source_path);
-        let original_name = source
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("unnamed")
-            .to_string();
-        let result = import_one(
-            &app_data,
-            &state,
-            &input.batch_id,
-            &source,
-            file.kind.as_deref(),
-        );
-        match result {
-            Ok((asset, reused)) => {
-                imported += 1;
-                reused_objects += i64::from(reused);
-                outcomes.push(ImportDataFileOutcome {
-                    original_name,
-                    asset: Some(asset),
-                    reused_object: reused,
-                    error_kind: None,
-                    error_message: None,
-                });
-            }
-            Err(error) => {
-                failed += 1;
-                outcomes.push(ImportDataFileOutcome {
-                    original_name,
-                    asset: None,
-                    reused_object: false,
-                    error_kind: Some(error_kind(&error).into()),
-                    error_message: Some(error.to_string()),
-                });
-            }
-        }
-    }
-    Ok(ImportDataFilesReport {
-        batch_id: input.batch_id,
-        imported,
-        failed,
-        reused_objects,
-        outcomes,
-    })
-}
-
-fn import_one(
-    app_data: &Path,
-    state: &State<'_, AppState>,
-    batch_id: &str,
-    source: &Path,
-    requested_kind: Option<&str>,
-) -> DbResult<(DataAssetRecord, bool)> {
-    let object = object_store::store_file(app_data, source)?;
-    let original_name = source
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or_else(|| DbError::Validation("file name is not valid UTF-8".into()))?;
-    let (format, inferred_kind) = classify_file(original_name);
-    let mut conn = state.lock()?;
-    let asset = db::assets::register_asset(
-        &mut conn,
-        db::models::RegisterDataAssetInput {
-            batch_id: batch_id.into(),
-            kind: requested_kind.unwrap_or(inferred_kind).into(),
-            format: format.into(),
-            original_name: original_name.into(),
-            byte_size: object.byte_size,
-            checksum: object.checksum,
-            object_path: object.relative_path,
-            source_path: Some(source.to_string_lossy().into_owned()),
-        },
-    )?;
-    Ok((asset, object.reused))
-}
-
-fn classify_file(name: &str) -> (&'static str, &'static str) {
-    let lower = name.to_ascii_lowercase();
-    if lower.ends_with(".ab1") || lower.ends_with(".abif") {
-        ("ab1", "raw_read")
-    } else if lower.ends_with(".fastq")
-        || lower.ends_with(".fq")
-        || lower.ends_with(".fastq.gz")
-        || lower.ends_with(".fq.gz")
-    {
-        ("fastq", "raw_read")
-    } else if lower.ends_with(".fasta") || lower.ends_with(".fa") || lower.ends_with(".fna") {
-        ("fasta", "consensus")
-    } else if lower.ends_with(".gb") || lower.ends_with(".gbk") {
-        ("genbank", "consensus")
-    } else {
-        ("other", "attachment")
-    }
-}
-
-fn error_kind(error: &DbError) -> &'static str {
-    match error {
-        DbError::Validation(_) => "validation",
-        DbError::NotFound(_) => "not_found",
-        DbError::Conflict(_) => "conflict",
-        DbError::Io(_) => "io",
-        DbError::Migration(_) => "migration",
-        DbError::CorruptDatabase(_) => "corrupt_database",
-        DbError::Sqlite(_) => "sqlite",
-    }
 }
 
 #[tauri::command]
@@ -269,6 +135,34 @@ pub fn data_verify_asset(app: AppHandle, state: State<'_, AppState>, id: String)
 }
 
 #[tauri::command]
+pub fn data_read_asset(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> DbResult<ManagedAssetContent> {
+    const ANALYSIS_LOAD_LIMIT: u64 = 32 * 1024 * 1024;
+    let app_data = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| DbError::Io(error.to_string()))?;
+    let (asset, path, checksum, bytes) = {
+        let conn = state.lock()?;
+        let asset = db::assets::get_asset(&conn, &id)?
+            .filter(|asset| asset.deleted_at.is_none())
+            .ok_or_else(|| DbError::NotFound(format!("active asset {id}")))?;
+        let (path, checksum, bytes) = db::assets::asset_object_ref(&conn, &id)?
+            .ok_or_else(|| DbError::NotFound(format!("asset {id}")))?;
+        (asset, path, checksum, bytes)
+    };
+    let content =
+        object_store::read_object_limited(&app_data, &path, &checksum, bytes, ANALYSIS_LOAD_LIMIT)?;
+    Ok(ManagedAssetContent {
+        asset,
+        bytes: content,
+    })
+}
+
+#[tauri::command]
 pub fn data_create_analysis_task(
     state: State<'_, AppState>,
     input: CreateAnalysisTaskInput,
@@ -299,23 +193,19 @@ pub fn data_update_analysis_task_status(
 }
 
 #[tauri::command]
+pub fn data_create_analysis_artifact(
+    state: State<'_, AppState>,
+    input: CreateAnalysisArtifactInput,
+) -> DbResult<AnalysisArtifactRecord> {
+    let conn = state.lock()?;
+    db::tasks::create_artifact(&conn, input)
+}
+
+#[tauri::command]
 pub fn data_storage_stats(app: AppHandle) -> DbResult<ObjectStoreStats> {
     let app_data = app
         .path()
         .app_data_dir()
         .map_err(|error| DbError::Io(error.to_string()))?;
     object_store::stats(&app_data)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn import_classification_is_conservative_and_compressed_fastq_aware() {
-        assert_eq!(classify_file("A01.ab1"), ("ab1", "raw_read"));
-        assert_eq!(classify_file("reads_R1.fastq.gz"), ("fastq", "raw_read"));
-        assert_eq!(classify_file("vendor.gbk"), ("genbank", "consensus"));
-        assert_eq!(classify_file("report.pdf"), ("other", "attachment"));
-    }
 }

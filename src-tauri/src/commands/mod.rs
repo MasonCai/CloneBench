@@ -1,7 +1,10 @@
 //! Thin Tauri command wrappers over the db layer. All locking + error mapping
 //! lives here; the real logic is in `db::library` / `safety` (and unit-tested).
+pub mod data_backup;
 pub mod data_drive;
+pub mod data_import;
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -18,6 +21,7 @@ use crate::safety::{self, BackupSummary};
 
 pub struct AppState {
     pub conn: Mutex<Connection>,
+    pub cancelled_imports: Mutex<HashSet<String>>,
 }
 
 impl AppState {
@@ -25,6 +29,27 @@ impl AppState {
         self.conn
             .lock()
             .map_err(|e| DbError::Io(format!("db lock poisoned: {e}")))
+    }
+
+    pub(crate) fn cancel_import(&self, session_id: &str) -> DbResult<()> {
+        self.cancelled_imports
+            .lock()
+            .map_err(|e| DbError::Io(format!("import lock poisoned: {e}")))?
+            .insert(session_id.to_string());
+        Ok(())
+    }
+
+    pub(crate) fn import_cancelled(&self, session_id: &str) -> bool {
+        self.cancelled_imports
+            .lock()
+            .map(|sessions| sessions.contains(session_id))
+            .unwrap_or(true)
+    }
+
+    pub(crate) fn clear_import(&self, session_id: &str) {
+        if let Ok(mut sessions) = self.cancelled_imports.lock() {
+            sessions.remove(session_id);
+        }
     }
 }
 
@@ -220,10 +245,7 @@ pub fn library_get_verification_record(
 }
 
 #[tauri::command]
-pub fn library_delete_verification_record(
-    state: State<'_, AppState>,
-    id: String,
-) -> DbResult<()> {
+pub fn library_delete_verification_record(state: State<'_, AppState>, id: String) -> DbResult<()> {
     let conn = state.lock()?;
     db::library::delete_verification_record(&conn, &id)
 }
@@ -274,7 +296,9 @@ pub fn library_restore_backup(
         || file_name.contains('\\')
         || file_name.contains("..")
     {
-        return Err(DbError::Validation(format!("invalid backup name: {file_name}")));
+        return Err(DbError::Validation(format!(
+            "invalid backup name: {file_name}"
+        )));
     }
     let app_data = app
         .path()

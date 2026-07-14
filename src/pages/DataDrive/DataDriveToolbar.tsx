@@ -1,0 +1,133 @@
+import { Button, Icon } from "@blueprintjs/core";
+
+import { langFormat } from "@/lang";
+import type {
+  DataTag,
+  ListDataBatchesQuery,
+  SequencingMethod,
+} from "@/services/tauri/dataDriveClient";
+
+type DataDriveToolbarProps = {
+  actionCount: number;
+  method: SequencingMethod | "all";
+  query: string;
+  recycleBin: boolean;
+  sort: ListDataBatchesQuery["sort"];
+  tag: string;
+  tags: DataTag[];
+  onDeleteOrRestore: () => void;
+  onEditTags: () => void;
+  onMethodChange: (value: SequencingMethod | "all") => void;
+  onPurge: () => void;
+  onQueryChange: (value: string) => void;
+  onRecycleBinChange: (value: boolean) => void;
+  onSortChange: (value: ListDataBatchesQuery["sort"]) => void;
+  onTagChange: (value: string) => void;
+};
+
+const DataDriveToolbar = ({
+  actionCount,
+  method,
+  query,
+  recycleBin,
+  sort,
+  tag,
+  tags,
+  onDeleteOrRestore,
+  onEditTags,
+  onMethodChange,
+  onPurge,
+  onQueryChange,
+  onRecycleBinChange,
+  onSortChange,
+  onTagChange,
+}: DataDriveToolbarProps) => (
+  <section className="ibf-data-drive__toolbar">
+    <label className="ibf-data-drive__search">
+      <Icon icon="search" size={14} />
+      <input
+        value={query}
+        placeholder={langFormat("dataDrive.search")}
+        onChange={(event) => onQueryChange(event.currentTarget.value)}
+      />
+    </label>
+    <select
+      value={method}
+      aria-label={langFormat("dataDrive.filter.method")}
+      onChange={(event) =>
+        onMethodChange(event.currentTarget.value as SequencingMethod | "all")
+      }
+    >
+      <option value="all">{langFormat("dataDrive.filter.allMethods")}</option>
+      {(["sanger", "short_read", "long_read", "unknown"] as const).map(
+        (value) => (
+          <option key={value} value={value}>
+            {langFormat(
+              value === "unknown"
+                ? "dataDrive.method.unknown"
+                : `sequencingResults.method.${value}`,
+            )}
+          </option>
+        ),
+      )}
+    </select>
+    <select
+      value={tag}
+      aria-label={langFormat("dataDrive.filter.tag")}
+      onChange={(event) => onTagChange(event.currentTarget.value)}
+    >
+      <option value="">{langFormat("dataDrive.filter.allTags")}</option>
+      {tags.map((item) => (
+        <option key={item.id} value={item.name}>
+          {item.name}
+        </option>
+      ))}
+    </select>
+    <select
+      value={sort}
+      aria-label={langFormat("dataDrive.filter.sort")}
+      onChange={(event) =>
+        onSortChange(event.currentTarget.value as ListDataBatchesQuery["sort"])
+      }
+    >
+      {(["recent", "oldest", "name", "largest"] as const).map((value) => (
+        <option key={value} value={value}>
+          {langFormat(`dataDrive.sort.${value}`)}
+        </option>
+      ))}
+    </select>
+    <Button
+      minimal
+      active={recycleBin}
+      icon="trash"
+      onClick={() => onRecycleBinChange(!recycleBin)}
+    >
+      {langFormat("dataDrive.recycleBin")}
+    </Button>
+    <span className="ibf-data-drive__toolbar-spacer" />
+    {actionCount ? (
+      <>
+        {!recycleBin ? (
+          <Button small icon="tag" onClick={onEditTags}>
+            {langFormat("dataDrive.tags.action")}
+          </Button>
+        ) : null}
+        <Button
+          small
+          intent={recycleBin ? "success" : "danger"}
+          icon={recycleBin ? "undo" : "trash"}
+          onClick={onDeleteOrRestore}
+        >
+          {langFormat(recycleBin ? "dataDrive.restore" : "dataDrive.delete")}
+        </Button>
+        {recycleBin ? (
+          <Button small intent="danger" icon="remove" onClick={onPurge}>
+            {langFormat("dataDrive.purge")}
+          </Button>
+        ) : null}
+      </>
+    ) : null}
+  </section>
+);
+
+export default DataDriveToolbar;
