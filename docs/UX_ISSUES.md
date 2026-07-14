@@ -95,10 +95,11 @@
   - **根因精确**：[SequencingResults/style.css](src/pages/SequencingResults/style.css):33-41 `.bp3-dark .ibf-seq-results` 把 `--ibf-surface` 翻成深色 `#2a3442`，用 `var(--ibf-surface)` 的卡片都正确变暗；但 line **117** `.ibf-seq-results__quick-import { background: linear-gradient(180deg,#ffffff 0%,#f7f8ff 100%) }` **硬编码白色渐变、没走变量、也无 `.bp3-dark` 覆盖** → 唯独这张卡不翻深色。
   - **修法（一行）**：把 line117 改用 `var(--ibf-surface)`（或加 `.bp3-dark .ibf-seq-results__quick-import { background: var(--ibf-surface) }` 覆盖）。**但 `SequencingResults/style.css` 并发 dirty（` M`）→ 不整文件提交，defer**。属 🟡 深色打磨（不破坏功能，但在产品楔子页视觉突兀）。记录待并发协调。
   - **2026-07-09 全应用 CSS 系统扫查结论：该问题「孤立」非系统性**。扫全部 page/component CSS 的硬编码浅色底：绝大多数是 `var(--ibf-surface, #fff)`（`#fff` 仅兜底、变量在深色翻暗，正确）；授权界面现已迁移到 [LicenseCenter.css](src/features/licensing/ui/LicenseCenter.css)，只消费全局主题 token。唯一同类漏洞在 [CloneDialog.css](src/pages/Editor/CloneDialog.css):66（`#fdf4e3` fail 底、无任何 `.bp3-dark` 覆盖）——**但 `CloneDialog` 是死代码**（全仓无处 import/render，已被并发新建的 `CloneToolsDialog` 取代），不可达故无需修。**顺带 tech-debt**：`CloneDialog.tsx/.css` 待并发完成 `CloneToolsDialog` 后清理。
-- [ ] **U32 · 🟡 Tools 页搜索：常用克隆方法俗名（gibson / golden gate / gateway）搜不到对应工具（发现待产品/法务定夺，catalog 并发 dirty）**（浏览器+代码证实 2026-07-09）
+- [x] **U32 · 🟡 Tools 页搜索：常用克隆方法俗名（gibson / golden gate / gateway）搜不到对应工具（已修：仅搜索 alias + 全局搜索联动）**（原生桌面复验 2026-07-14）
   - 实测：`#/tools` 搜索框输入 **"gibson" → "No tools match your search."**（全类别计数归 0，空状态正确）。但 Gibson 工具其实存在——去品牌化命名为 **"Homology assembly"**（[toolCatalog.js](src/features/tools/toolCatalog.js):430，engine `gibsonAssembly.js`），tags `["overlap","homology","assembly"]` 不含 "gibson"。同理 Golden Gate = "Type IIS assembly"（tags `type-iis/overhang/scarless`）、Gateway = "Site-specific recombination assembly"，俗名均不可搜。
   - **性质**：分子克隆界压倒性地用 "Gibson"/"Golden Gate"/"Gateway" 称呼这些方法，搜不到 = 真实发现摩擦（工具仍可用 "homology"/"assembly"/"type-iis" 找到）。**但这些俗名是注册商标**（Gibson Assembly™/NEB、Gateway™/Thermo Fisher、Golden Gate 亦有品牌关联），去品牌化是[有意为之](../.claude/ ove-debranding)。tags 是纯搜索元数据（不显示、不作产品命名），加俗名 alias 可提升发现性且不等于用商标命名——但**是否连 tag 都要回避商标属产品/法务判断**，我不单方面定。
-  - **修法（待定夺）**：若决定加，给这 3 个工具 tags 补 `gibson`/`golden gate`/`gateway` 俗名 alias 即可。`toolCatalog.js` 并发 dirty → 不整文件提交，defer。记录供决策。
+  - **实施策略**：俗名只进入搜索元数据，不替换卡片标题或产品文案；这样兼顾用户发现习惯与中性产品命名。
+  - **修复与复验（2026-07-14）**：可见产品名继续保持中性，只在搜索索引中加入 Gibson / In-Fusion / SLIC、Golden Gate / MoClo、Gateway 等常用入口词。原生桌面初测还发现二级状态 bug：搜索已经命中（侧栏显示“克隆 1”），结果区却仍停在先前“分析”分类并显示空状态；输入非空查询时现改为默认全局展示结果，仍允许用户随后手动收窄分类。原生打包应用逐项复验 `gibson`、`golden gate`、`gateway`，均显示对应的中性名称工具卡，不再出现假空状态；catalog 与页面联动测试已固化。
 - [x] **U31 · 🟠 Format tools（GenBank↔FASTA 转换）：默认文件名 `records.fa` 让扩展名压过内容，把粘贴的 GenBank 误判为 FASTA 并有损解析（已修：内容优先于扩展名 + golden + Chrome 实测）**（浏览器+引擎双证实 2026-07-09；已修 2026-07-09）
   - 实测：Tools → Convert → GenBank and FASTA conversion。默认 File name = `records.fa`、Input format = Auto-detect。把一条合法 GenBank（`LOCUS…FEATURES…ORIGIN…//`，228 字符）粘进输入框 → 审计显示 **Detected import format: fasta**（错，应 genbank）、**Lossy: Yes**、记录表无正常行 → 有效 GenBank 被当 FASTA 有损解析。
   - **根因**：[sequenceFormatIo.js](src/features/formats/sequenceFormatIo.js):233-237 `detectSequenceFormat` 优先级 = `explicit || 扩展名(fileName) || detectByContent(input)` —— **扩展名压过内容**。`detectByContent` 明明有 `^LOCUS\s → genbank`（line 179），但因默认文件名 `.fa`（→fasta）永远轮不到内容嗅探。引擎直测确认：同一 GenBank，`fileName:records.fa`→fasta/lossy:true，`records.gb`/无文件名→genbank/lossy:false。
@@ -193,6 +194,7 @@
   - "Results" 导航的未读点无解释。记录。
 - [~] **U12 · 文件导入无拖拽**
   - 各处文件导入均为隐藏 `<input>`，无 drag-drop。记录，属功能增强非缺陷。
+  - **Library 闭环进展（2026-07-14）**：Library 已支持多文件选择与整页拖放，先做本地预检，再展示逐记录格式/长度/拓扑、阻断与警告、重名策略、目标文件夹和批次标签；导入按序执行，部分失败保留成功项并只重试失败项。Tauri 窗口显式关闭原生 drag-drop 拦截以保证 Windows HTML5 drop 可用。原生 macOS 包已用合成 FASTA 走到预检表并取消（未写入用户库）；其余编辑器/Verify 导入入口仍可继续统一，因此 U12 保持部分完成。
 
 ## 🎨 配色 / 布局二轮实测（2026-07-08，Chrome 明暗双主题 + 对比度量化）
 

@@ -10,6 +10,7 @@
   --ibf-faint: var(--ibf-palette-faint);
 
   display: flex;
+  position: relative;
   flex-direction: column;
   width: 100%;
   height: 100%;
@@ -17,6 +18,41 @@
   overflow: hidden;
   background: var(--ibf-canvas);
   color: var(--ibf-ink);
+}
+
+.ibf-library__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ibf-library__drop-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 12px;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  color: var(--ibf-accent);
+  border: 2px dashed var(--ibf-accent);
+  border-radius: 12px;
+  background: var(--ibf-canvas);
+  box-shadow: var(--ibf-elevate);
+  pointer-events: none;
+  text-align: center;
+}
+
+.ibf-library__drop-overlay span {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ibf-library__drop-overlay small {
+  color: var(--ibf-muted);
+  font-size: 12px;
 }
 
 .ibf-library__header {
@@ -407,6 +443,62 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ibf-library__verification {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ibf-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.ibf-library__verification::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ibf-warn);
+}
+
+.ibf-library__verification strong {
+  flex: 0 0 auto;
+  color: var(--ibf-warn);
+  font-weight: 700;
+}
+
+.ibf-library__verification > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-library__verification.is-pass::before {
+  background: var(--ibf-success);
+}
+
+.ibf-library__verification.is-pass strong {
+  color: var(--ibf-success);
+}
+
+.ibf-library__verification.is-fail::before {
+  background: var(--ibf-danger);
+}
+
+.ibf-library__verification.is-fail strong {
+  color: var(--ibf-danger);
+}
+
+.ibf-library__verification.is-stale::before {
+  background: var(--ibf-faint);
+}
+
+.ibf-library__verification.is-stale strong {
+  color: var(--ibf-muted);
 }
 
 .ibf-library__recent-name {

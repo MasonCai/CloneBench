@@ -2429,6 +2429,42 @@ const EditorPage = (props: EditorPageProps) => {
     [editorSummary.name, openFragmentDraft],
   );
 
+  const saveCloneProduct = useCallback(
+    async (product: CloneProductMapInput) => {
+      if (!isTauri()) {
+        window.toastr?.info?.(langFormat("library.comingSoon"));
+        return;
+      }
+      const name = `${editorSummary.name || langFormat("editor.untitled")} · ${product.name}`;
+      const sequenceData = {
+        circular: product.circular,
+        clonebenchConstruction: product.constructionHistory,
+        features: [],
+        name,
+        primers: product.primers ?? [],
+        sequence: product.sequence,
+      };
+      try {
+        await libraryClient.create({
+          circular: product.circular,
+          formatOrigin: "clonebench-cloning",
+          name,
+          sequence: product.sequence,
+          sequenceDataJson: JSON.stringify(sequenceData),
+          sourcePath: null,
+        });
+        window.toastr?.success?.(
+          langFormat("cloneTools.productSaved", { name }),
+        );
+      } catch (error) {
+        window.toastr?.error?.(
+          `${langFormat("cloneTools.productSaveFailed")}: ${errText(error)}`,
+        );
+      }
+    },
+    [editorSummary.name],
+  );
+
   const focusResultTrack = useCallback(
     (trackId: string) => {
       const track = toolResultTracks.find((item) => item.id === trackId);
@@ -2854,6 +2890,7 @@ const EditorPage = (props: EditorPageProps) => {
           initialName={editorSummary.name}
           initialCircular={editorSummary.circular}
           onOpenProduct={openCloneProduct}
+          onSaveProduct={isTauri() ? saveCloneProduct : undefined}
           presentation="dock"
         />
       ) : dockedToolTarget.surface === "compare" ? (
@@ -3369,6 +3406,7 @@ const EditorPage = (props: EditorPageProps) => {
           initialName={editorSummary.name}
           initialCircular={editorSummary.circular}
           onOpenProduct={openCloneProduct}
+          onSaveProduct={isTauri() ? saveCloneProduct : undefined}
         />
         <ToolsLauncher
           isOpen={toolsOpen}

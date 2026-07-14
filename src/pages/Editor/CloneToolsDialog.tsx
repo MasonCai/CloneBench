@@ -157,6 +157,10 @@ export type CloneProductMapInput = {
   sequence: string;
 };
 
+type CloneProductSaveHandler = (
+  product: CloneProductMapInput,
+) => Promise<void> | void;
+
 type CloneInputRole = "vector" | "insert" | "part" | "template";
 
 type CloneInputSource = {
@@ -601,13 +605,17 @@ const MetricGrid = ({
 
 const ProductCard = ({
   onOpenProduct,
+  onSaveProduct,
   product,
   title,
 }: {
   onOpenProduct?: (product: CloneProductMapInput) => void;
+  onSaveProduct?: CloneProductSaveHandler;
   product: Dseq | null | undefined;
   title?: string;
 }) => {
+  const savingRef = useRef(false);
+  const [saveBusy, setSaveBusy] = useState(false);
   const length = productLength(product);
   if (!product || length == null) {
     return (
@@ -616,6 +624,22 @@ const ProductCard = ({
       </div>
     );
   }
+  const saveProduct = async () => {
+    if (!onSaveProduct || savingRef.current) return;
+    savingRef.current = true;
+    setSaveBusy(true);
+    try {
+      await onSaveProduct({
+        circular: Boolean(product.circular),
+        junctions: product.junctions,
+        name: title ?? langFormat("cloneTools.product"),
+        sequence: product.watson,
+      });
+    } finally {
+      savingRef.current = false;
+      setSaveBusy(false);
+    }
+  };
   return (
     <div className="ibf-clone-tools__product">
       <PlasmidGlyph circular={Boolean(product.circular)} length={length} />
@@ -642,6 +666,18 @@ const ProductCard = ({
             }
           >
             {langFormat("cloneTools.openProductMap")}
+          </button>
+        ) : null}
+        {onSaveProduct ? (
+          <button
+            type="button"
+            className="ibf-clone-tools__open-product"
+            aria-busy={saveBusy}
+            disabled={saveBusy}
+            onClick={() => void saveProduct()}
+          >
+            {langFormat("cloneTools.saveProductToLibrary")}
+            {saveBusy ? "…" : ""}
           </button>
         ) : null}
         <textarea readOnly value={product.watson ?? ""} />
@@ -725,10 +761,12 @@ const EnzymeChips = ({
 
 const EngineResultView = ({
   onOpenProduct,
+  onSaveProduct,
   result,
   title,
 }: {
   onOpenProduct?: (product: CloneProductMapInput) => void;
+  onSaveProduct?: CloneProductSaveHandler;
   result: CloneEngineResult | PlanResult;
   title?: string;
 }) => {
@@ -750,6 +788,7 @@ const EngineResultView = ({
     <div className="ibf-clone-tools__result">
       <ProductCard
         onOpenProduct={onOpenProduct}
+        onSaveProduct={onSaveProduct}
         product={result.product}
         title={title}
       />
@@ -956,6 +995,7 @@ const CloneToolsDialog = ({
   isOpen,
   onClose,
   onOpenProduct,
+  onSaveProduct,
   presentation = "dialog",
 }: {
   initialCircular?: boolean;
@@ -967,6 +1007,7 @@ const CloneToolsDialog = ({
   isOpen: boolean;
   onClose: () => void;
   onOpenProduct?: (product: CloneProductMapInput) => void;
+  onSaveProduct?: CloneProductSaveHandler;
   presentation?: "dialog" | "dock";
 }) => {
   const [activeId, setActiveId] = useState<CloneToolId>("clone.plan");
@@ -1291,8 +1332,9 @@ const CloneToolsDialog = ({
     return [sourceFor("template", mutTemplate, assemblyCircular)];
   };
 
-  const openProductWithContext = (product: CloneProductMapInput) => {
-    if (!onOpenProduct) return;
+  const productWithContext = (
+    product: CloneProductMapInput,
+  ): CloneProductMapInput => {
     const isPlanSurface =
       active.mode === "plan" ||
       active.mode === "workflow" ||
@@ -1351,7 +1393,7 @@ const CloneToolsDialog = ({
         : method === "goldenGate" || method === "typeIis"
           ? [typeIis.name]
           : [];
-    onOpenProduct({
+    return {
       ...product,
       constructionHistory: makeConstructionHistory({
         assumptions: resultDetails.provenance?.assumptions ?? [],
@@ -1364,8 +1406,16 @@ const CloneToolsDialog = ({
         warnings: resultDetails.warnings ?? [],
       }),
       primers: primerRows,
-    });
+    };
   };
+  const openProductWithContext = onOpenProduct
+    ? (product: CloneProductMapInput) =>
+        onOpenProduct(productWithContext(product))
+    : undefined;
+  const saveProductWithContext = onSaveProduct
+    ? (product: CloneProductMapInput) =>
+        onSaveProduct(productWithContext(product))
+    : undefined;
 
   const renderPlanControls = () => (
     <div className="ibf-clone-tools__controls">
@@ -1571,6 +1621,7 @@ const CloneToolsDialog = ({
               {planStrategy === "goldenGate" ? renderGoldenGateInputs() : null}
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={planResult}
                 title={langFormat("cloneTools.validatedProduct")}
               />
@@ -1602,6 +1653,7 @@ const CloneToolsDialog = ({
             <>
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={planResult}
                 title={langFormat("cloneTools.workflowSourceProduct")}
               />
@@ -1613,6 +1665,7 @@ const CloneToolsDialog = ({
             <>
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={planResult}
                 title={langFormat("cloneTools.historySourceProduct")}
               />
@@ -1628,6 +1681,7 @@ const CloneToolsDialog = ({
               {renderRestrictionInputs()}
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={restrictionResult}
                 title={langFormat("cloneTools.restrictionProduct")}
               />
@@ -1639,6 +1693,7 @@ const CloneToolsDialog = ({
               {renderGibsonInputs()}
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={gibsonResult}
                 title={langFormat("cloneTools.homologyProduct")}
               />
@@ -1650,6 +1705,7 @@ const CloneToolsDialog = ({
               {renderGoldenGateInputs()}
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={goldenGateResult}
                 title={langFormat("cloneTools.typeIisProduct")}
               />
@@ -1696,6 +1752,7 @@ const CloneToolsDialog = ({
               </div>
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={taResult}
                 title={langFormat("cloneTools.taProduct")}
               />
@@ -1742,6 +1799,7 @@ const CloneToolsDialog = ({
               </div>
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={recombinationResult}
                 title={langFormat("cloneTools.recombinationProduct")}
               />
@@ -1847,6 +1905,7 @@ const CloneToolsDialog = ({
               </div>
               <EngineResultView
                 onOpenProduct={openProductWithContext}
+                onSaveProduct={saveProductWithContext}
                 result={mutagenesisResult}
                 title={langFormat("cloneTools.mutagenesisProduct")}
               />

@@ -12,6 +12,7 @@ import {
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import {
   type ChangeEvent,
+  type DragEvent,
   type FormEvent,
   type ReactNode,
   useCallback,
@@ -28,11 +29,13 @@ import {
   type BackupSummary,
   type FolderRecord,
   isTauri,
+  type LatestVerificationStatus,
   libraryClient,
   type SearchScope,
   type SequenceSummary,
 } from "@/services/tauri/libraryClient";
 
+import BatchImportDialog from "./BatchImportDialog";
 import { DEMO_FOLDERS, filterDemoRecords } from "./demoLibrary";
 import { PlasmidGlyph } from "./PlasmidGlyph";
 
@@ -71,6 +74,39 @@ const formatDate = (value: string) =>
 const formatCompactNumber = (value: number) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
 
+const VerificationStatusLine = ({
+  status,
+}: {
+  status?: LatestVerificationStatus;
+}) => {
+  if (!status?.recordId || !status.verdict) return null;
+  const verdict = status.verdict.toLowerCase();
+  const verdictKey =
+    verdict === "pass"
+      ? "library.verification.pass"
+      : verdict === "fail"
+        ? "library.verification.fail"
+        : "library.verification.warn";
+  return (
+    <span
+      className={`ibf-library__verification is-${verdict}${status.stale ? " is-stale" : ""}`}
+    >
+      <strong>
+        {status.stale
+          ? langFormat("library.verification.stale")
+          : langFormat(verdictKey)}
+      </strong>
+      <span>
+        {langFormat("library.verification.summary", {
+          coverage: Math.round((status.coverage ?? 0) * 100),
+          variants: status.variantCount ?? 0,
+          warnings: status.warningCount ?? 0,
+        })}
+      </span>
+    </span>
+  );
+};
+
 type SortMode = "recent" | "name" | "length";
 
 const editorPath = (id: string, query?: string) =>
@@ -97,6 +133,9 @@ const Library = (props: LibraryProps) => {
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [records, setRecords] = useState<SequenceSummary[]>([]);
   const [backups, setBackups] = useState<BackupSummary[]>([]);
+  const [verificationStatuses, setVerificationStatuses] = useState<
+    Map<string, LatestVerificationStatus>
+  >(new Map());
   const [loading, setLoading] = useState(desktopRuntime);
   const [error, setError] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<FolderDialogState>(null);
@@ -106,6 +145,13 @@ const Library = (props: LibraryProps) => {
     useState<LibraryAction>(null);
   const [backupDialogOpen, setBackupDialogOpen] = useState(false);
   const [restoringName, setRestoringName] = useState<string | null>(null);
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
+  const [batchImportFiles, setBatchImportFiles] = useState<File[]>([]);
+  const [batchExistingNames, setBatchExistingNames] = useState<string[]>([]);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
+  const batchImportGenerationRef = useRef(0);
   const inTrash = selectedFolderId === TRASH_FOLDER;
   const open = (id: string) => props.history.push(editorPath(id));
   const openTool = (id: string, tool: string) =>
@@ -117,6 +163,7 @@ const Library = (props: LibraryProps) => {
       // (DEMO_*) — lets the collection view be demoed without the desktop runtime.
       setLoading(false);
       setBackups([]);
+      setVerificationStatuses(new Map());
       setFolders(DEMO_FOLDERS);
       setRecords(
         sortRecords(
@@ -145,6 +192,7 @@ const Library = (props: LibraryProps) => {
 
       if (selectedFolderId === TRASH_FOLDER) {
         setRecords(await libraryClient.listDeleted(500));
+        setVerificationStatuses(new Map());
         return;
       }
 
@@ -175,7 +223,20 @@ const Library = (props: LibraryProps) => {
       if (effectiveFolderId !== selectedFolderId) {
         setSelectedFolderId(effectiveFolderId);
       }
-      setRecords(sortRecords(nextRecords, sortMode));
+      const sortedRecords = sortRecords(nextRecords, sortMode);
+      setRecords(sortedRecords);
+      try {
+        const statuses = await libraryClient.listLatestVerificationStatuses(
+          sortedRecords.map((record) => record.id),
+        );
+        setVerificationStatuses(
+          new Map(statuses.map((status) => [status.sequenceId, status])),
+        );
+      } catch {
+        // Status projection is additive: an older native shell must not prevent
+        // the local library itself from loading.
+        setVerificationStatuses(new Map());
+      }
     } catch (e) {
       setError(`${langFormat("library.error.load")}: ${errText(e)}`);
     } finally {
@@ -186,6 +247,73 @@ const Library = (props: LibraryProps) => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadAllSequenceNames = async () => {
+    const names: string[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const page = await libraryClient.list({
+        limit: pageSize,
+        offset,
+        sort: "name",
+      });
+      names.push(...page.map((record) => record.name));
+      if (page.length < pageSize) break;
+    }
+    return names;
+  };
+
+  const beginBatchImport = async (files: File[]) => {
+    if (!desktopRuntime || files.length === 0) return;
+    const generation = ++batchImportGenerationRef.current;
+    let existingNames = records.map((record) => record.name);
+    try {
+      existingNames = await loadAllSequenceNames();
+    } catch {
+      // The preflight can still proceed with the visible collection as a
+      // duplicate-name fallback if an older native shell cannot page the list.
+    }
+    if (generation !== batchImportGenerationRef.current) return;
+    setBatchImportFiles(files);
+    setBatchExistingNames(existingNames);
+    setBatchImportOpen(true);
+  };
+
+  const chooseImportFiles = () => {
+    if (desktopRuntime) importInputRef.current?.click();
+    else open("import");
+  };
+
+  const acceptsFileDrop = (event: DragEvent<HTMLElement>) =>
+    desktopRuntime && Array.from(event.dataTransfer.types).includes("Files");
+
+  const enterFileDrop = (event: DragEvent<HTMLElement>) => {
+    if (!acceptsFileDrop(event)) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDraggingFiles(true);
+  };
+
+  const overFileDrop = (event: DragEvent<HTMLElement>) => {
+    if (!acceptsFileDrop(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  };
+
+  const leaveFileDrop = (event: DragEvent<HTMLElement>) => {
+    if (!desktopRuntime || dragDepthRef.current === 0) return;
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDraggingFiles(false);
+  };
+
+  const dropImportFiles = (event: DragEvent<HTMLElement>) => {
+    if (!acceptsFileDrop(event)) return;
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setDraggingFiles(false);
+    void beginBatchImport(Array.from(event.dataTransfer.files));
+  };
 
   const duplicatingRef = useRef(false);
   const duplicate = async (record: SequenceSummary) => {
@@ -489,7 +617,7 @@ const Library = (props: LibraryProps) => {
       icon: "import",
       titleKey: "library.workbench.import",
       detailKey: "library.workbench.importDetail",
-      onClick: () => open("import"),
+      onClick: chooseImportFiles,
     },
     {
       id: "tools",
@@ -579,7 +707,31 @@ const Library = (props: LibraryProps) => {
         </div>
       </SideRail>
 
-      <main className="ibf-shell__main ibf-library">
+      <main
+        className="ibf-shell__main ibf-library"
+        onDragEnter={enterFileDrop}
+        onDragOver={overFileDrop}
+        onDragLeave={leaveFileDrop}
+        onDrop={dropImportFiles}
+      >
+        <input
+          ref={importInputRef}
+          className="ibf-library__file-input"
+          type="file"
+          multiple
+          accept=".gb,.gbk,.gbff,.gp,.ape,.fa,.fasta,.fna,.faa,.txt,.json,.embl,.dna"
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = "";
+            void beginBatchImport(files);
+          }}
+        />
+        {draggingFiles ? (
+          <div className="ibf-library__drop-overlay" aria-live="polite">
+            <span>{langFormat("library.batchImport.dropTitle")}</span>
+            <small>{langFormat("library.batchImport.dropHint")}</small>
+          </div>
+        ) : null}
         <section
           className="ibf-library__workbench"
           aria-label={langFormat("library.workbench.title")}
@@ -817,6 +969,9 @@ const Library = (props: LibraryProps) => {
                         : langFormat("library.notOpened")}
                     </span>
                   </span>
+                  <VerificationStatusLine
+                    status={verificationStatuses.get(record.id)}
+                  />
                   {record.tags.length > 0 ? (
                     <span className="ibf-library__card-tags">
                       {record.tags.slice(0, 3).map((tag) => (
@@ -958,7 +1113,7 @@ const Library = (props: LibraryProps) => {
                 >
                   {langFormat("library.action.new")}
                 </Button>
-                <Button large icon="import" onClick={() => open("import")}>
+                <Button large icon="import" onClick={chooseImportFiles}>
                   {langFormat("library.action.import")}
                 </Button>
                 <Button
@@ -976,6 +1131,28 @@ const Library = (props: LibraryProps) => {
           </div>
         )}
       </main>
+      <BatchImportDialog
+        isOpen={batchImportOpen}
+        files={batchImportFiles}
+        existingNames={batchExistingNames}
+        folders={folders}
+        defaultFolderId={
+          selectedFolderId === ALL_FOLDERS ||
+          selectedFolderId === ROOT_FOLDER ||
+          selectedFolderId === TRASH_FOLDER
+            ? null
+            : selectedFolderId
+        }
+        onClose={() => {
+          setBatchImportOpen(false);
+          setBatchImportFiles([]);
+        }}
+        onImported={async () => {
+          setBatchImportOpen(false);
+          setBatchImportFiles([]);
+          await load();
+        }}
+      />
       <DialogWithChildren
         isOpen={folderDialog !== null}
         onClose={closeFolderDialog}
