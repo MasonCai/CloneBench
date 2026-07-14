@@ -76,6 +76,7 @@ type SequencingResultsProps = { history: { push: (path: string) => void } };
 type RunStatus = "idle" | "running" | "done" | "error";
 type ReferenceSource = "file" | "library";
 type WorkspaceMode = "data" | "analysis" | "results";
+type DataView = "files" | "samples";
 type ResultView = "overview" | "alignment" | "quality" | "variants";
 type ResultViewIcon = "dashboard" | "comparison" | "pulse" | "changes";
 type ConsequenceInfo = {
@@ -216,6 +217,7 @@ const SetupStep = ({
 
 const SequencingResults = ({ history }: SequencingResultsProps) => {
   const [activeMode, setActiveMode] = useState<WorkspaceMode>("data");
+  const [dataView, setDataView] = useState<DataView>("files");
   const [resultView, setResultView] = useState<ResultView>("overview");
   const [reference, setReference] = useState<PickedFile | null>(null);
   const [reads, setReads] = useState<PickedFile[]>([]);
@@ -346,6 +348,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const chooseReads = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? []).map(asPickedFile);
     setReads(files);
+    setDataView("files");
     resetAnalysis();
     event.currentTarget.value = "";
   };
@@ -368,6 +371,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       setCircular(true);
     }
     setReads(rd);
+    setDataView("files");
     resetAnalysis();
     event.currentTarget.value = "";
   };
@@ -377,7 +381,29 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     setReads([]);
     resetAnalysis();
     setActiveMode("data");
+    setDataView("files");
     setResultView("overview");
+  };
+
+  const removeWorkspaceFiles = ({
+    readIndexes,
+    reference: removeReference,
+  }: {
+    readIndexes: number[];
+    reference: boolean;
+  }) => {
+    if (!removeReference && readIndexes.length === 0) return;
+    if (removeReference) {
+      setReference(null);
+      setLibraryRefId("");
+    }
+    if (readIndexes.length > 0) {
+      const indexes = new Set(readIndexes);
+      setReads((current) =>
+        current.filter((_read, index) => !indexes.has(index)),
+      );
+    }
+    resetAnalysis();
   };
 
   // One-click demo: verify the bundled example plasmid against two SYNTHETIC
@@ -699,6 +725,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       <SideRail active="sequencing" history={history} />
       <div
         className={`ibf-shell__main ibf-seq-results is-mode-${activeMode}`}
+        data-data-view={dataView}
         data-result-view={resultView}
       >
         <header className="ibf-seq-results__header">
@@ -1012,6 +1039,28 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               <Tag minimal>{langFormat("sequencingResults.data.session")}</Tag>
             </section>
 
+            <div
+              className="ibf-seq-results__data-tabs"
+              role="tablist"
+              aria-label={langFormat("sequencingResults.dataTabs.label")}
+            >
+              {(["files", "samples"] as DataView[]).map((view) => (
+                <Button
+                  key={view}
+                  minimal
+                  small
+                  active={dataView === view}
+                  aria-selected={dataView === view}
+                  disabled={view === "samples" && reads.length === 0}
+                  role="tab"
+                  icon={view === "files" ? "document" : "people"}
+                  onClick={() => setDataView(view)}
+                >
+                  {langFormat(`sequencingResults.dataTabs.${view}`)}
+                </Button>
+              ))}
+            </div>
+
             <section className="ibf-seq-results__analysis-summary">
               <div className="ibf-seq-results__mode-heading">
                 <div>
@@ -1112,6 +1161,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               result={result}
               status={status}
               warningCount={warnings.length}
+              onRemoveFiles={removeWorkspaceFiles}
             />
             <SequencingSuggestions reads={workspaceReadFiles} />
 

@@ -36,6 +36,27 @@ test("result evidence is split into focused secondary views", async () => {
   }
 });
 
+test("data mode separates scalable file management from sample grouping", async () => {
+  const source = await read("../../src/pages/SequencingResults/index.tsx");
+  const overview = await read(
+    "../../src/pages/SequencingResults/WorkspaceOverview.tsx",
+  );
+  const style = await read("../../src/pages/SequencingResults/style.css");
+
+  assert.match(source, /type DataView = "files" \| "samples"/);
+  assert.match(source, /useState<DataView>\("files"\)/);
+  assert.match(source, /sequencingResults\.dataTabs\.\$\{view\}/);
+  assert.match(style, /data-data-view="files"/);
+  assert.match(style, /data-data-view="samples"/);
+  assert.match(
+    overview,
+    /type FileFilter = "all" \| "attention" \| "reference" \| "sanger"/,
+  );
+  assert.match(overview, /sequencingResults\.batch\.search/);
+  assert.match(overview, /onRemoveFiles\(/);
+  assert.match(overview, /selectedIds/);
+});
+
 test("mode-specific primary actions stay on their owning surfaces", async () => {
   const source = await read("../../src/pages/SequencingResults/index.tsx");
 

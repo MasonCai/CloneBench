@@ -21,6 +21,9 @@ const REQUIRED_KEYS = [
   "sequencingResults.data.title",
   "sequencingResults.data.subtitle",
   "sequencingResults.data.session",
+  "sequencingResults.dataTabs.label",
+  "sequencingResults.dataTabs.files",
+  "sequencingResults.dataTabs.samples",
   "sequencingResults.analysis.title",
   "sequencingResults.analysis.subtitle",
   "sequencingResults.analysis.topology",
@@ -61,6 +64,26 @@ const REQUIRED_KEYS = [
   "sequencingResults.batch.title",
   "sequencingResults.batch.subtitle",
   "sequencingResults.batch.fileCount",
+  "sequencingResults.batch.visibleCount",
+  "sequencingResults.batch.search",
+  "sequencingResults.batch.filter.label",
+  "sequencingResults.batch.filter.all",
+  "sequencingResults.batch.filter.reference",
+  "sequencingResults.batch.filter.sanger",
+  "sequencingResults.batch.filter.attention",
+  "sequencingResults.batch.selected",
+  "sequencingResults.batch.removeSelected",
+  "sequencingResults.batch.selectVisible",
+  "sequencingResults.batch.selectFile",
+  "sequencingResults.batch.removeFile",
+  "sequencingResults.batch.col.file",
+  "sequencingResults.batch.col.type",
+  "sequencingResults.batch.col.size",
+  "sequencingResults.batch.col.status",
+  "sequencingResults.batch.empty",
+  "sequencingResults.batch.emptyHint",
+  "sequencingResults.batch.noMatch",
+  "sequencingResults.batch.noMatchHint",
   "sequencingResults.batch.referenceMissing",
   "sequencingResults.batch.referenceSelected",
   "sequencingResults.batch.readsMissing",
@@ -228,6 +251,19 @@ test("sequencing results interpolation placeholders are preserved", () => {
   assert.match(zhCN["sequencingResults.record.evidenceValue"], /\{variants\}/);
   assert.match(enUS["sequencingResults.batch.fileCount"], /\{count\}/);
   assert.match(zhCN["sequencingResults.batch.fileCount"], /\{count\}/);
+  assert.match(enUS["sequencingResults.batch.visibleCount"], /\{visible\}/);
+  assert.match(enUS["sequencingResults.batch.visibleCount"], /\{total\}/);
+  assert.match(zhCN["sequencingResults.batch.visibleCount"], /\{visible\}/);
+  assert.match(zhCN["sequencingResults.batch.visibleCount"], /\{total\}/);
+  for (const key of [
+    "sequencingResults.batch.selected",
+    "sequencingResults.batch.selectFile",
+    "sequencingResults.batch.removeFile",
+  ]) {
+    const placeholder = key.endsWith("selected") ? /\{count\}/ : /\{name\}/;
+    assert.match(enUS[key], placeholder);
+    assert.match(zhCN[key], placeholder);
+  }
   assert.match(enUS["sequencingResults.sanger.range"], /\{start\}/);
   assert.match(enUS["sequencingResults.sanger.range"], /\{end\}/);
   assert.match(zhCN["sequencingResults.sanger.range"], /\{start\}/);

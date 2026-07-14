@@ -1797,6 +1797,9 @@ const langs = {
   "sequencingResults.data.subtitle":
     "Manage the imported reference, result files, and sample grouping without mixing in analysis conclusions.",
   "sequencingResults.data.session": "Current session",
+  "sequencingResults.dataTabs.label": "Data views",
+  "sequencingResults.dataTabs.files": "Files",
+  "sequencingResults.dataTabs.samples": "Sample groups",
   "sequencingResults.analysis.title": "Analysis readiness",
   "sequencingResults.analysis.subtitle":
     "Confirm inputs and reference topology, then create a new deterministic local run.",
@@ -1874,6 +1877,28 @@ const langs = {
   "sequencingResults.batch.subtitle":
     "Review the reference and result files in this import",
   "sequencingResults.batch.fileCount": "{count} file(s)",
+  "sequencingResults.batch.visibleCount": "Showing {visible} of {total}",
+  "sequencingResults.batch.search": "Search file name, role, or type",
+  "sequencingResults.batch.filter.label": "Filter",
+  "sequencingResults.batch.filter.all": "All files",
+  "sequencingResults.batch.filter.reference": "Reference design",
+  "sequencingResults.batch.filter.sanger": "Sanger traces",
+  "sequencingResults.batch.filter.attention": "Needs attention",
+  "sequencingResults.batch.selected": "{count} selected",
+  "sequencingResults.batch.removeSelected": "Remove from batch",
+  "sequencingResults.batch.selectVisible": "Select visible files",
+  "sequencingResults.batch.selectFile": "Select {name}",
+  "sequencingResults.batch.removeFile": "Remove {name} from current batch",
+  "sequencingResults.batch.col.file": "File",
+  "sequencingResults.batch.col.type": "Type",
+  "sequencingResults.batch.col.size": "Size",
+  "sequencingResults.batch.col.status": "Status",
+  "sequencingResults.batch.empty": "No files in this batch",
+  "sequencingResults.batch.emptyHint":
+    "Choose a reference and result files on the left, or import a file set.",
+  "sequencingResults.batch.noMatch": "No matching files",
+  "sequencingResults.batch.noMatchHint":
+    "Clear the search or choose a different filter.",
   "sequencingResults.batch.referenceMissing": "No design reference is bound",
   "sequencingResults.batch.referenceSelected": "Selected design reference",
   "sequencingResults.batch.readsMissing": "No result files added",

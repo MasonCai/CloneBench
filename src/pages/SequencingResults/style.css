@@ -836,6 +836,21 @@
   border-bottom: 1px solid var(--ibf-border);
 }
 
+.ibf-seq-results__data-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -5px 0 12px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--ibf-border);
+}
+
+.ibf-seq-results__data-tabs .bp3-button.bp3-active,
+.ibf-seq-results__data-tabs .bp5-button.bp5-active {
+  color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
+}
+
 .ibf-seq-results__result-tabs .bp3-button.bp3-active,
 .ibf-seq-results__result-tabs .bp5-button.bp5-active {
   color: var(--ibf-accent);
@@ -858,12 +873,19 @@
   display: none;
 }
 
+.ibf-seq-results.is-mode-data[data-data-view="files"]
+  .ibf-seq-intel--suggestions,
+.ibf-seq-results.is-mode-data[data-data-view="samples"] .ibf-seq-overview {
+  display: none;
+}
+
 /* Analysis keeps only readiness, topology, the run action, and prior records. */
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__quick-import,
 .ibf-seq-results.is-mode-analysis
   .ibf-seq-results__setup-step.is-reference,
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__setup-step.is-reads,
 .ibf-seq-results.is-mode-analysis .is-data-heading,
+.ibf-seq-results.is-mode-analysis .ibf-seq-results__data-tabs,
 .ibf-seq-results.is-mode-analysis .ibf-seq-overview,
 .ibf-seq-results.is-mode-analysis .ibf-seq-intel--suggestions,
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__result-tabs,
@@ -910,6 +932,7 @@
 
 .ibf-seq-results.is-mode-results .ibf-seq-results__intake,
 .ibf-seq-results.is-mode-results .is-data-heading,
+.ibf-seq-results.is-mode-results .ibf-seq-results__data-tabs,
 .ibf-seq-results.is-mode-results .ibf-seq-results__analysis-summary,
 .ibf-seq-results.is-mode-results .ibf-seq-overview,
 .ibf-seq-results.is-mode-results .ibf-seq-intel--suggestions {
