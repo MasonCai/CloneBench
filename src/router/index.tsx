@@ -9,6 +9,7 @@ import {
 
 import Editor from "@/pages/Editor";
 import Library from "@/pages/Library";
+import LicensePage from "@/pages/License";
 import SequencingResults from "@/pages/SequencingResults";
 import Tools from "@/pages/Tools";
 
@@ -33,6 +34,13 @@ const Routes = () => {
       >
         <Switch>
           <Route exact path="/library" component={Library} />
+          <Route
+            exact
+            path="/license"
+            render={(routeProps: RouteRenderProps) => (
+              <LicensePage {...routeProps} />
+            )}
+          />
           <Route
             exact
             path="/sequencing-results"

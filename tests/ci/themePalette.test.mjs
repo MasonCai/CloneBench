@@ -80,7 +80,7 @@ test("product chrome no longer carries the legacy tinted palettes", () => {
     "src/pages/Editor/style.css",
     "src/pages/Editor/ToolsLauncher.css",
     "src/pages/Library/style.css",
-    "src/pages/Library/UserLicenseDialog.css",
+    "src/features/licensing/ui/LicenseCenter.css",
     "src/pages/SequencingResults/style.css",
     "src/pages/Tools/style.css",
     "src/router/style.css",

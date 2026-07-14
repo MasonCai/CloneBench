@@ -1,8 +1,8 @@
-// I18n coverage for the Library user/license surface.
+// I18n coverage for the standalone License Center.
 //
 // Fixture source/license: user/license copy keys are project-authored UI
 // metadata (CC0/no biological sequence content). Expected values are the
-// complete key set consumed by src/pages/Library/UserLicenseDialog.tsx.
+// complete key set consumed by src/features/licensing/ui/LicenseCenter.tsx.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -13,6 +13,8 @@ import zhCN from "../../src/lang/zh-CN/index.js";
 const USER_LICENSE_KEYS = [
   "userLicense.menu",
   "userLicense.title",
+  "userLicense.eyebrow",
+  "userLicense.lead",
   "userLicense.heading",
   "userLicense.status.community",
   "userLicense.status.active",
@@ -21,6 +23,7 @@ const USER_LICENSE_KEYS = [
   "userLicense.status.invalid",
   "userLicense.status.checking",
   "userLicense.checking",
+  "userLicense.reason.active",
   "userLicense.reason.none",
   "userLicense.reason.signature",
   "userLicense.reason.expired",
@@ -38,14 +41,23 @@ const USER_LICENSE_KEYS = [
   "userLicense.field.features",
   "userLicense.field.empty",
   "userLicense.field.community",
+  "userLicense.core.title",
+  "userLicense.core.body",
+  "userLicense.details.title",
+  "userLicense.activation.title",
+  "userLicense.activation.body",
   "userLicense.token",
   "userLicense.token.placeholder",
+  "userLicense.token.show",
+  "userLicense.token.hide",
   "userLicense.verify",
   "userLicense.save",
   "userLicense.clear",
   "userLicense.toast.verified",
   "userLicense.toast.saved",
   "userLicense.toast.cleared",
+  "userLicense.toast.saveFailed",
+  "userLicense.toast.clearFailed",
   "userLicense.toast.community",
   "userLicense.protection.title",
   "userLicense.protection.body",

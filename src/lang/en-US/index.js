@@ -707,9 +707,12 @@ const langs = {
   "home.start.open.title": "Open a map",
   "home.library.counts":
     "{total} sequences · {circular} circular · {linear} linear",
-  "userLicense.menu": "User & license",
-  "userLicense.title": "User & license",
-  "userLicense.heading": "Local license status",
+  "userLicense.menu": "License center",
+  "userLicense.title": "License center",
+  "userLicense.eyebrow": "Account and services",
+  "userLicense.lead":
+    "Manage optional service entitlements without putting your local molecular work behind an account wall.",
+  "userLicense.heading": "Registration on this device",
   "userLicense.status.community": "Community",
   "userLicense.status.active": "Registered",
   "userLicense.status.expired": "Expired",
@@ -717,6 +720,8 @@ const langs = {
   "userLicense.status.invalid": "Invalid license",
   "userLicense.status.checking": "Checking",
   "userLicense.checking": "Checking the signature with the local public key.",
+  "userLicense.reason.active":
+    "The signed registration is valid on this device.",
   "userLicense.reason.none":
     "Community status is active. Local library and editor data stay on this device.",
   "userLicense.reason.signature":
@@ -739,19 +744,31 @@ const langs = {
   "userLicense.field.features": "Entitlements",
   "userLicense.field.empty": "Not set",
   "userLicense.field.community": "Community",
+  "userLicense.core.title": "The local workbench stays free",
+  "userLicense.core.body":
+    "Opening, editing, saving, verifying, cloning, and exporting local data do not require registration. Licenses are reserved for optional hosted services such as managed AI usage or future team services.",
+  "userLicense.details.title": "Registration details",
+  "userLicense.activation.title": "Register an entitlement",
+  "userLicense.activation.body":
+    "Paste a signed token issued for CloneBench Desktop. Verification happens locally and does not contact a license server.",
   "userLicense.token": "License token",
   "userLicense.token.placeholder":
     "Paste a clonebench-license-v1... license token",
+  "userLicense.token.show": "Show token",
+  "userLicense.token.hide": "Hide token",
   "userLicense.verify": "Verify locally",
-  "userLicense.save": "Save to device",
-  "userLicense.clear": "Clear",
+  "userLicense.save": "Verify and register",
+  "userLicense.clear": "Remove registration",
   "userLicense.toast.verified": "License verified",
   "userLicense.toast.saved": "License saved to this device",
   "userLicense.toast.cleared": "License cleared",
+  "userLicense.toast.saveFailed": "Could not save the license on this device",
+  "userLicense.toast.clearFailed":
+    "Could not remove the license from this device",
   "userLicense.toast.community": "Community status is active",
   "userLicense.protection.title": "Registration strategy",
   "userLicense.protection.body":
-    "This page stores only a signed license token and public status, never sequence data. Commercial capabilities can later hang off signed updates, AI/cloud services, or order entitlements.",
+    "The saved token is a signed entitlement snapshot, not an API secret. It never contains sequence data. Future login sessions and BYO AI keys must use the desktop secure vault instead of browser storage.",
   "library.previewOnly": "Browser preview",
   "library.search.placeholder": "Search names, tags, or bases",
   "library.refresh": "Refresh library",
@@ -759,7 +776,8 @@ const langs = {
   "library.open": "Open",
   "library.duplicate": "Duplicate",
   "library.delete": "Move to Trash",
-  "library.delete.confirm": "Move this sequence to Trash? You can restore it later.",
+  "library.delete.confirm":
+    "Move this sequence to Trash? You can restore it later.",
   "library.deleteForever": "Delete permanently",
   "library.deleteForever.confirm":
     "Permanently delete this sequence? This cannot be undone.",

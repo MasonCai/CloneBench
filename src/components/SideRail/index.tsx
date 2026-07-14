@@ -11,13 +11,14 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 
 import AboutDialog from "@/components/AboutDialog";
+import { licenseStatusKey } from "@/features/licensing/licenseLabels";
+import { useLicenseStatus } from "@/features/licensing/useLicenseStatus";
 import { langFormat } from "@/lang";
-import UserLicenseDialog from "@/pages/Library/UserLicenseDialog";
 
 // Persistent left navigation shell shared by the Library / Verify / Tools
 // workspaces, with a compact editor mode for continuity while editing. The rail
 // owns app-level navigation, a collapsible width, and the bottom user/account
-// hub (language, theme, license, plus any page-scoped maintenance injected via
+// hub (language, theme, license center, plus any page-scoped maintenance injected via
 // `menuItems`). Pages render their own content in the right pane and may inject
 // a contextual section via `children` (e.g. the Library folder list).
 
@@ -116,8 +117,8 @@ const SideRail = ({
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSE_KEY) === "true",
   );
-  const [licenseOpen, setLicenseOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const { result: license } = useLicenseStatus();
   const effectiveCollapsed = compact || collapsed;
 
   useEffect(() => {
@@ -270,14 +271,14 @@ const SideRail = ({
                 type="button"
                 className="ibf-user-menu__item"
                 role="menuitem"
-                onClick={() => setLicenseOpen(true)}
+                onClick={() => history.push("/license")}
               >
                 <span className="ibf-user-menu__icon">
                   <Icon icon="key" size={15} />
                 </span>
                 <span className="ibf-user-menu__copy">
                   <strong>{langFormat("userLicense.menu")}</strong>
-                  <span>{langFormat("userLicense.status.community")}</span>
+                  <span>{langFormat(licenseStatusKey(license.status))}</span>
                 </span>
               </button>
 
@@ -355,10 +356,6 @@ const SideRail = ({
         />
       </div>
 
-      <UserLicenseDialog
-        isOpen={licenseOpen}
-        onClose={() => setLicenseOpen(false)}
-      />
       <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
     </aside>
   );
