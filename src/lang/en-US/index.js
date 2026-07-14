@@ -758,8 +758,8 @@ const langs = {
   "library.cancel": "Cancel",
   "library.open": "Open",
   "library.duplicate": "Duplicate",
-  "library.delete": "Delete",
-  "library.delete.confirm": "Delete this sequence from the library?",
+  "library.delete": "Move to Trash",
+  "library.delete.confirm": "Move this sequence to Trash? You can restore it later.",
   "library.deleteForever": "Delete permanently",
   "library.deleteForever.confirm":
     "Permanently delete this sequence? This cannot be undone.",
@@ -1287,7 +1287,8 @@ const langs = {
   "editor.context.status.mismatch": "Result does not match this plasmid",
   "editor.saveBlocked":
     "This sequence did not load safely. Reload it before saving.",
-  "editor.delete.confirm": "Delete this sequence from the library?",
+  "editor.delete.confirm":
+    "Move this sequence to Trash? You can restore it later.",
   "editor.versionAuthor": "CloneBench",
   "editor.versionLoadFailed": "Could not load this version",
   "editor.workspace": "Plasmid editor",

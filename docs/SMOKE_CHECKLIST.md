@@ -291,3 +291,34 @@ Notes:
 
 - 本机完整 `targets=all` 在 DMG Finder 美化 AppleScript 阶段遇到 `AppleEvent timed out (-1712)`；`.app` 已在此前完成并通过图标/运行时验证。这是本机 Finder 自动化权限/超时，不是图标或二进制构建失败；macOS GitHub runner继续验证完整 DMG。
 - Windows `.exe` 的内嵌 ICO由新增 CI 步骤自动阻断；Explorer、任务栏和安装器的人工视觉确认仍待 Windows 实机。
+
+### Run 2026-07-14 — T2 recycle bin and backup recovery smoke
+
+- Date: 2026-07-14
+- Commit: 本次 T2 永久删除保护修复
+- Platform: macOS (arm64)；isolated unsigned release `.app` + Computer Use
+- Tester: 自动化（Codex，隔离 Tauri bundle id + 原生窗口交互 + Rust tests）
+- Result: **PASS**（回收站恢复、备份创建、损坏备份拒绝、后端有效备份恢复）
+
+**隔离边界**
+
+- release smoke 使用 bundle id `com.ibioflow.smokerecovery` 与产品名 `CloneBench T2 Recovery Smoke`，未读取或写入正式 `com.ibioflow.app` 用户库。
+- 测试数据仅包含本轮手写 42 bp 合成 DNA；备份、损坏样本和 SQLite 状态变更均限制在隔离数据目录。
+
+**发现并修复的功能问题**
+
+- Rust `delete_sequence(..., hard=true)` 原本允许活跃记录绕过回收站直接永久删除；即使 UI 只在回收站提供此操作，陈旧或伪造 IPC 仍可能造成不可恢复的数据丢失。
+- 永久删除现在只接受已经软删除的记录；对活跃记录返回 validation error，并增加定向回归测试。
+- Library 和 Editor 的中英文普通删除文案改为“移到回收站 / Move to Trash”，明确该操作可恢复，和“永久删除”区分。
+
+**PASS（已实测）**
+
+- 从原生 Library 创建有效 SQLite 备份；隔离目录生成 `library-2026-07-14T01-42-24-944321Z.sqlite`。
+- 将合成记录置入回收站后，原生 Trash 显示该记录；点击 Restore 后记录回到 Library，Trash 清空。
+- 原生恢复对话框识别手写损坏的 `corrupt-smoke.sqlite`，显示完整性错误并禁用 Restore。
+- Rust backup/restore 测试覆盖有效恢复、损坏备份拒绝和较新 schema 拒绝；library 测试覆盖回收站列表、恢复、清除和新增的活跃记录永久删除保护。
+- 2,000 条合成记录下，名称搜索约 30–32 ms，子序列搜索约 58–61 ms，满足当前 smoke 预算。
+
+**DEFERRED / 操作边界**
+
+- 原生 UI 的有效备份 Restore 会覆盖当前隔离库并删除备份后创建的重复记录，属于需要操作时确认的破坏性动作，本轮未点击；同一恢复路径的 Rust 有效恢复测试已通过。

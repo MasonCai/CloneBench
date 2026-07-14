@@ -303,7 +303,13 @@ pub fn update_sequence(
 
 pub fn delete_sequence(conn: &Connection, id: &str, hard: bool) -> DbResult<()> {
     let changed = if hard {
-        conn.execute("DELETE FROM sequences WHERE id = ?1", [id])?
+        // Permanent deletion is a recycle-bin action. Keep the backend guard
+        // even though the UI only exposes it in Trash, so a stale or forged IPC
+        // call cannot bypass the recoverable soft-delete step.
+        conn.execute(
+            "DELETE FROM sequences WHERE id = ?1 AND deleted_at IS NOT NULL",
+            [id],
+        )?
     } else {
         conn.execute(
             "UPDATE sequences SET deleted_at = ?1 WHERE id = ?2 AND deleted_at IS NULL",
@@ -311,6 +317,18 @@ pub fn delete_sequence(conn: &Connection, id: &str, hard: bool) -> DbResult<()> 
         )?
     };
     if changed == 0 {
+        if hard {
+            let active: bool = conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sequences WHERE id = ?1 AND deleted_at IS NULL)",
+                [id],
+                |row| row.get(0),
+            )?;
+            if active {
+                return Err(DbError::Validation(
+                    "sequence must be moved to trash before permanent deletion".into(),
+                ));
+            }
+        }
         return Err(DbError::NotFound(format!("sequence {id}")));
     }
     insert_event(
@@ -913,6 +931,7 @@ mod tests {
         let mut conn = open_in_memory().unwrap();
         let seq = create_sequence(&mut conn, input("p", "ATGC")).unwrap();
         create_verification_record(&mut conn, vr_input(&seq.id, seq.version, "FAIL")).unwrap();
+        delete_sequence(&conn, &seq.id, false).unwrap();
         delete_sequence(&conn, &seq.id, true).unwrap();
         assert!(list_verification_records(&conn, &seq.id).unwrap().is_empty());
     }
@@ -1023,6 +1042,19 @@ mod tests {
         );
         restore_sequence(&conn, &rec.id).unwrap();
         assert!(get_sequence(&conn, &rec.id).unwrap().is_some());
+    }
+
+    #[test]
+    fn hard_delete_refuses_an_active_sequence() {
+        let mut conn = open_in_memory().unwrap();
+        let rec = create_sequence(&mut conn, input("active", "AAAA")).unwrap();
+
+        assert!(matches!(
+            delete_sequence(&conn, &rec.id, true).unwrap_err(),
+            DbError::Validation(_)
+        ));
+        assert!(get_sequence(&conn, &rec.id).unwrap().is_some());
+        assert!(list_deleted_sequences(&conn, 50).unwrap().is_empty());
     }
 
     #[test]
