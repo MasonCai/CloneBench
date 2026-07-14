@@ -154,15 +154,24 @@ AI 入口全部 **MLP 后路线（P4–P8）** 落地，先在 UI 上留"敬请�
 
 每阶段一到数个可回退提交，按里程碑顺序，不越 T2 存储 / MLP AI 边界。
 
-### Phase 1 — 顶层 shell（纯 UI，不碰引擎/存储）· 里程碑 v0.2 内
+**当前进度（2026-07-15）**：Phase 1 全部完成并浏览器验证（顶层 shell + 任务模块 +
+数据 umbrella 导航层）。**硬停在 Phase 2 之前**——原因不是没做完，而是后续均触碰不可
+单方面跨越的边界：P2 物理拆分 = Codex 活跃区且会动在用页面（§11）；P3 = T2 存储硬边界
+（待 `STORAGE_DESIGN.md` 确认）；P4/P5 = 引擎/AI 的 MLP 里程碑硬边界。这些在 CLAUDE.md
+里都是 OVERRIDE 级约束。移交按 §11 所有权推进。
 
-- P1.1 SideRail `RailModule` 增 `data`/`tasks`，路由 `/data` `/tasks`；`/sequencing-results`
-  与 `/library` 保留兼容重定向。lang zh+en 双语。**Owner: 前端 shell**
-- P1.2 **任务页**：聚合库参考验证记录（用现有 client 方法，无新后端），列表+筛选+下钻
-  到现有结果区。会话/文件参考验证标注"未持久"。**Owner: 前端 shell**
-- P1.3 **数据页骨架**：左子导航 序列库 / 测序数据 / 附件；序列库分区渲染现有 `Library`
-  内容；测序数据分区渲染现有 `WorkspaceOverview` 文件管理。**Owner: 前端 shell（需与
-  Codex 对齐 sequencing 拆分）**
+### Phase 1 — 顶层 shell（纯 UI，不碰引擎/存储）· 里程碑 v0.2 内 · ✅ 已完成
+
+- ✅ P1.1 SideRail 增 `tasks` 模块 + 路由 `/tasks`；`/sequencing-results` `/library`
+  路由保留。lang zh+en 双语。（commit d55b580 / 3303b24）
+- ✅ P1.2 **任务页** `src/pages/Tasks`：聚合库参考验证记录（`libraryClient.list` +
+  `listLatestVerificationStatuses` + `listVerificationRecords`，无新后端），列表+判定筛选
+  +stale 标记+下钻运行历史。浏览器预览显示诚实的"需要桌面版"兜底。（commit d55b580）
+- ✅ P1.3 **数据 umbrella（导航层）**：rail 里把 序列库 / 测序 / 附件(禁用，待存储) 收进
+  "数据"组，任务/工具作同级。子页保留各自路由——这是**导航层的 umbrella，非物理页面
+  合并**。物理合并（抽取 `Library` / `WorkspaceOverview` 内容到统一 `/data` 页）刻意留到
+  Phase 2：两个页面各 1200~1500 行、各自持有会话状态，物理拆分需跨页提升状态，属 Codex
+  活跃区，单方面动会破坏在用页面。（commit 3303b24）
 
 ### Phase 2 — 测序模块拆分 + 代次感知 · 里程碑 v0.2 内
 
