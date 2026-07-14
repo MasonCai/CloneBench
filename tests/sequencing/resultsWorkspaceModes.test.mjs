@@ -9,17 +9,18 @@ import { test } from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("sequencing workspace separates data, analysis, and results", async () => {
+test("sequencing data and task surfaces use separate routes and DOM branches", async () => {
   const source = await read("../../src/pages/SequencingResults/index.tsx");
+  const style = await read("../../src/pages/SequencingResults/style.css");
 
-  assert.match(
-    source,
-    /type WorkspaceMode = "data" \| "analysis" \| "results"/,
-  );
-  assert.match(source, /useState<WorkspaceMode>\("data"\)/);
-  assert.match(source, /role="tablist"/);
-  assert.match(source, /sequencingResults\.tabs\.\$\{mode\}/);
-  assert.match(source, /setActiveMode\("results"\)/);
+  assert.match(source, /type SequencingSurface = "data" \| "task"/);
+  assert.match(source, /surface === "data"/);
+  assert.match(source, /surface === "task" && taskView === "setup"/);
+  assert.match(source, /surface === "task" && taskView === "results"/);
+  assert.match(source, /history\.push\("\/tasks\/new\/sequencing"/);
+  assert.match(source, /history\.push\("\/data\/sequencing"/);
+  assert.doesNotMatch(source, /is-mode-\$\{/);
+  assert.doesNotMatch(style, /\.is-mode-(?:data|analysis|results)/);
 });
 
 test("result evidence is split into focused secondary views", async () => {
@@ -57,14 +58,13 @@ test("data mode separates scalable file management from sample grouping", async 
   assert.match(overview, /selectedIds/);
 });
 
-test("mode-specific primary actions stay on their owning surfaces", async () => {
+test("surface-specific primary actions stay on their owning routes", async () => {
   const source = await read("../../src/pages/SequencingResults/index.tsx");
 
-  assert.match(source, /activeMode === "data"/);
-  assert.match(source, /activeMode === "analysis"/);
-  assert.match(source, /activeMode === "results"/);
+  assert.match(source, /sequencingResults\.action\.createTask/);
   assert.match(source, /sequencingResults\.action\.reviewData/);
   assert.match(source, /sequencingResults\.action\.reanalyze/);
+  assert.match(source, /sequencingDraft/);
 });
 
 test("sequencing method suggestions gate unsupported raw-read analysis honestly", async () => {

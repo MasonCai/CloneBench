@@ -1825,6 +1825,12 @@ const langs = {
   "sequencingResults.title": "Sequencing",
   "sequencingResults.subtitle":
     "Manage local sequencing data, run reference comparisons, and review analysis evidence",
+  "sequencingResults.dataPage.title": "Sequencing data",
+  "sequencingResults.dataPage.subtitle":
+    "Organize this session's reference, result files, and sample groups before creating an analysis task",
+  "sequencingResults.taskPage.title": "Sequencing analysis task",
+  "sequencingResults.taskPage.subtitle":
+    "Run deterministic local comparisons and review each sample's verdict and evidence",
   "sequencingResults.tabs.label": "Sequencing workspace modes",
   "sequencingResults.tabs.data": "Data",
   "sequencingResults.tabs.analysis": "Analysis",
@@ -1857,6 +1863,7 @@ const langs = {
   "sequencingResults.readiness.missing": "Missing",
   "sequencingResults.action.reviewData": "Review data",
   "sequencingResults.action.reanalyze": "Adjust and reanalyze",
+  "sequencingResults.action.createTask": "Create analysis task",
   "sequencingResults.resultTabs.label": "Result content",
   "sequencingResults.resultTabs.overview": "Overview",
   "sequencingResults.resultTabs.alignment": "Alignment",
@@ -1986,7 +1993,7 @@ const langs = {
   "sequencingResults.nextStep.addReads":
     "Add AB1 traces or FASTA / GenBank result sequences.",
   "sequencingResults.nextStep.run":
-    "Confirm the reference topology, then run the local comparison.",
+    "Confirm the reference topology, then create a separate analysis task.",
   "sequencingResults.nextStep.running":
     "This batch is being analyzed locally. Please wait.",
   "sequencingResults.nextStep.fix":

@@ -13,13 +13,16 @@ test("desktop workspaces stay in the release entry graph", async () => {
   assert.match(router, /import Library from "@\/pages\/Library"/);
   assert.doesNotMatch(router, /lazy\(\(\) => import\(/);
   assert.doesNotMatch(router, /<Suspense/);
-  for (const page of ["Editor", "SequencingResults", "Tools"]) {
-    assert.match(
-      router,
-      new RegExp(`render=\\{\\(routeProps: RouteRenderProps\\) =>`),
-    );
-    assert.match(router, new RegExp(`<${page} \\{\\.\\.\\.routeProps\\} \\/>`));
-  }
+  assert.match(router, /<Editor \{\.\.\.routeProps\} \/>/);
+  assert.match(router, /<Tools \{\.\.\.routeProps\} \/>/);
+  assert.match(
+    router,
+    /<SequencingResults \{\.\.\.routeProps\} surface="data" \/>/,
+  );
+  assert.match(
+    router,
+    /<SequencingResults \{\.\.\.routeProps\} surface="task" \/>/,
+  );
 });
 
 test("the global store does not import the OVE UI barrel", async () => {

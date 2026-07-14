@@ -1768,6 +1768,12 @@ const langs = {
   "sequencingResults.title": "测序",
   "sequencingResults.subtitle":
     "管理本地测序数据、运行参考比对并复核分析证据",
+  "sequencingResults.dataPage.title": "测序数据",
+  "sequencingResults.dataPage.subtitle":
+    "整理当前会话的参考、结果文件和样本分组，再创建独立分析任务",
+  "sequencingResults.taskPage.title": "测序分析任务",
+  "sequencingResults.taskPage.subtitle":
+    "在本机运行确定性比对，并逐样本复核判定与证据",
   "sequencingResults.tabs.label": "测序工作区模式",
   "sequencingResults.tabs.data": "数据",
   "sequencingResults.tabs.analysis": "分析",
@@ -1799,6 +1805,7 @@ const langs = {
   "sequencingResults.readiness.missing": "缺失",
   "sequencingResults.action.reviewData": "检查数据",
   "sequencingResults.action.reanalyze": "调整并重新分析",
+  "sequencingResults.action.createTask": "创建分析任务",
   "sequencingResults.resultTabs.label": "结果内容",
   "sequencingResults.resultTabs.overview": "概览",
   "sequencingResults.resultTabs.alignment": "比对",
@@ -1917,7 +1924,7 @@ const langs = {
   "sequencingResults.nextStep.import": "导入一组文件，或分别选择参考和结果序列。",
   "sequencingResults.nextStep.bind": "为当前结果文件选择参考设计。",
   "sequencingResults.nextStep.addReads": "添加 AB1 峰图、FASTA 或 GenBank 结果序列。",
-  "sequencingResults.nextStep.run": "确认参考拓扑，然后开始本地比对。",
+  "sequencingResults.nextStep.run": "确认参考拓扑，然后创建一条独立分析任务。",
   "sequencingResults.nextStep.running": "正在本机分析当前批次，请稍候。",
   "sequencingResults.nextStep.fix": "检查参考文件和拓扑设置后重新分析。",
   "sequencingResults.nextStep.reviewDifferences": "查看差异位点和逐 read 证据。",

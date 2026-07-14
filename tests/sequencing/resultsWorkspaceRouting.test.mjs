@@ -7,11 +7,19 @@ import test from "node:test";
 const read = (path) =>
   readFile(new URL(path, import.meta.url), { encoding: "utf8" });
 
-test("legacy verification links enter the sequencing workspace", async () => {
+test("data and task routes own separate sequencing responsibilities", async () => {
   const router = await read("../../src/router/index.tsx");
+  assert.match(router, /path="\/data\/sequencing"/);
+  assert.match(router, /surface="data"/);
+  assert.match(router, /path="\/tasks\/new\/sequencing"/);
+  assert.match(router, /surface="task"/);
   assert.match(
     router,
-    /<Redirect exact from="\/verify" to="\/sequencing-results" \/>/,
+    /<Redirect exact from="\/verify" to="\/data\/sequencing" \/>/,
+  );
+  assert.match(
+    router,
+    /from="\/sequencing-results"[\s\S]*to="\/data\/sequencing"/,
   );
 });
 

@@ -48,8 +48,8 @@ const isGroup = (entry: NavEntry): entry is NavGroup => "children" in entry;
 
 // The Data umbrella groups the sequence library, sequencing data, and (pending
 // local storage) attachments; Tasks and Tools sit beside it as peers. See
-// docs/DATA_TASKS_TOOLS_IA.md §4. The child pages keep their own routes — this
-// only expresses the umbrella in navigation, not a physical page merge.
+// docs/DATA_TASKS_TOOLS_IA.md §4. Sequencing assets now live under the physical
+// Data route; running and reviewing analyses live under Tasks.
 const NAV: NavEntry[] = [
   {
     id: "data",
@@ -63,7 +63,7 @@ const NAV: NavEntry[] = [
       },
       {
         id: "sequencing",
-        path: "/sequencing-results",
+        path: "/data/sequencing",
         icon: "timeline-events",
         labelKey: "rail.sequencing",
         feature: true,

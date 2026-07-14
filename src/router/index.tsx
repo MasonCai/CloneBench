@@ -10,13 +10,20 @@ import {
 import Editor from "@/pages/Editor";
 import Library from "@/pages/Library";
 import LicensePage from "@/pages/License";
+import type { SequencingDraft } from "@/pages/SequencingResults";
 import SequencingResults from "@/pages/SequencingResults";
 import Tasks from "@/pages/Tasks";
 import Tools from "@/pages/Tools";
 
 type RouteRenderProps = {
-  history: { push: (path: string) => void; replace: (path: string) => void };
-  location: { search: string };
+  history: {
+    push: (path: string, state?: { sequencingDraft?: SequencingDraft }) => void;
+    replace: (path: string) => void;
+  };
+  location: {
+    search: string;
+    state?: { sequencingDraft?: SequencingDraft };
+  };
   match: { params: { id?: string } };
 };
 
@@ -44,9 +51,16 @@ const Routes = () => {
           />
           <Route
             exact
-            path="/sequencing-results"
+            path="/data/sequencing"
             render={(routeProps: RouteRenderProps) => (
-              <SequencingResults {...routeProps} />
+              <SequencingResults {...routeProps} surface="data" />
+            )}
+          />
+          <Route
+            exact
+            path="/tasks/new/sequencing"
+            render={(routeProps: RouteRenderProps) => (
+              <SequencingResults {...routeProps} surface="task" />
             )}
           />
           <Route
@@ -59,9 +73,12 @@ const Routes = () => {
             path="/tools"
             render={(routeProps: RouteRenderProps) => <Tools {...routeProps} />}
           />
-          {/* Compatibility for bookmarks created before the sequencing workspace
-              replaced the standalone verification page. */}
-          <Redirect exact from="/verify" to="/sequencing-results" />
+          <Redirect exact from="/data" to="/library" />
+          <Redirect exact from="/data/library" to="/library" />
+          {/* Compatibility for bookmarks created before Data and Tasks became
+              separate sequencing surfaces. */}
+          <Redirect exact from="/sequencing-results" to="/data/sequencing" />
+          <Redirect exact from="/verify" to="/data/sequencing" />
           <Route
             path="/editor/:id"
             render={(routeProps: RouteRenderProps) => (

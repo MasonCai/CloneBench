@@ -199,7 +199,7 @@ const Tasks = ({ history }: TasksProps) => {
         <Button
           intent="primary"
           icon="timeline-events"
-          onClick={() => history.push("/sequencing-results")}
+          onClick={() => history.push("/data/sequencing")}
         >
           {langFormat("tasksPage.empty.action")}
         </Button>
