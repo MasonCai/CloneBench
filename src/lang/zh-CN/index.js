@@ -1806,6 +1806,21 @@ const langs = {
   "sequencingResults.action.reviewData": "检查数据",
   "sequencingResults.action.reanalyze": "调整并重新分析",
   "sequencingResults.action.createTask": "创建分析任务",
+  "sequencingResults.promotion.title": "把观测序列提升为库条目",
+  "sequencingResults.promotion.badge": "无参考闭环",
+  "sequencingResults.promotion.body":
+    "当前未绑定参考，且 {file} 是一条共识序列。可按当前拓扑设置（{topology}）保存到序列库；保存后它会成为可版本化、可编辑的序列，而不会与自身做无意义比对。",
+  "sequencingResults.promotion.desktopOnly":
+    "序列库仅在桌面版可用；浏览器预览不会写入本地数据。",
+  "sequencingResults.promotion.action": "提升到序列库",
+  "sequencingResults.promotion.success": "已将 {name} 保存到序列库",
+  "sequencingResults.promotion.error.missing": "共识序列已不在当前批次中。",
+  "sequencingResults.promotion.error.blocked":
+    "该文件未通过结构化解析，未写入序列库。请在序列库的批量导入中复核格式。",
+  "sequencingResults.promotion.error.multiple_records":
+    "该文件包含多条序列，不能自动选择其中一条。请用序列库批量导入逐条复核。",
+  "sequencingResults.promotion.error.review_required":
+    "解析器发现可能丢失信息的警告。为避免静默改写序列，请用序列库批量导入复核。",
   "sequencingResults.resultTabs.label": "结果内容",
   "sequencingResults.resultTabs.overview": "概览",
   "sequencingResults.resultTabs.alignment": "比对",

@@ -15,6 +15,10 @@ import {
 import SideRail from "@/components/SideRail";
 import exampleSequenceData from "@/exampleData/exampleSequenceData";
 import {
+  prepareConsensusPromotion,
+  selectConsensusPromotionCandidate,
+} from "@/features/sequencing/consensusPromotion.js";
+import {
   singleReadResultForEditor,
   stageSequencingEditorHandoff,
 } from "@/features/sequencing/editorHandoff.js";
@@ -75,6 +79,7 @@ import {
 import { sequenceChecksum } from "@/features/tools/resultArtifactContext.js";
 import { langFormat } from "@/lang";
 import {
+  type CreateSequenceInput,
   isTauri,
   libraryClient,
   type SequenceRecord,
@@ -82,6 +87,7 @@ import {
   type VerificationRecordSummary,
 } from "@/services/tauri/libraryClient";
 
+import ConsensusPromotionCard from "./ConsensusPromotionCard";
 import SangerQualityOverview from "./SangerQualityOverview";
 import type { SangerTrimSelection } from "./sangerTrimTypes";
 import type { GroupingReview } from "./SequencingSuggestions";
@@ -130,6 +136,14 @@ type SampleRun = {
   warningCodes: string[];
 };
 type SampleRunPlan = Omit<SampleRun, "consequences" | "result">;
+type ConsensusPromotionPreparation =
+  | { ok: true; input: CreateSequenceInput; renamed: boolean }
+  | { ok: false; reason: string };
+const preparePromotion = prepareConsensusPromotion as unknown as (input: {
+  circular: boolean;
+  existingNames: string[];
+  source: PickedFile;
+}) => Promise<ConsensusPromotionPreparation>;
 const asPickedFile = (file: File): PickedFile => ({
   name: file.name,
   content: file,
@@ -321,6 +335,8 @@ const SequencingResults = ({
   );
   const [sampleRuns, setSampleRuns] = useState<SampleRun[]>([]);
   const [selectedSampleId, setSelectedSampleId] = useState("");
+  const [promotingConsensus, setPromotingConsensus] = useState(false);
+  const [promotionError, setPromotionError] = useState<string | null>(null);
   const groupingFingerprint = useRef(
     initialDraft?.groupingReview
       ? JSON.stringify(initialDraft.groupingReview)
@@ -407,6 +423,13 @@ const SequencingResults = ({
   }, [activeReads, reference, referenceName, refSource, result]);
   const hasReference =
     refSource === "file" ? Boolean(reference) : Boolean(libraryRefId);
+  const consensusPromotionCandidate = useMemo(
+    () =>
+      selectConsensusPromotionCandidate(reads, {
+        hasReference,
+      }) as PickedFile | null,
+    [hasReference, reads],
+  );
   const modality = useMemo(
     () =>
       suggestSequencingModality([
@@ -491,6 +514,7 @@ const SequencingResults = ({
     setTrimEditing(false);
     setSampleRuns([]);
     setSelectedSampleId("");
+    setPromotionError(null);
   }, [runGuard]);
 
   const handleGroupingReviewChange = useCallback(
@@ -585,6 +609,64 @@ const SequencingResults = ({
       groupingFingerprint.current = "";
     }
     resetAnalysis();
+  };
+
+  const promoteConsensus = async () => {
+    if (!desktopRuntime || !consensusPromotionCandidate) return;
+    setPromotingConsensus(true);
+    setPromotionError(null);
+    try {
+      const prepared = await preparePromotion({
+        circular,
+        existingNames: libRefs.map((record) => record.name),
+        source: consensusPromotionCandidate,
+      });
+      if (!prepared.ok) {
+        setPromotionError(
+          langFormat(`sequencingResults.promotion.error.${prepared.reason}`),
+        );
+        return;
+      }
+
+      const created = await libraryClient.create(prepared.input);
+      const summary: SequenceSummary = {
+        id: created.id,
+        name: created.name,
+        circular: created.circular,
+        length: created.sequence.length,
+        folderId: created.folderId,
+        tags: created.tags,
+        formatOrigin: created.formatOrigin,
+        updatedAt: created.updatedAt,
+        lastOpenedAt: created.lastOpenedAt,
+      };
+      resetAnalysis();
+      setLibRefs((current) =>
+        [...current.filter((record) => record.id !== summary.id), summary].sort(
+          (left, right) => left.name.localeCompare(right.name),
+        ),
+      );
+      setRefSource("library");
+      setLibraryRefId(created.id);
+      setReference(null);
+      setReads([]);
+      setGroupingReview(null);
+      groupingFingerprint.current = "";
+      setCircular(created.circular);
+      window.toastr?.success?.(
+        langFormat("sequencingResults.promotion.success", {
+          name: created.name,
+        }),
+      );
+    } catch (promotionFailure) {
+      setPromotionError(
+        promotionFailure instanceof Error
+          ? promotionFailure.message
+          : String(promotionFailure),
+      );
+    } finally {
+      setPromotingConsensus(false);
+    }
   };
 
   // One-click demo: verify the bundled example plasmid against two SYNTHETIC
@@ -1425,6 +1507,16 @@ const SequencingResults = ({
 
             {surface === "data" ? (
               <>
+                {consensusPromotionCandidate ? (
+                  <ConsensusPromotionCard
+                    circular={circular}
+                    desktopRuntime={desktopRuntime}
+                    error={promotionError}
+                    fileName={consensusPromotionCandidate.name}
+                    onPromote={() => void promoteConsensus()}
+                    promoting={promotingConsensus}
+                  />
+                ) : null}
                 <WorkspaceOverview
                   hasReference={hasReference}
                   libraryReference={refSource === "library"}

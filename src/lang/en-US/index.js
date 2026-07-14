@@ -1864,6 +1864,22 @@ const langs = {
   "sequencingResults.action.reviewData": "Review data",
   "sequencingResults.action.reanalyze": "Adjust and reanalyze",
   "sequencingResults.action.createTask": "Create analysis task",
+  "sequencingResults.promotion.title": "Promote the observed sequence",
+  "sequencingResults.promotion.badge": "No-reference workflow",
+  "sequencingResults.promotion.body":
+    "No reference is bound and {file} is one consensus sequence. Save it to the Library using the current topology ({topology}); it becomes a versioned, editable sequence instead of being compared with itself.",
+  "sequencingResults.promotion.desktopOnly":
+    "The Library is available in the desktop app. Browser preview never writes local data.",
+  "sequencingResults.promotion.action": "Promote to Library",
+  "sequencingResults.promotion.success": "Saved {name} to the Library",
+  "sequencingResults.promotion.error.missing":
+    "The consensus sequence is no longer in this batch.",
+  "sequencingResults.promotion.error.blocked":
+    "Structured parsing did not accept this file, so nothing was written. Review its format through Library batch import.",
+  "sequencingResults.promotion.error.multiple_records":
+    "This file contains multiple sequences, so CloneBench will not choose one automatically. Review them through Library batch import.",
+  "sequencingResults.promotion.error.review_required":
+    "The parser reported possible information loss. Review the file through Library batch import to avoid silently changing the sequence.",
   "sequencingResults.resultTabs.label": "Result content",
   "sequencingResults.resultTabs.overview": "Overview",
   "sequencingResults.resultTabs.alignment": "Alignment",
