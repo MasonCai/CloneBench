@@ -870,6 +870,81 @@
   border-bottom: 1px solid var(--ibf-border);
 }
 
+.ibf-seq-results__sample-matrix {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-surface);
+}
+
+.ibf-seq-results__sample-matrix .ibf-seq-results__section-title {
+  align-items: flex-start;
+}
+
+.ibf-seq-results__sample-matrix h2,
+.ibf-seq-results__sample-matrix p {
+  margin: 0;
+}
+
+.ibf-seq-results__sample-matrix p {
+  margin-top: 3px;
+  color: var(--ibf-muted);
+  font-size: 11.5px;
+}
+
+.ibf-seq-results__sample-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 7px;
+}
+
+.ibf-seq-results__sample-list > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 10px;
+  color: var(--ibf-ink);
+  border: 1px solid var(--ibf-border);
+  border-radius: 7px;
+  background: var(--ibf-canvas);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ibf-seq-results__sample-list > button:hover,
+.ibf-seq-results__sample-list > button.is-active {
+  border-color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
+}
+
+.ibf-seq-results__sample-list > button:focus-visible {
+  outline: 2px solid var(--ibf-accent);
+  outline-offset: 2px;
+}
+
+.ibf-seq-results__sample-list span,
+.ibf-seq-results__sample-list strong,
+.ibf-seq-results__sample-list small {
+  display: block;
+  min-width: 0;
+}
+
+.ibf-seq-results__sample-list strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-seq-results__sample-list small {
+  margin-top: 3px;
+  color: var(--ibf-muted);
+  font-size: 10.5px;
+}
+
 .ibf-seq-results__data-tabs {
   display: flex;
   align-items: center;
@@ -895,6 +970,7 @@
 .ibf-seq-results.is-mode-data
   .ibf-seq-results__setup-step.is-settings,
 .ibf-seq-results.is-mode-data .ibf-seq-results__analysis-summary,
+.ibf-seq-results.is-mode-data .ibf-seq-results__sample-matrix,
 .ibf-seq-results.is-mode-data .ibf-seq-results__result-tabs,
 .ibf-seq-results.is-mode-data .ibf-seq-results__synthetic-notice,
 .ibf-seq-results.is-mode-data .ibf-seq-results__headline,
@@ -923,6 +999,7 @@
 .ibf-seq-results.is-mode-analysis .ibf-seq-overview,
 .ibf-seq-results.is-mode-analysis .ibf-seq-intel--suggestions,
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__result-tabs,
+.ibf-seq-results.is-mode-analysis .ibf-seq-results__sample-matrix,
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__synthetic-notice,
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__headline,
 .ibf-seq-results.is-mode-analysis .ibf-seq-results__empty-state,

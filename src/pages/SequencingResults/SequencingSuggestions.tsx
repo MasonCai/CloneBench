@@ -20,6 +20,7 @@ type SuggestionFile = {
 };
 
 type SequencingSuggestionsProps = {
+  onReviewChange?: (review: GroupingReview) => void;
   reads: SuggestionFile[];
 };
 
@@ -53,8 +54,13 @@ type ReviewGroup = {
   source: string;
   status: string;
 };
-type GroupingReview = {
+export type GroupingReview = {
   audit: Array<{ outcome: string }>;
+  files: Array<{
+    fileId: string;
+    metadata: { name: string; size?: number | null };
+  }>;
+  freshness: { reasonCodes: string[]; status: string };
   groups: ReviewGroup[];
   schemaVersion: number;
 };
@@ -81,7 +87,10 @@ const statusKey = (status?: string): string => {
   return "sequencingResults.suggestions.status.pending";
 };
 
-const SequencingSuggestions = ({ reads }: SequencingSuggestionsProps) => {
+const SequencingSuggestions = ({
+  onReviewChange,
+  reads,
+}: SequencingSuggestionsProps) => {
   const suggestion = useMemo<SuggestionResult>(
     () =>
       suggestSequencingSampleGroups(
@@ -98,6 +107,10 @@ const SequencingSuggestions = ({ reads }: SequencingSuggestionsProps) => {
     setEditor(null);
     setBlockedGroupId(null);
   }, [suggestion]);
+
+  useEffect(() => {
+    if (review) onReviewChange?.(review);
+  }, [onReviewChange, review]);
 
   const filesById = useMemo(
     () => new Map(suggestion.files.map((file) => [file.fileId, file])),

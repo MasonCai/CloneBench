@@ -87,3 +87,17 @@ test("sequencing method suggestions gate unsupported raw-read analysis honestly"
   assert.match(source, /\.fastq,\.fq,\.gz/);
   assert.match(source, /sequencingResults\.analysis\.plannedBody/);
 });
+
+test("confirmed sample groups create independent selectable verdicts", async () => {
+  const source = await read("../../src/pages/SequencingResults/index.tsx");
+  const suggestions = await read(
+    "../../src/pages/SequencingResults/SequencingSuggestions.tsx",
+  );
+
+  assert.match(source, /buildSampleAnalysisPlan/);
+  assert.match(source, /samplePlan\.plans as SampleRunPlan\[\]/);
+  assert.match(source, /Promise\.all/);
+  assert.match(source, /sequencingResults\.samples\.matrixTitle/);
+  assert.match(source, /selectSampleRun\(sample\)/);
+  assert.match(suggestions, /onReviewChange\?\.\(review\)/);
+});

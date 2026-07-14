@@ -1834,6 +1834,15 @@ const langs = {
   "sequencingResults.observation.reference": "参考序列",
   "sequencingResults.observation.mixed": "混合类型",
   "sequencingResults.observation.unknown": "尚未识别",
+  "sequencingResults.samples.reviewRequired":
+    "检测到多个样本。请在“样本分组”中逐组确认后再开始分析，避免把不同样本合成一个判定。",
+  "sequencingResults.samples.reviewTitle": "需要确认样本分组",
+  "sequencingResults.samples.matrixTitle": "逐样本判定",
+  "sequencingResults.samples.matrixSubtitle":
+    "每个已确认样本独立运行；选择一个样本查看其比对、质量和变异证据。",
+  "sequencingResults.samples.count": "{count} 个样本",
+  "sequencingResults.samples.readCount": "{count} 个结果文件",
+  "sequencingResults.samples.unnamed": "未命名样本",
   "sequencingResults.refSource.label": "参考",
   "sequencingResults.refSource.file": "从文件",
   "sequencingResults.refSource.library": "从序列库",

@@ -1894,6 +1894,15 @@ const langs = {
   "sequencingResults.observation.reference": "Reference sequence",
   "sequencingResults.observation.mixed": "Mixed types",
   "sequencingResults.observation.unknown": "Not identified",
+  "sequencingResults.samples.reviewRequired":
+    "Multiple samples were detected. Review every sample group before analysis so different samples are never merged into one verdict.",
+  "sequencingResults.samples.reviewTitle": "Sample grouping needs review",
+  "sequencingResults.samples.matrixTitle": "Per-sample verdicts",
+  "sequencingResults.samples.matrixSubtitle":
+    "Each confirmed sample runs independently. Select a sample to review its alignment, quality, and variant evidence.",
+  "sequencingResults.samples.count": "{count} samples",
+  "sequencingResults.samples.readCount": "{count} result files",
+  "sequencingResults.samples.unnamed": "Unnamed sample",
   "sequencingResults.refSource.label": "Reference",
   "sequencingResults.refSource.file": "From file",
   "sequencingResults.refSource.library": "From library",
