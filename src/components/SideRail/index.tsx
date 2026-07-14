@@ -15,14 +15,14 @@ import { licenseStatusKey } from "@/features/licensing/licenseLabels";
 import { useLicenseStatus } from "@/features/licensing/useLicenseStatus";
 import { langFormat } from "@/lang";
 
-// Persistent left navigation shell shared by the Library / Verify / Tools
+// Persistent left navigation shell shared by the Library / Sequencing / Tools
 // workspaces, with a compact editor mode for continuity while editing. The rail
 // owns app-level navigation, a collapsible width, and the bottom user/account
 // hub (language, theme, license center, plus any page-scoped maintenance injected via
 // `menuItems`). Pages render their own content in the right pane and may inject
 // a contextual section via `children` (e.g. the Library folder list).
 
-export type RailModule = "library" | "verify" | "tools";
+export type RailModule = "library" | "sequencing" | "tools";
 
 export const APP_NAME = "CloneBench";
 
@@ -42,10 +42,10 @@ const NAV: NavItem[] = [
     labelKey: "rail.library",
   },
   {
-    id: "verify",
+    id: "sequencing",
     path: "/sequencing-results",
-    icon: "tick-circle",
-    labelKey: "rail.verify",
+    icon: "timeline-events",
+    labelKey: "rail.sequencing",
     feature: true,
   },
   { id: "tools", path: "/tools", icon: "wrench", labelKey: "rail.tools" },

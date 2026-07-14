@@ -2,7 +2,7 @@
 //
 // Fixture source/license: project-authored UI keys only (CC0/no sequence data).
 // This protects the result-file-first surface from drifting out of bilingual
-// coverage while it remains separate from the editor Verify dock.
+// coverage while it remains separate from the editor comparison dock.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -11,6 +11,7 @@ import zhCN from "../../src/lang/zh-CN/index.js";
 
 const REQUIRED_KEYS = [
   "library.action.results",
+  "rail.sequencing",
   "sequencingResults.title",
   "sequencingResults.subtitle",
   "sequencingResults.back",
@@ -43,6 +44,11 @@ const REQUIRED_KEYS = [
   "sequencingResults.col.status",
   "sequencingResults.col.range",
   "sequencingResults.col.identity",
+  "sequencingResults.col.action",
+  "sequencingResults.openInEditor",
+  "sequencingResults.openInEditorDone",
+  "sequencingResults.openInEditorStale",
+  "sequencingResults.openInEditorError",
   "sequencingResults.reads.title",
   "sequencingResults.variants.title",
   "sequencingResults.warnings.title",
@@ -72,6 +78,15 @@ test("sequencing results workspace keys exist in every supported language", () =
     assert.notEqual(enUS[key], "", `empty en-US ${key}`);
     assert.notEqual(zhCN[key], "", `empty zh-CN ${key}`);
   }
+});
+
+test("workspace copy names only the file classes currently supported", () => {
+  assert.equal(enUS["sequencingResults.title"], "Sequencing results");
+  assert.equal(zhCN["sequencingResults.title"], "测序结果");
+  assert.doesNotMatch(enUS["sequencingResults.subtitle"], /NGS|Nanopore/i);
+  assert.doesNotMatch(zhCN["sequencingResults.subtitle"], /二代|Nanopore/i);
+  assert.equal(enUS["rail.sequencing"], "Sequencing");
+  assert.equal(zhCN["rail.sequencing"], "测序");
 });
 
 test("sequencing results interpolation placeholders are preserved", () => {

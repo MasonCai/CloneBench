@@ -343,12 +343,37 @@ export const coveredRangesFromVerificationEvidence = (evidence) => {
     ) {
       continue;
     }
-    const start = Math.max(0, Math.min(length - 1, read.refStart));
-    const end = Math.max(0, Math.min(length - 1, read.refEnd));
-    if (circular && (read.crossesOrigin || end < start)) {
-      ranges.push({ start, end: length - 1 }, { start: 0, end });
-    } else if (end >= start) {
-      ranges.push({ start, end });
+    const rawStart = read.refStart;
+    const rawEnd = read.refEnd;
+    // Alignment evidence uses half-open [refStart, refEnd) coordinates; map
+    // tracks use inclusive ends, so subtract one only after splitting wraps.
+    if (circular) {
+      const start = ((rawStart % length) + length) % length;
+      const span =
+        read.crossesOrigin && rawEnd <= rawStart
+          ? length - start + rawEnd
+          : rawEnd - rawStart;
+      if (span <= 0) continue;
+      if (span >= length) {
+        ranges.push({ start: 0, end: length - 1 });
+        continue;
+      }
+      const endExclusive = start + span;
+      if (endExclusive <= length) {
+        ranges.push({ start, end: endExclusive - 1 });
+      } else {
+        ranges.push(
+          { start, end: length - 1 },
+          { start: 0, end: (endExclusive % length) - 1 },
+        );
+      }
+      continue;
+    }
+
+    const start = Math.max(0, Math.min(length, rawStart));
+    const endExclusive = Math.max(0, Math.min(length, rawEnd));
+    if (endExclusive > start) {
+      ranges.push({ start, end: endExclusive - 1 });
     }
   }
   const sorted = ranges.sort((a, b) => a.start - b.start || a.end - b.end);

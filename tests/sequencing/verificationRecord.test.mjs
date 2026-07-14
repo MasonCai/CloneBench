@@ -239,11 +239,32 @@ test("saved read summaries rebuild deterministic coverage ranges without raw ali
       referenceLength: 20,
       reads: [
         { aligned: true, refStart: 2, refEnd: 8 },
-        { aligned: true, refStart: 7, refEnd: 12 },
         { aligned: false, refStart: 0, refEnd: 19 },
       ],
     }),
-    [{ start: 2, end: 12 }],
+    [{ start: 2, end: 7 }],
+  );
+  assert.deepEqual(
+    coveredRangesFromVerificationEvidence({
+      circular: false,
+      referenceLength: 20,
+      reads: [
+        { aligned: true, refStart: 2, refEnd: 8 },
+        { aligned: true, refStart: 8, refEnd: 12 },
+      ],
+    }),
+    [{ start: 2, end: 11 }],
+  );
+  assert.deepEqual(
+    coveredRangesFromVerificationEvidence({
+      circular: true,
+      referenceLength: 20,
+      reads: [{ aligned: true, crossesOrigin: true, refStart: 17, refEnd: 23 }],
+    }),
+    [
+      { start: 0, end: 2 },
+      { start: 17, end: 19 },
+    ],
   );
   assert.deepEqual(
     coveredRangesFromVerificationEvidence({
@@ -252,8 +273,16 @@ test("saved read summaries rebuild deterministic coverage ranges without raw ali
       reads: [{ aligned: true, crossesOrigin: true, refStart: 17, refEnd: 3 }],
     }),
     [
-      { start: 0, end: 3 },
+      { start: 0, end: 2 },
       { start: 17, end: 19 },
     ],
+  );
+  assert.deepEqual(
+    coveredRangesFromVerificationEvidence({
+      circular: true,
+      referenceLength: 20,
+      reads: [{ aligned: true, refStart: 7, refEnd: 27 }],
+    }),
+    [{ start: 0, end: 19 }],
   );
 });

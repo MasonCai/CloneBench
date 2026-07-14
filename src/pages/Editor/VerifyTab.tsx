@@ -20,9 +20,9 @@ import ToolInputContextHeader, {
   type ToolInputContext,
 } from "./ToolInputContextHeader";
 
-// Dock "Verify" tab. The OPEN design in the editor is the reference: we wrap its
-// sequence as a FASTA File, run the pure parse -> verify pipeline against the
-// picked read files, then hand the verdict to the editor, which renders the read
+// Dock comparison tab. The OPEN design in the editor is the reference: we wrap
+// its sequence as a FASTA File, run the pure comparison pipeline against one
+// picked consensus/read sequence, then hand the result to the editor, which renders the read
 // tracks (OVE AlignmentView) + verdict in a panel. No biology is computed here —
 // it only consumes verifySequencing + the sequencingToAlignmentTracks adapter.
 
@@ -90,6 +90,9 @@ export const verdictMeta = (
     return { mod: "fail", icon: "error", labelKey: "verify.verdict.fail" };
   return { mod: "warn", icon: "warning-sign", labelKey: "verify.verdict.warn" };
 };
+
+const savedVerdictLabel = (verdict: string) =>
+  langFormat(verdictMeta(verdict, verdict === "BLOCKED").labelKey);
 
 const VerifyTab = ({
   store,
@@ -164,9 +167,8 @@ const VerifyTab = ({
     onClearAlignment();
   };
   const pickReads = (list: FileList | null) => {
-    const files = list
-      ? Array.from(list).map((f) => ({ name: f.name, content: f }))
-      : [];
+    const file = list?.item(0) ?? null;
+    const files = file ? [{ name: file.name, content: file }] : [];
     setReads(files);
     setSyntheticDemo(false);
     reset();
@@ -240,11 +242,10 @@ const VerifyTab = ({
     }
   };
 
-  // Two clearly-labeled SYNTHETIC demo reads derived from the open design, so a
-  // new user sees the verdict engine work out-of-the-box: one clean read (clean
-  // coverage) and one with a single introduced substitution, so a variant is
-  // called and rendered on the map with a non-PASS verdict. This is demo
-  // scaffolding, not real sequencing data — the filenames say "synthetic".
+  // One clearly-labeled SYNTHETIC sequence derived from the open design with a
+  // single introduced substitution. It exercises the same single-sequence
+  // comparison contract as a real consensus/read without pretending to be
+  // instrument output.
   const loadExample = () => {
     const design = designOf();
     if (!design.sequence) {
@@ -253,13 +254,6 @@ const VerifyTab = ({
       return;
     }
     const seq = design.sequence;
-    const cleanStart = 0;
-    const cleanWindow = seq.slice(cleanStart, cleanStart + 600) || seq;
-    const clean = asFile(
-      "example-synthetic-clean.fasta",
-      `>example-synthetic-clean\n${cleanWindow}\n`,
-    );
-
     const varStart = Math.max(0, Math.min(800, seq.length - 400));
     const varBases = (seq.slice(varStart, varStart + 500) || seq).split("");
     const mid = Math.floor(varBases.length / 2);
@@ -272,9 +266,8 @@ const VerifyTab = ({
       `>example-synthetic-variant\n${varBases.join("")}\n`,
     );
 
-    const demoReads = [clean, variant];
+    const demoReads = [variant];
     const demoChromatograms = {
-      "example-synthetic-clean": syntheticChromatogram(cleanWindow),
       "example-synthetic-variant": syntheticChromatogram(varBases.join(""), {
         mixedPeaks: {
           [mid]: { base: seq[varStart + mid] ?? "A", ratio: 0.48 },
@@ -320,7 +313,6 @@ const VerifyTab = ({
       <label className={`ibf-verify-tab__pick${running ? " is-disabled" : ""}`}>
         <input
           type="file"
-          multiple
           hidden
           disabled={running}
           onChange={(e) => pickReads(e.currentTarget.files)}
@@ -431,7 +423,9 @@ const VerifyTab = ({
               }}
             >
               <span className={`is-${record.verdict.toLowerCase()}`}>
-                {loadingRecordId === record.id ? "…" : record.verdict}
+                {loadingRecordId === record.id
+                  ? "…"
+                  : savedVerdictLabel(record.verdict)}
               </span>
               <small>
                 v{record.sequenceVersion} · {Math.round(record.coverage * 100)}%
@@ -467,7 +461,7 @@ const VerifyTab = ({
             <dt>{langFormat("sequencingResults.saved.version")}</dt>
             <dd>v{selectedRecord.sequenceVersion}</dd>
             <dt>{langFormat("sequencingResults.col.verdict")}</dt>
-            <dd>{selectedRecord.verdict}</dd>
+            <dd>{savedVerdictLabel(selectedRecord.verdict)}</dd>
             <dt>{langFormat("sequencingResults.col.coverage")}</dt>
             <dd>{Math.round(selectedRecord.coverage * 100)}%</dd>
             <dt>{langFormat("sequencingResults.col.reads")}</dt>

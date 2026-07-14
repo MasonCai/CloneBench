@@ -86,7 +86,9 @@ const VerificationStatusLine = ({
       ? "library.verification.pass"
       : verdict === "fail"
         ? "library.verification.fail"
-        : "library.verification.warn";
+        : verdict === "blocked"
+          ? "library.verification.blocked"
+          : "library.verification.warn";
   return (
     <span
       className={`ibf-library__verification is-${verdict}${status.stale ? " is-stale" : ""}`}

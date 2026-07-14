@@ -53,8 +53,9 @@ const Routes = () => {
             path="/tools"
             render={(routeProps: RouteRenderProps) => <Tools {...routeProps} />}
           />
-          {/* /verify retired: verification now lives in the editor (dock Verify
-                tab + read-track panel). Old links fall through to the redirect. */}
+          {/* Compatibility for bookmarks created before the sequencing workspace
+              replaced the standalone verification page. */}
+          <Redirect exact from="/verify" to="/sequencing-results" />
           <Route
             path="/editor/:id"
             render={(routeProps: RouteRenderProps) => (

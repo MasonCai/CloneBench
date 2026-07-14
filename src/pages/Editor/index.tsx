@@ -47,6 +47,11 @@ import {
   exportCircularMap,
   exportLinearMap,
 } from "@/features/export/mapExportRuntime";
+import {
+  consumeSequencingEditorHandoff,
+  peekSequencingEditorHandoff,
+} from "@/features/sequencing/editorHandoff.js";
+import { sequencingToAlignmentTracks } from "@/features/sequencing/sequencingToAlignmentTracks.js";
 import { sequencingToMapTracks } from "@/features/sequencing/sequencingToMapTracks.js";
 import type { VerifyResult } from "@/features/sequencing/ui/types";
 import {
@@ -388,6 +393,21 @@ const draftTokenFromSearch = (search: string | undefined): string | null => {
   if (!search) return null;
   const token = new URLSearchParams(search).get("draft");
   return token && /^[a-z0-9-]+$/i.test(token) ? token : null;
+};
+
+const sequencingHandoffTokenFromSearch = (
+  search: string | undefined,
+): string | null => {
+  if (!search) return null;
+  const token = new URLSearchParams(search).get("sequencingHandoff");
+  return token && /^[a-z0-9-]+$/i.test(token) ? token : null;
+};
+
+const verificationVerdictLabel = (verdict: string): string => {
+  if (verdict === "PASS") return langFormat("verify.verdict.pass");
+  if (verdict === "FAIL") return langFormat("verify.verdict.fail");
+  if (verdict === "BLOCKED") return langFormat("verify.verdict.blocked");
+  return langFormat("verify.verdict.warn");
 };
 
 type EditorDraftPayload = {
@@ -890,6 +910,82 @@ const EditorPage = (props: EditorPageProps) => {
     },
     [id, props.history, props.location?.search],
   );
+
+  const sequencingHandoffToken = sequencingHandoffTokenFromSearch(
+    props.location?.search,
+  );
+  useEffect(() => {
+    if (!sequencingHandoffToken || documentLoadingRef.current) return;
+    const record = recordRef.current;
+    if (!record || record.id !== id) return;
+
+    const clearHandoffFromRoute = () => {
+      const params = new URLSearchParams(props.location?.search ?? "");
+      params.delete("sequencingHandoff");
+      params.set("panel", "verify");
+      props.history.replace(
+        `/editor/${encodeURIComponent(id)}?${params.toString()}`,
+      );
+    };
+    const handoff = peekSequencingEditorHandoff(sequencingHandoffToken, id);
+    if (!handoff) {
+      clearHandoffFromRoute();
+      window.toastr?.error?.(langFormat("sequencingResults.openInEditorError"));
+      return;
+    }
+    consumeSequencingEditorHandoff(sequencingHandoffToken, id);
+
+    const contextMatches =
+      record.version === handoff.sequenceVersion &&
+      documentContext.checksum === handoff.referenceChecksum &&
+      documentContext.circular === handoff.referenceCircular &&
+      documentContext.sequenceLength ===
+        handoff.result.evidence.referenceLength;
+    if (!contextMatches) {
+      clearHandoffFromRoute();
+      window.toastr?.warning?.(
+        langFormat("sequencingResults.openInEditorStale"),
+      );
+      return;
+    }
+
+    try {
+      const run = sequencingToAlignmentTracks(
+        handoff.result,
+        handoff.referenceSequence,
+        {
+          id: VERIFY_ALIGNMENT_ID,
+          name: langFormat("verify.panel.title"),
+          alignmentType: langFormat("verify.panel.title"),
+          referenceName: langFormat("verify.panel.referenceTrack"),
+        },
+      ) as AlignmentRun;
+      showAlignment(run, handoff.result as VerifyResult, {
+        circular: handoff.referenceCircular,
+        inputFiles: handoff.inputFiles as VerificationInputFile[],
+        sequence: handoff.referenceSequence,
+      });
+      closeToolDialogs();
+      setSidePanelTab("verify");
+      clearHandoffFromRoute();
+      window.toastr?.success?.(
+        langFormat("sequencingResults.openInEditorDone"),
+      );
+    } catch {
+      clearHandoffFromRoute();
+      window.toastr?.error?.(langFormat("sequencingResults.openInEditorError"));
+    }
+  }, [
+    closeToolDialogs,
+    documentContext.checksum,
+    documentContext.circular,
+    documentContext.sequenceLength,
+    id,
+    props.history,
+    props.location?.search,
+    sequencingHandoffToken,
+    showAlignment,
+  ]);
 
   const closeDockedTool = useCallback(() => {
     setDockedTool(null);
@@ -2577,11 +2673,13 @@ const EditorPage = (props: EditorPageProps) => {
     [documentContext, toolResultTracks],
   );
   const documentVerification: DocumentVerification = verifyResult
-    ? verifyResult.verdict === "PASS"
-      ? "pass"
-      : verifyResult.verdict === "FAIL"
-        ? "fail"
-        : "warn"
+    ? verifyResult.importReport.blocked
+      ? null
+      : verifyResult.verdict === "PASS"
+        ? "pass"
+        : verifyResult.verdict === "FAIL"
+          ? "fail"
+          : "warn"
     : null;
   const documentHasStaleEvidence =
     verifyContextStatus !== "current" ||
@@ -2826,7 +2924,7 @@ const EditorPage = (props: EditorPageProps) => {
           coverage: Math.round(verification.coverage * 100),
           reads: `${verification.alignedReads}/${verification.totalReads}`,
           variants: verification.variantCount,
-          verdict: verification.verdict,
+          verdict: verificationVerdictLabel(verification.verdict),
         }),
         sortDate: verification.createdAt,
       })),

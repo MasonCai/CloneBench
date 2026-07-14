@@ -248,3 +248,24 @@ EditorPage/:id
 - autosave 不覆盖冲突版本。
 - 一键导出和自动备份可验证。
 - 模拟崩溃后最近成功事务不丢。
+
+## 11. 测序结果与编辑器投影边界
+
+当前已落地的 `verification_records` 只保存一次分析的摘要证据：参考序列
+ID/版本/checksum、覆盖度、read 摘要、变异摘要、导入警告、输入文件名与大小、
+引擎版本。它不保存原始 AB1 字节、峰图数组、FASTQ/BAM/VCF、gapped alignment
+或可复用的共识序列。这一限制是刻意的隐私边界，不应由前端用 URL、
+`localStorage` 或隐藏 JSON 绕过。
+
+当前工作流因此分为两种：
+
+- 测序结果页运行中的某一条已比对序列，可以通过短时、一次性内存 handoff 投影到
+  编辑器；handoff 绑定精确的 `sequence_id + version + checksum + topology`，打开后
+  立即销毁。
+- 已保存记录在重启后仍可恢复 coverage/variant 摘要轨道，但不能假装恢复未保存的
+  原始峰图或完整序列。
+
+后续若要让“测序”模块长期管理 Sanger 原始峰图、二代/三代原始文件、共识序列及
+多个分析版本，需要单独确认新的存储设计（建议拆分 dataset、sample、file、
+analysis run、artifact），并明确原始文件保留策略、容量、校验和、删除/备份语义。
+在该设计确认前不得新增相关表，也不得宣称已经支持原始 NGS/Nanopore 数据管理。

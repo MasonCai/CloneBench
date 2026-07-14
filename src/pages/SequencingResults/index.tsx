@@ -14,6 +14,10 @@ import {
 import SideRail from "@/components/SideRail";
 import exampleSequenceData from "@/exampleData/exampleSequenceData";
 import {
+  singleReadResultForEditor,
+  stageSequencingEditorHandoff,
+} from "@/features/sequencing/editorHandoff.js";
+import {
   classifySequencingFiles,
   parseAndVerify,
   parseReadsAndVerify,
@@ -82,6 +86,13 @@ const verdictClass = (result: VerifyResult | null): string => {
   if (result.verdict === "PASS") return "pass";
   if (result.verdict === "FAIL") return "fail";
   return "warn";
+};
+
+const savedVerdictKey = (verdict: string): string => {
+  if (verdict === "PASS") return "verify.verdict.pass";
+  if (verdict === "FAIL") return "verify.verdict.fail";
+  if (verdict === "BLOCKED") return "verify.verdict.blocked";
+  return "verify.verdict.warn";
 };
 
 const variantChange = (variant: Variant): string => {
@@ -174,6 +185,8 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   // Set after a successful library-reference run so the saved record can be
   // bound to the exact sequence + version that was verified.
   const [refContext, setRefContext] = useState<{
+    circular: boolean;
+    sequence: string;
     sequenceId: string;
     version: number;
     checksum: string;
@@ -253,24 +266,26 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     refSource === "file" ? Boolean(reference) : Boolean(libraryRefId);
   const canRun = hasReference && reads.length > 0 && status !== "running";
   const running = status === "running";
+  const resetAnalysis = () => {
+    setResult(null);
+    setRefContext(null);
+    setConsequences([]);
+    setError(null);
+    setStatus("idle");
+    setSyntheticDemo(false);
+  };
 
   const chooseReference = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     setReference(file ? asPickedFile(file) : null);
-    setResult(null);
-    setError(null);
-    setStatus("idle");
-    setSyntheticDemo(false);
+    resetAnalysis();
     event.currentTarget.value = "";
   };
 
   const chooseReads = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? []).map(asPickedFile);
     setReads(files);
-    setResult(null);
-    setError(null);
-    setStatus("idle");
-    setSyntheticDemo(false);
+    resetAnalysis();
     event.currentTarget.value = "";
   };
 
@@ -285,22 +300,14 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       setReference(ref);
     }
     setReads(rd);
-    setResult(null);
-    setConsequences([]);
-    setError(null);
-    setStatus("idle");
-    setSyntheticDemo(false);
+    resetAnalysis();
     event.currentTarget.value = "";
   };
 
   const clear = () => {
     setReference(null);
     setReads([]);
-    setResult(null);
-    setConsequences([]);
-    setError(null);
-    setStatus("idle");
-    setSyntheticDemo(false);
+    resetAnalysis();
   };
 
   // One-click demo: verify the bundled example plasmid against two SYNTHETIC
@@ -389,6 +396,8 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
           circular,
         })) as VerifyResult;
         setRefContext({
+          circular,
+          sequence: record.sequence,
           sequenceId: record.id,
           version: record.version,
           checksum: sequenceChecksum(record.sequence),
@@ -464,6 +473,54 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     }
   };
 
+  const canOpenInEditor = Boolean(
+    result &&
+      refContext &&
+      status === "done" &&
+      !result.importReport.blocked &&
+      result.reads.length === 1 &&
+      result.reads[0]?.aligned,
+  );
+
+  const openInEditor = (readIndex: number) => {
+    if (!result || !refContext || result.importReport.blocked) return;
+    try {
+      const editorResult = singleReadResultForEditor(result, readIndex);
+      const sourceFile =
+        reads.length === 1
+          ? reads[0]
+          : reads.length === result.reads.length
+            ? reads[readIndex]
+            : null;
+      const token = stageSequencingEditorHandoff({
+        inputFiles: [
+          sourceFile
+            ? {
+                bytes: sourceFile.content.size,
+                name: sourceFile.name,
+                role: "read",
+              }
+            : {
+                bytes: 0,
+                name: String(editorResult.reads[0].id),
+                role: "read",
+              },
+        ],
+        referenceChecksum: refContext.checksum,
+        referenceCircular: refContext.circular,
+        referenceSequence: refContext.sequence,
+        result: editorResult,
+        sequenceId: refContext.sequenceId,
+        sequenceVersion: refContext.version,
+      });
+      history.push(
+        `/editor/${encodeURIComponent(refContext.sequenceId)}?panel=verify&sequencingHandoff=${encodeURIComponent(token)}`,
+      );
+    } catch {
+      window.toastr?.error?.(langFormat("sequencingResults.openInEditorError"));
+    }
+  };
+
   const coverage = result ? formatPercent(result.evidence.coverage) : "-";
   const readCountText = langFormat("sequencingResults.readCount", {
     total: reads.length,
@@ -482,7 +539,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
 
   return (
     <div className="ibf-shell">
-      <SideRail active="verify" history={history} />
+      <SideRail active="sequencing" history={history} />
       <div className="ibf-shell__main ibf-seq-results">
         <header className="ibf-seq-results__header">
           <div className="ibf-seq-results__identity">
@@ -512,6 +569,15 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             <Button icon="refresh" minimal disabled={running} onClick={clear}>
               {langFormat("sequencingResults.clear")}
             </Button>
+            {result && refSource === "library" && result.reads.length === 1 ? (
+              <Button
+                icon="comparison"
+                disabled={!canOpenInEditor}
+                onClick={() => openInEditor(0)}
+              >
+                {langFormat("sequencingResults.openInEditor")}
+              </Button>
+            ) : null}
             {result && refSource === "library" ? (
               <Button
                 icon="floppy-disk"
@@ -590,8 +656,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                   icon="document-open"
                   onClick={() => {
                     setRefSource("file");
-                    setResult(null);
-                    setStatus("idle");
+                    resetAnalysis();
                   }}
                 >
                   {langFormat("sequencingResults.refSource.file")}
@@ -602,8 +667,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                   icon="database"
                   onClick={() => {
                     setRefSource("library");
-                    setResult(null);
-                    setStatus("idle");
+                    resetAnalysis();
                   }}
                 >
                   {langFormat("sequencingResults.refSource.library")}
@@ -636,8 +700,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                       )}
                       onChange={(event) => {
                         setLibraryRefId(event.currentTarget.value);
-                        setResult(null);
-                        setStatus("idle");
+                        resetAnalysis();
                       }}
                     >
                       <option value="">
@@ -681,7 +744,10 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
             >
               <Checkbox
                 checked={circular}
-                onChange={(event) => setCircular(event.currentTarget.checked)}
+                onChange={(event) => {
+                  setCircular(event.currentTarget.checked);
+                  resetAnalysis();
+                }}
               >
                 {langFormat("verify.circular.label")}
               </Checkbox>
@@ -783,7 +849,9 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                       <tr key={rec.id}>
                         <td>{rec.createdAt.replace("T", " ").slice(0, 16)}</td>
                         <td>
-                          <Tag minimal>{rec.verdict}</Tag>
+                          <Tag minimal>
+                            {langFormat(savedVerdictKey(rec.verdict))}
+                          </Tag>
                         </td>
                         <td>v{rec.sequenceVersion}</td>
                         <td>{formatPercent(rec.coverage)}</td>
@@ -885,10 +953,11 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                           <th>
                             {langFormat("sequencingResults.col.identity")}
                           </th>
+                          <th>{langFormat("sequencingResults.col.action")}</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {result.reads.map((read) => (
+                        {result.reads.map((read, index) => (
                           <tr key={String(read.id)}>
                             <td>{String(read.id)}</td>
                             <td>{langFormat(readStatusKey(read))}</td>
@@ -900,6 +969,21 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
                               )}
                             </td>
                             <td>{formatPercent(read.identity)}</td>
+                            <td>
+                              {refSource === "library" ? (
+                                <Button
+                                  minimal
+                                  small
+                                  icon="comparison"
+                                  disabled={!read.aligned || !refContext}
+                                  onClick={() => openInEditor(index)}
+                                >
+                                  {langFormat("sequencingResults.openInEditor")}
+                                </Button>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
