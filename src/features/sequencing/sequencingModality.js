@@ -299,6 +299,16 @@ export const resolveSequencingMethod = (suggestion, manualMethod = null) => {
   };
 };
 
+/**
+ * @param {{
+ *   hasReference?: boolean,
+ *   method?: string | null,
+ *   modality?: {
+ *     observationKind?: string,
+ *     suggestedMethod?: string,
+ *   } | null,
+ * }} [input]
+ */
 export const selectSequencingAnalysisProfile = ({
   hasReference = false,
   method: selectedMethod = null,

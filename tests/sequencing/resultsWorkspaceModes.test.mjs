@@ -66,3 +66,21 @@ test("mode-specific primary actions stay on their owning surfaces", async () => 
   assert.match(source, /sequencingResults\.action\.reviewData/);
   assert.match(source, /sequencingResults\.action\.reanalyze/);
 });
+
+test("sequencing method suggestions gate unsupported raw-read analysis honestly", async () => {
+  const source = await read("../../src/pages/SequencingResults/index.tsx");
+
+  assert.match(source, /suggestSequencingModality/);
+  assert.match(source, /selectSequencingAnalysisProfile/);
+  assert.match(
+    source,
+    /analysisProfile\.availability === ANALYSIS_AVAILABILITY\.READY/,
+  );
+  assert.match(
+    source,
+    /analysisProfile\.availability === ANALYSIS_AVAILABILITY\.PLANNED/,
+  );
+  assert.match(source, /sequencingResults\.method\.\$\{modality\.suggestedMethod\}/);
+  assert.match(source, /\.fastq,\.fq,\.gz/);
+  assert.match(source, /sequencingResults\.analysis\.plannedBody/);
+});

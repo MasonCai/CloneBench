@@ -1849,6 +1849,10 @@ const langs = {
   "sequencingResults.analysis.blockedTitle": "Setup is incomplete",
   "sequencingResults.analysis.blockedBody":
     "Return to Data and add a reference plus at least one result file.",
+  "sequencingResults.analysis.plannedTitle":
+    "Files recognized; analysis is not available yet",
+  "sequencingResults.analysis.plannedBody":
+    "Raw short- and long-read files can be organized in this session. Depth, allele-frequency, and assembly analysis remain planned.",
   "sequencingResults.readiness.ready": "Ready",
   "sequencingResults.readiness.missing": "Missing",
   "sequencingResults.action.reviewData": "Review data",
@@ -1876,6 +1880,20 @@ const langs = {
   "sequencingResults.step.settings": "Comparison settings",
   "sequencingResults.step.settingsHint":
     "Confirm topology before running the local comparison.",
+  "sequencingResults.method.label": "Sequencing method",
+  "sequencingResults.method.auto": "Auto-detected: {method}",
+  "sequencingResults.method.sanger": "Sanger",
+  "sequencingResults.method.short_read": "Short-read sequencing",
+  "sequencingResults.method.long_read": "Long-read sequencing",
+  "sequencingResults.method.unknown": "Not identified",
+  "sequencingResults.method.observation": "Observation: {kind}",
+  "sequencingResults.observation.trace": "AB1 trace",
+  "sequencingResults.observation.consensus_sequence": "Consensus sequence",
+  "sequencingResults.observation.read_set": "Raw reads",
+  "sequencingResults.observation.paired_read_set": "Paired raw reads",
+  "sequencingResults.observation.reference": "Reference sequence",
+  "sequencingResults.observation.mixed": "Mixed types",
+  "sequencingResults.observation.unknown": "Not identified",
   "sequencingResults.refSource.label": "Reference",
   "sequencingResults.refSource.file": "From file",
   "sequencingResults.refSource.library": "From library",

@@ -34,6 +34,12 @@ import {
   SANGER_TRIM_DEFAULT_MINIMUM_RETAINED_BASES,
 } from "@/features/sequencing/reverifyWithSangerTrims.js";
 import {
+  ANALYSIS_AVAILABILITY,
+  selectSequencingAnalysisProfile,
+  SEQUENCING_METHOD,
+  suggestSequencingModality,
+} from "@/features/sequencing/sequencingModality.js";
+import {
   collectImportWarnings,
   describeVariantPositions,
   formatNumber,
@@ -75,6 +81,7 @@ import WorkspaceOverview from "./WorkspaceOverview";
 type SequencingResultsProps = { history: { push: (path: string) => void } };
 type RunStatus = "idle" | "running" | "done" | "error";
 type ReferenceSource = "file" | "library";
+type SequencingMethod = "sanger" | "short_read" | "long_read";
 type WorkspaceMode = "data" | "analysis" | "results";
 type DataView = "files" | "samples";
 type ResultView = "overview" | "alignment" | "quality" | "variants";
@@ -222,6 +229,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const [reference, setReference] = useState<PickedFile | null>(null);
   const [reads, setReads] = useState<PickedFile[]>([]);
   const [circular, setCircular] = useState(true);
+  const [manualMethod, setManualMethod] = useState<SequencingMethod | "">("");
   const [status, setStatus] = useState<RunStatus>("idle");
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -321,7 +329,38 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   }, [reads, reference, referenceName, refSource, result]);
   const hasReference =
     refSource === "file" ? Boolean(reference) : Boolean(libraryRefId);
-  const canRun = hasReference && reads.length > 0 && status !== "running";
+  const modality = useMemo(
+    () =>
+      suggestSequencingModality([
+        ...(hasReference
+          ? [
+              {
+                name: referenceName ?? "library-reference.gb",
+                role: "reference",
+              },
+            ]
+          : []),
+        ...reads.map((read) => ({ name: read.name, role: "read" })),
+      ]),
+    [hasReference, reads, referenceName],
+  );
+  const selectedMethod =
+    manualMethod || modality.suggestedMethod || SEQUENCING_METHOD.UNKNOWN;
+  const analysisProfile = useMemo(
+    () =>
+      selectSequencingAnalysisProfile({
+        hasReference,
+        method: selectedMethod,
+        modality,
+      }),
+    [hasReference, modality, selectedMethod],
+  );
+  const analysisReady =
+    analysisProfile.availability === ANALYSIS_AVAILABILITY.READY;
+  const analysisPlanned =
+    analysisProfile.availability === ANALYSIS_AVAILABILITY.PLANNED;
+  const canRun =
+    hasReference && reads.length > 0 && analysisReady && status !== "running";
   const running = status === "running";
   const resetAnalysis = () => {
     // Invalidate any parser/alignment promise that still belongs to the old
@@ -371,6 +410,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
       setCircular(true);
     }
     setReads(rd);
+    setManualMethod("");
     setDataView("files");
     resetAnalysis();
     event.currentTarget.value = "";
@@ -379,6 +419,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
   const clear = () => {
     setReference(null);
     setReads([]);
+    setManualMethod("");
     resetAnalysis();
     setActiveMode("data");
     setDataView("files");
@@ -446,6 +487,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
     setSyntheticDemo(true);
     setReference(refFile);
     setReads(demoReads);
+    setManualMethod("");
     setCircular(isCircular);
     setConsequences([]);
     setTrimSelections([]);
@@ -864,7 +906,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               ref={referenceInput}
               type="file"
               className="ibf-seq-results__file-input"
-              accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.txt"
+              accept=".gb,.gbk,.fasta,.fa,.txt"
               disabled={running}
               onChange={chooseReference}
             />
@@ -872,7 +914,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               ref={readsInput}
               type="file"
               className="ibf-seq-results__file-input"
-              accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.txt"
+              accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.fastq,.fq,.gz,.txt"
               disabled={running}
               multiple
               onChange={chooseReads}
@@ -881,7 +923,7 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               ref={setInput}
               type="file"
               className="ibf-seq-results__file-input"
-              accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.txt"
+              accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.fastq,.fq,.gz,.txt"
               disabled={running}
               multiple
               onChange={chooseSet}
@@ -1011,6 +1053,43 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               title={langFormat("sequencingResults.step.settings")}
               hint={langFormat("sequencingResults.step.settingsHint")}
             >
+              <label className="ibf-seq-results__method-picker">
+                <span>{langFormat("sequencingResults.method.label")}</span>
+                <select
+                  value={manualMethod}
+                  disabled={running || reads.length === 0}
+                  onChange={(event) => {
+                    setManualMethod(
+                      event.currentTarget.value as SequencingMethod | "",
+                    );
+                    resetAnalysis();
+                  }}
+                >
+                  <option value="">
+                    {langFormat("sequencingResults.method.auto", {
+                      method: langFormat(
+                        `sequencingResults.method.${modality.suggestedMethod}`,
+                      ),
+                    })}
+                  </option>
+                  <option value={SEQUENCING_METHOD.SANGER}>
+                    {langFormat("sequencingResults.method.sanger")}
+                  </option>
+                  <option value={SEQUENCING_METHOD.SHORT_READ}>
+                    {langFormat("sequencingResults.method.short_read")}
+                  </option>
+                  <option value={SEQUENCING_METHOD.LONG_READ}>
+                    {langFormat("sequencingResults.method.long_read")}
+                  </option>
+                </select>
+                <small>
+                  {langFormat("sequencingResults.method.observation", {
+                    kind: langFormat(
+                      `sequencingResults.observation.${modality.observationKind}`,
+                    ),
+                  })}
+                </small>
+              </label>
               <Checkbox
                 checked={circular}
                 disabled={running}
@@ -1116,20 +1195,32 @@ const SequencingResults = ({ history }: SequencingResultsProps) => {
               <div
                 className={`ibf-seq-results__analysis-readiness${canRun ? " is-ready" : ""}`}
               >
-                <Icon icon={canRun ? "tick-circle" : "warning-sign"} />
+                <Icon
+                  icon={
+                    canRun
+                      ? "tick-circle"
+                      : analysisPlanned
+                        ? "time"
+                        : "warning-sign"
+                  }
+                />
                 <div>
                   <strong>
                     {langFormat(
                       canRun
                         ? "sequencingResults.analysis.readyTitle"
-                        : "sequencingResults.analysis.blockedTitle",
+                        : analysisPlanned
+                          ? "sequencingResults.analysis.plannedTitle"
+                          : "sequencingResults.analysis.blockedTitle",
                     )}
                   </strong>
                   <span>
                     {langFormat(
                       canRun
                         ? "sequencingResults.analysis.readyBody"
-                        : "sequencingResults.analysis.blockedBody",
+                        : analysisPlanned
+                          ? "sequencingResults.analysis.plannedBody"
+                          : "sequencingResults.analysis.blockedBody",
                     )}
                   </span>
                 </div>
