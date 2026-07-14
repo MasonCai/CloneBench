@@ -11,6 +11,7 @@ import Editor from "@/pages/Editor";
 import Library from "@/pages/Library";
 import LicensePage from "@/pages/License";
 import SequencingResults from "@/pages/SequencingResults";
+import Tasks from "@/pages/Tasks";
 import Tools from "@/pages/Tools";
 
 type RouteRenderProps = {
@@ -47,6 +48,11 @@ const Routes = () => {
             render={(routeProps: RouteRenderProps) => (
               <SequencingResults {...routeProps} />
             )}
+          />
+          <Route
+            exact
+            path="/tasks"
+            render={(routeProps: RouteRenderProps) => <Tasks {...routeProps} />}
           />
           <Route
             exact

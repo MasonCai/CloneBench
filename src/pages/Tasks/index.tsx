@@ -1,0 +1,403 @@
+import "./style.css";
+
+import { Button, Icon, InputGroup, Tag } from "@blueprintjs/core";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+
+import SideRail from "@/components/SideRail";
+import {
+  formatNumber,
+  formatPercent,
+} from "@/features/sequencing/ui/evidenceDisplay.js";
+import { langFormat } from "@/lang";
+import {
+  isTauri,
+  type LatestVerificationStatus,
+  libraryClient,
+  type SequenceSummary,
+  type VerificationRecordSummary,
+} from "@/services/tauri/libraryClient";
+
+// The Tasks workspace is the app-level home for analysis runs and their
+// evidence — today that means sequencing verification records, which already
+// persist bound to a sequence + version (see docs/DATA_TASKS_TOOLS_IA.md §6).
+// It aggregates what the library already stores (no new backend command): the
+// latest verification per sequence for the master list, then that sequence's
+// full run history on demand. Only the desktop runtime has a local library, so
+// the browser preview shows an honest desktop-only state instead of a mock.
+
+type TasksProps = { history: { push: (path: string) => void } };
+type VerdictFilter = "all" | "PASS" | "FAIL" | "WARN" | "BLOCKED";
+
+type TaskRow = {
+  sequence: SequenceSummary;
+  status: LatestVerificationStatus;
+};
+
+const verdictKey = (verdict: string | null): string => {
+  if (verdict === "PASS") return "verify.verdict.pass";
+  if (verdict === "FAIL") return "verify.verdict.fail";
+  if (verdict === "BLOCKED") return "verify.verdict.blocked";
+  if (verdict) return "verify.verdict.warn";
+  return "tasksPage.verdict.none";
+};
+
+const verdictClass = (verdict: string | null): string => {
+  if (verdict === "PASS") return "pass";
+  if (verdict === "FAIL") return "fail";
+  if (verdict === "BLOCKED") return "blocked";
+  if (verdict) return "warn";
+  return "idle";
+};
+
+// A verdict counts against the filter bucket even when it is a PASS_WITH_WARNINGS
+// or any non-PASS/FAIL/BLOCKED string — those all read as "WARN" in the UI.
+const matchesFilter = (
+  verdict: string | null,
+  filter: VerdictFilter,
+): boolean => {
+  if (filter === "all") return true;
+  if (filter === "WARN") {
+    return verdict != null && !["PASS", "FAIL", "BLOCKED"].includes(verdict);
+  }
+  return verdict === filter;
+};
+
+const formatWhen = (value: string | null): string =>
+  value ? value.replace("T", " ").slice(0, 16) : "—";
+
+const Tasks = ({ history }: TasksProps) => {
+  const desktopRuntime = isTauri();
+  const [loading, setLoading] = useState(desktopRuntime);
+  const [rows, setRows] = useState<TaskRow[]>([]);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<VerdictFilter>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [history_, setHistory] = useState<VerificationRecordSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    if (!desktopRuntime) return undefined;
+    let cancelled = false;
+    void (async () => {
+      setLoading(true);
+      try {
+        const sequences = await libraryClient.list({
+          limit: 500,
+          sort: "recent",
+        });
+        const statuses = await libraryClient.listLatestVerificationStatuses(
+          sequences.map((sequence) => sequence.id),
+        );
+        const statusById = new Map(
+          statuses.map((status) => [status.sequenceId, status]),
+        );
+        // A "task" is a sequence that has at least one saved verification run.
+        const next = sequences.flatMap((sequence) => {
+          const status = statusById.get(sequence.id);
+          return status && status.recordId ? [{ sequence, status }] : [];
+        });
+        if (!cancelled) setRows(next);
+      } catch {
+        if (!cancelled) setRows([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [desktopRuntime]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setHistory([]);
+      return undefined;
+    }
+    let cancelled = false;
+    void (async () => {
+      setHistoryLoading(true);
+      try {
+        const records = await libraryClient.listVerificationRecords(selectedId);
+        if (!cancelled) setHistory(records);
+      } catch {
+        if (!cancelled) setHistory([]);
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
+  const filteredRows = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase();
+    return rows.filter((row) => {
+      if (!matchesFilter(row.status.verdict, filter)) return false;
+      if (!normalized) return true;
+      return row.sequence.name.toLocaleLowerCase().includes(normalized);
+    });
+  }, [rows, query, filter]);
+
+  const selected = useMemo(
+    () => rows.find((row) => row.sequence.id === selectedId) ?? null,
+    [rows, selectedId],
+  );
+  const staleCount = rows.filter((row) => row.status.stale).length;
+
+  const shell = (body: ReactNode) => (
+    <div className="ibf-shell ibf-tasks-shell">
+      <SideRail active="tasks" history={history} />
+      <div className="ibf-shell__main ibf-tasks">
+        <header className="ibf-tasks__header">
+          <div>
+            <h1>{langFormat("tasksPage.title")}</h1>
+            <p>{langFormat("tasksPage.subtitle")}</p>
+          </div>
+          <Tag minimal icon="offline">
+            {langFormat("sequencingResults.localOnly")}
+          </Tag>
+        </header>
+        {body}
+      </div>
+    </div>
+  );
+
+  if (!desktopRuntime) {
+    return shell(
+      <div className="ibf-tasks__empty">
+        <span className="ibf-tasks__empty-icon">
+          <Icon icon="desktop" size={20} />
+        </span>
+        <div>
+          <strong>{langFormat("tasksPage.desktopOnly.title")}</strong>
+          <p>{langFormat("tasksPage.desktopOnly.body")}</p>
+        </div>
+      </div>,
+    );
+  }
+
+  if (loading) {
+    return shell(
+      <div className="ibf-tasks__empty is-loading">
+        <Icon icon="time" size={18} />
+        <span>{langFormat("tasksPage.loading")}</span>
+      </div>,
+    );
+  }
+
+  if (rows.length === 0) {
+    return shell(
+      <div className="ibf-tasks__empty">
+        <span className="ibf-tasks__empty-icon">
+          <Icon icon="history" size={20} />
+        </span>
+        <div>
+          <strong>{langFormat("tasksPage.empty.title")}</strong>
+          <p>{langFormat("tasksPage.empty.body")}</p>
+        </div>
+        <Button
+          intent="primary"
+          icon="timeline-events"
+          onClick={() => history.push("/sequencing-results")}
+        >
+          {langFormat("tasksPage.empty.action")}
+        </Button>
+      </div>,
+    );
+  }
+
+  return shell(
+    <div className="ibf-tasks__body">
+      <section className="ibf-tasks__list-pane">
+        <div className="ibf-tasks__toolbar">
+          <InputGroup
+            leftIcon="search"
+            placeholder={langFormat("tasksPage.search")}
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
+          <label className="ibf-tasks__filter">
+            <span>{langFormat("tasksPage.filter.label")}</span>
+            <select
+              value={filter}
+              onChange={(event) =>
+                setFilter(event.currentTarget.value as VerdictFilter)
+              }
+            >
+              {(
+                ["all", "PASS", "WARN", "FAIL", "BLOCKED"] as VerdictFilter[]
+              ).map((value) => (
+                <option key={value} value={value}>
+                  {value === "all"
+                    ? langFormat("tasksPage.filter.all")
+                    : langFormat(verdictKey(value))}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="ibf-tasks__summary">
+          <span>{langFormat("tasksPage.count", { count: rows.length })}</span>
+          {staleCount > 0 ? (
+            <Tag minimal intent="warning" icon="warning-sign">
+              {langFormat("tasksPage.staleCount", { count: staleCount })}
+            </Tag>
+          ) : null}
+        </div>
+
+        <div className="ibf-tasks__table" role="table">
+          <div className="ibf-tasks__table-head" role="row">
+            <span>{langFormat("tasksPage.col.sequence")}</span>
+            <span>{langFormat("tasksPage.col.verdict")}</span>
+            <span>{langFormat("tasksPage.col.coverage")}</span>
+            <span>{langFormat("tasksPage.col.variants")}</span>
+            <span>{langFormat("tasksPage.col.when")}</span>
+          </div>
+          {filteredRows.map((row) => (
+            <button
+              type="button"
+              key={row.sequence.id}
+              className={`ibf-tasks__row${selectedId === row.sequence.id ? " is-selected" : ""}`}
+              role="row"
+              onClick={() => setSelectedId(row.sequence.id)}
+            >
+              <span className="ibf-tasks__row-name">
+                <Tag minimal className="ibf-tasks__type">
+                  {langFormat("tasksPage.type.sequencing")}
+                </Tag>
+                <strong title={row.sequence.name}>{row.sequence.name}</strong>
+                {row.status.stale ? (
+                  <small className="ibf-tasks__stale">
+                    {langFormat("tasksPage.stale")}
+                  </small>
+                ) : null}
+              </span>
+              <span>
+                <Tag
+                  minimal
+                  className={`ibf-tasks__verdict is-${verdictClass(row.status.verdict)}`}
+                >
+                  {langFormat(verdictKey(row.status.verdict))}
+                </Tag>
+              </span>
+              <span>
+                {row.status.coverage != null
+                  ? formatPercent(row.status.coverage)
+                  : "—"}
+              </span>
+              <span>
+                {row.status.variantCount != null
+                  ? formatNumber(row.status.variantCount)
+                  : "—"}
+              </span>
+              <span>{formatWhen(row.status.createdAt)}</span>
+            </button>
+          ))}
+          {filteredRows.length === 0 ? (
+            <div className="ibf-tasks__table-empty">
+              <Icon icon="search" size={16} />
+              <span>{langFormat("tasksPage.noMatch")}</span>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <aside className="ibf-tasks__detail">
+        {selected ? (
+          <>
+            <div className="ibf-tasks__detail-head">
+              <div>
+                <h2 title={selected.sequence.name}>{selected.sequence.name}</h2>
+                <span>
+                  {langFormat("tasksPage.detail.version", {
+                    version: selected.status.sequenceVersion ?? "—",
+                    current: selected.status.currentSequenceVersion,
+                  })}
+                </span>
+              </div>
+              <Button
+                small
+                icon="edit"
+                onClick={() =>
+                  history.push(
+                    `/editor/${encodeURIComponent(selected.sequence.id)}`,
+                  )
+                }
+              >
+                {langFormat("tasksPage.openEditor")}
+              </Button>
+            </div>
+            {selected.status.stale ? (
+              <div className="ibf-tasks__stale-banner">
+                <Icon icon="warning-sign" size={14} />
+                <span>
+                  {langFormat("tasksPage.stale.hint", {
+                    version: selected.status.sequenceVersion ?? "—",
+                    current: selected.status.currentSequenceVersion,
+                  })}
+                </span>
+              </div>
+            ) : null}
+
+            <h3 className="ibf-tasks__history-title">
+              {langFormat("tasksPage.history.title")}
+            </h3>
+            {historyLoading ? (
+              <div className="ibf-tasks__detail-loading">
+                <Icon icon="time" size={14} />
+                <span>{langFormat("tasksPage.loading")}</span>
+              </div>
+            ) : (
+              <ul className="ibf-tasks__history">
+                {history_.map((record) => (
+                  <li key={record.id} className="ibf-tasks__history-item">
+                    <div className="ibf-tasks__history-top">
+                      <Tag
+                        minimal
+                        className={`ibf-tasks__verdict is-${verdictClass(record.verdict)}`}
+                      >
+                        {langFormat(verdictKey(record.verdict))}
+                      </Tag>
+                      <span className="ibf-tasks__history-when">
+                        {formatWhen(record.createdAt)}
+                      </span>
+                    </div>
+                    <div className="ibf-tasks__history-meta">
+                      <span>
+                        {langFormat("tasksPage.col.reference")}:{" "}
+                        {record.referenceName}
+                      </span>
+                      <span>v{record.sequenceVersion}</span>
+                      <span>
+                        {langFormat("tasksPage.detail.reads", {
+                          aligned: record.alignedReads,
+                          total: record.totalReads,
+                        })}
+                      </span>
+                      <span>
+                        {langFormat("tasksPage.col.coverage")}:{" "}
+                        {formatPercent(record.coverage)}
+                      </span>
+                      <span>
+                        {langFormat("tasksPage.col.variants")}:{" "}
+                        {formatNumber(record.variantCount)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <div className="ibf-tasks__detail-placeholder">
+            <Icon icon="select" size={18} />
+            <span>{langFormat("tasksPage.select.hint")}</span>
+          </div>
+        )}
+      </aside>
+    </div>,
+  );
+};
+
+export default Tasks;
