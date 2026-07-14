@@ -8,6 +8,14 @@ export const TASK_TIME_FILTER = Object.freeze({
   MONTH: "month",
 });
 
+export const TASK_METHOD_FILTER = Object.freeze({
+  ALL: "all",
+  LONG_READ: "long_read",
+  SANGER: "sanger",
+  SHORT_READ: "short_read",
+  UNKNOWN: "unknown",
+});
+
 /** @typedef {"all" | "day" | "week" | "month"} TaskTimeFilter */
 
 const TIME_WINDOWS_MS = Object.freeze({
@@ -22,6 +30,14 @@ export const matchesTaskVerdict = (verdict, filter) => {
     return verdict != null && !["PASS", "FAIL", "BLOCKED"].includes(verdict);
   }
   return verdict === filter;
+};
+
+export const matchesTaskMethod = (method, filter) => {
+  if (filter === TASK_METHOD_FILTER.ALL) return true;
+  if (filter === TASK_METHOD_FILTER.UNKNOWN) {
+    return !["sanger", "short_read", "long_read"].includes(method);
+  }
+  return method === filter;
 };
 
 /**
@@ -42,12 +58,18 @@ export const matchesTaskTime = (createdAt, filter, now = Date.now()) => {
 /**
  * @template T
  * @param {T[]} rows
- * @param {{query?: string, time?: TaskTimeFilter, verdict?: string, now?: number}} [options]
+ * @param {{method?: string, query?: string, time?: TaskTimeFilter, verdict?: string, now?: number}} [options]
  * @returns {T[]}
  */
 export const filterTaskRows = (
   rows,
-  { query = "", time = TASK_TIME_FILTER.ALL, verdict = "all", now } = {},
+  {
+    method = TASK_METHOD_FILTER.ALL,
+    query = "",
+    time = TASK_TIME_FILTER.ALL,
+    verdict = "all",
+    now,
+  } = {},
 ) => {
   const normalized = String(query).trim().toLocaleLowerCase();
   return (Array.isArray(rows) ? rows : []).filter((row) => {
@@ -57,6 +79,7 @@ export const filterTaskRows = (
     if (!matchesTaskTime(row?.status?.createdAt ?? null, time, now)) {
       return false;
     }
+    if (!matchesTaskMethod(row?.status?.method ?? null, method)) return false;
     if (!normalized) return true;
     return String(row?.sequence?.name ?? "")
       .toLocaleLowerCase()

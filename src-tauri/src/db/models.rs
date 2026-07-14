@@ -153,6 +153,7 @@ pub struct VerificationRecordSummary {
 pub struct LatestVerificationStatus {
     pub sequence_id: String,
     pub record_id: Option<String>,
+    pub method: Option<String>,
     pub verdict: Option<String>,
     pub created_at: Option<String>,
     pub sequence_version: Option<i64>,

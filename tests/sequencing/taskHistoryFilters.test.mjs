@@ -4,8 +4,10 @@ import { test } from "node:test";
 
 import {
   filterTaskRows,
+  matchesTaskMethod,
   matchesTaskTime,
   matchesTaskVerdict,
+  TASK_METHOD_FILTER,
   TASK_TIME_FILTER,
 } from "../../src/features/sequencing/taskHistoryFilters.js";
 
@@ -38,28 +40,48 @@ test("task time filters use explicit rolling windows", () => {
   assert.equal(matchesTaskTime(null, TASK_TIME_FILTER.ALL, NOW), true);
 });
 
+test("task method filters keep unrecorded history explicit", () => {
+  assert.equal(matchesTaskMethod("sanger", TASK_METHOD_FILTER.SANGER), true);
+  assert.equal(
+    matchesTaskMethod("short_read", TASK_METHOD_FILTER.LONG_READ),
+    false,
+  );
+  assert.equal(matchesTaskMethod(null, TASK_METHOD_FILTER.UNKNOWN), true);
+  assert.equal(matchesTaskMethod("legacy", TASK_METHOD_FILTER.UNKNOWN), true);
+});
+
 test("combined task filtering matches sequence, verdict, and time", () => {
   const rows = [
     {
       sequence: { name: "pUC19 clean" },
-      status: { verdict: "PASS", createdAt: "2026-07-15T10:00:00Z" },
+      status: {
+        verdict: "PASS",
+        createdAt: "2026-07-15T10:00:00Z",
+        method: "sanger",
+      },
     },
     {
       sequence: { name: "pUC19 variant" },
       status: {
         verdict: "PASS_WITH_WARNINGS",
         createdAt: "2026-07-10T10:00:00Z",
+        method: "long_read",
       },
     },
     {
       sequence: { name: "backbone" },
-      status: { verdict: "FAIL", createdAt: "2026-06-01T10:00:00Z" },
+      status: {
+        verdict: "FAIL",
+        createdAt: "2026-06-01T10:00:00Z",
+        method: null,
+      },
     },
   ];
 
   assert.deepEqual(
     filterTaskRows(rows, {
       query: "puc19",
+      method: TASK_METHOD_FILTER.LONG_READ,
       time: TASK_TIME_FILTER.WEEK,
       verdict: "WARN",
       now: NOW,

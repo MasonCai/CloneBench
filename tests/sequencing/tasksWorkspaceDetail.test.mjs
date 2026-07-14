@@ -19,6 +19,7 @@ test("Tasks opens the newest saved run and can switch exact evidence records", a
   assert.match(page, /onClick=\{\(\) => setSelectedRecordId\(record\.id\)\}/);
   assert.match(page, /<VerificationRecordDetail/);
   assert.match(page, /TASK_TIME_FILTER\.WEEK/);
+  assert.match(page, /TASK_METHOD_FILTER\.LONG_READ/);
   assert.match(
     page,
     /setSelectedId\(filteredRows\[0\]\?\.sequence\.id \?\? null\)/,
@@ -35,6 +36,8 @@ test("saved task detail uses redacted evidence payloads, not raw sequence fields
   assert.match(detail, /record\.importReportJson/);
   assert.doesNotMatch(detail, /record\.(sequence\b|rawReads|chromatogramData)/);
   assert.match(detail, /tasksPage\.record\.privacy/);
+  assert.match(detail, /analysisParameters\.method/);
+  assert.match(detail, /tasksPage\.record\.method/);
 });
 
 test("saved task detail copy is bilingual", () => {
@@ -61,7 +64,11 @@ test("saved task detail copy is bilingual", () => {
     "tasksPage.time.day",
     "tasksPage.time.week",
     "tasksPage.time.month",
+    "tasksPage.method.label",
+    "tasksPage.method.all",
+    "tasksPage.method.unknown",
     "tasksPage.displayCount",
+    "tasksPage.record.method",
   ];
 
   for (const key of keys) {

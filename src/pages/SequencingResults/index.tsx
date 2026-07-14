@@ -663,7 +663,7 @@ const SequencingResults = ({
           const sampleReads = plan.readIndexes.flatMap((index) =>
             reads[index] ? [reads[index]] : [],
           );
-          const next = (
+          const verification = (
             libraryReference
               ? await parseReadsAndVerify(libraryReference, sampleReads, {
                   circular,
@@ -673,6 +673,13 @@ const SequencingResults = ({
                   { circular },
                 )
           ) as VerifyResult;
+          const next = {
+            ...verification,
+            analysisParameters: {
+              ...verification.analysisParameters,
+              method: selectedMethod,
+            },
+          } as VerifyResult;
           return {
             consequences: libraryRecord
               ? consequencesForResult(libraryRecord, next)
@@ -757,9 +764,12 @@ const SequencingResults = ({
       );
       const next = {
         ...outcome.verification,
-        ...(outcome.trimAudits.length > 0
-          ? { analysisParameters: { sangerTrims: outcome.trimAudits } }
-          : {}),
+        analysisParameters: {
+          method: selectedMethod,
+          ...(outcome.trimAudits.length > 0
+            ? { sangerTrims: outcome.trimAudits }
+            : {}),
+        },
       } as VerifyResult;
       if (!runGuard.isCurrent(generation)) return;
       setResult(next);

@@ -133,6 +133,7 @@ test("FAIL evidence keeps variant facts but strips raw alignment data", () => {
 test("Sanger trim evidence keeps audit parameters but strips extra data", () => {
   const result = verifySequencing(REF, REF.slice(4, 44), { circular: true });
   result.analysisParameters = {
+    method: "sanger",
     sangerTrims: [
       {
         readId: "trace-1",
@@ -150,6 +151,7 @@ test("Sanger trim evidence keeps audit parameters but strips extra data", () => 
   };
 
   const evidence = buildVerificationEvidence(result);
+  assert.equal(evidence.analysisParameters.method, "sanger");
   assert.deepEqual(evidence.analysisParameters.sangerTrims, [
     {
       readId: "trace-1",
@@ -170,6 +172,20 @@ test("Sanger trim evidence keeps audit parameters but strips extra data", () => 
 
   result.analysisParameters.sangerTrims[0].baseCallsChanged = true;
   assert.throws(() => buildVerificationEvidence(result), /preserve base calls/);
+});
+
+test("verification evidence keeps only an explicit supported sequencing method", () => {
+  const result = verifySequencing(REF, REF, { circular: true });
+  result.analysisParameters = { method: "long_read" };
+  assert.deepEqual(buildVerificationEvidence(result).analysisParameters, {
+    method: "long_read",
+  });
+
+  result.analysisParameters.method = "guessed-platform";
+  assert.throws(
+    () => buildVerificationEvidence(result),
+    /unsupported sequencing method/,
+  );
 });
 
 test("blocked import becomes a BLOCKED record with warnings preserved", () => {

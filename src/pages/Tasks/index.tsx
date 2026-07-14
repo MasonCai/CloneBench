@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import SideRail from "@/components/SideRail";
 import {
   filterTaskRows,
+  TASK_METHOD_FILTER,
   TASK_TIME_FILTER,
 } from "@/features/sequencing/taskHistoryFilters.js";
 import {
@@ -35,6 +36,7 @@ import VerificationRecordDetail from "./VerificationRecordDetail";
 type TasksProps = { history: { push: (path: string) => void } };
 type VerdictFilter = "all" | "PASS" | "FAIL" | "WARN" | "BLOCKED";
 type TimeFilter = "all" | "day" | "week" | "month";
+type MethodFilter = "all" | "sanger" | "short_read" | "long_read" | "unknown";
 
 type TaskRow = {
   sequence: SequenceSummary;
@@ -57,6 +59,11 @@ const verdictClass = (verdict: string | null): string => {
   return "idle";
 };
 
+const taskMethodKey = (method: string | null): string =>
+  ["sanger", "short_read", "long_read"].includes(method ?? "")
+    ? `sequencingResults.method.${method}`
+    : "tasksPage.method.unknown";
+
 const formatWhen = (value: string | null): string =>
   value ? value.replace("T", " ").slice(0, 16) : "—";
 
@@ -66,6 +73,7 @@ const Tasks = ({ history }: TasksProps) => {
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<VerdictFilter>("all");
+  const [methodFilter, setMethodFilter] = useState<MethodFilter>("all");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history_, setHistory] = useState<VerificationRecordSummary[]>([]);
@@ -176,11 +184,12 @@ const Tasks = ({ history }: TasksProps) => {
 
   const filteredRows = useMemo(() => {
     return filterTaskRows(rows, {
+      method: methodFilter,
       query,
       time: timeFilter,
       verdict: filter,
     }) as TaskRow[];
-  }, [rows, query, filter, timeFilter]);
+  }, [rows, query, filter, methodFilter, timeFilter]);
 
   useEffect(() => {
     if (filteredRows.some((row) => row.sequence.id === selectedId)) return;
@@ -306,6 +315,35 @@ const Tasks = ({ history }: TasksProps) => {
               ))}
             </select>
           </label>
+          <label className="ibf-tasks__filter">
+            <span>{langFormat("tasksPage.method.label")}</span>
+            <select
+              value={methodFilter}
+              onChange={(event) =>
+                setMethodFilter(event.currentTarget.value as MethodFilter)
+              }
+            >
+              {(
+                [
+                  TASK_METHOD_FILTER.ALL,
+                  TASK_METHOD_FILTER.SANGER,
+                  TASK_METHOD_FILTER.SHORT_READ,
+                  TASK_METHOD_FILTER.LONG_READ,
+                  TASK_METHOD_FILTER.UNKNOWN,
+                ] as MethodFilter[]
+              ).map((value) => (
+                <option key={value} value={value}>
+                  {langFormat(
+                    value === TASK_METHOD_FILTER.ALL
+                      ? "tasksPage.method.all"
+                      : value === TASK_METHOD_FILTER.UNKNOWN
+                        ? "tasksPage.method.unknown"
+                        : `sequencingResults.method.${value}`,
+                  )}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="ibf-tasks__summary">
           <span>
@@ -339,7 +377,7 @@ const Tasks = ({ history }: TasksProps) => {
             >
               <span className="ibf-tasks__row-name">
                 <Tag minimal className="ibf-tasks__type">
-                  {langFormat("tasksPage.type.sequencing")}
+                  {langFormat(taskMethodKey(row.status.method))}
                 </Tag>
                 <strong title={row.sequence.name}>{row.sequence.name}</strong>
                 {row.status.stale ? (

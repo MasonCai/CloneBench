@@ -830,6 +830,12 @@ fn verification_warning_count(import_report_json: &str) -> i64 {
     i64::try_from(reference + reads).unwrap_or(i64::MAX)
 }
 
+fn verification_method(evidence_json: &str) -> Option<String> {
+    let value = serde_json::from_str::<serde_json::Value>(evidence_json).ok()?;
+    let method = value.get("analysisParameters")?.get("method")?.as_str()?;
+    matches!(method, "sanger" | "short_read" | "long_read" | "unknown").then(|| method.to_string())
+}
+
 /// Return one lightweight status per requested active sequence in a single DB
 /// query. A row with `record_id = None` is an existing sequence that has never
 /// been verified; a missing row is an unknown, trashed, or deleted sequence.
@@ -854,7 +860,7 @@ pub fn list_latest_verification_statuses(
         "SELECT s.id AS sequence_id, s.version AS current_sequence_version,
                 vr.id AS record_id, vr.verdict, vr.created_at,
                 vr.sequence_version, vr.coverage, vr.variant_count,
-                vr.import_report_json
+                vr.import_report_json, vr.evidence_json
          FROM sequences s
          LEFT JOIN verification_records vr ON vr.rowid = (
              SELECT latest.rowid FROM verification_records latest
@@ -869,9 +875,11 @@ pub fn list_latest_verification_statuses(
         let sequence_version: Option<i64> = row.get("sequence_version")?;
         let current_sequence_version: i64 = row.get("current_sequence_version")?;
         let import_report_json: Option<String> = row.get("import_report_json")?;
+        let evidence_json: Option<String> = row.get("evidence_json")?;
         Ok(LatestVerificationStatus {
             sequence_id: row.get("sequence_id")?,
             record_id: row.get("record_id")?,
+            method: evidence_json.as_deref().and_then(verification_method),
             verdict: row.get("verdict")?,
             created_at: row.get("created_at")?,
             sequence_version,
@@ -1014,6 +1022,11 @@ mod tests {
         let mut latest_input = vr_input(&verified.id, verified.version, "FAIL");
         latest_input.coverage = 0.75;
         latest_input.variant_count = 2;
+        latest_input.evidence_json = r#"{
+          "engine":"verifySequencing",
+          "analysisParameters":{"method":"sanger"}
+        }"#
+        .into();
         latest_input.import_report_json = r#"{
           "reference":{"blockingErrors":["bad reference metadata"],"formatWarnings":["field lost"],"lossy":true},
           "reads":[
@@ -1042,6 +1055,7 @@ mod tests {
         assert_eq!(statuses.len(), 2);
         assert_eq!(statuses[0].sequence_id, verified.id);
         assert_eq!(statuses[0].record_id.as_deref(), Some(latest.id.as_str()));
+        assert_eq!(statuses[0].method.as_deref(), Some("sanger"));
         assert_eq!(statuses[0].verdict.as_deref(), Some("FAIL"));
         assert_eq!(statuses[0].coverage, Some(0.75));
         assert_eq!(statuses[0].variant_count, Some(2));
@@ -1052,6 +1066,7 @@ mod tests {
 
         assert_eq!(statuses[1].sequence_id, unverified.id);
         assert_eq!(statuses[1].record_id, None);
+        assert_eq!(statuses[1].method, None);
         assert_eq!(statuses[1].verdict, None);
         assert_eq!(statuses[1].created_at, None);
         assert_eq!(statuses[1].sequence_version, None);
@@ -1060,6 +1075,20 @@ mod tests {
         assert_eq!(statuses[1].warning_count, None);
         assert_eq!(statuses[1].current_sequence_version, 1);
         assert!(!statuses[1].stale);
+    }
+
+    #[test]
+    fn verification_method_projection_accepts_only_recorded_contract_values() {
+        assert_eq!(
+            verification_method(r#"{"analysisParameters":{"method":"long_read"}}"#)
+                .as_deref(),
+            Some("long_read")
+        );
+        assert_eq!(
+            verification_method(r#"{"analysisParameters":{"method":"guessed"}}"#),
+            None
+        );
+        assert_eq!(verification_method("not-json"), None);
     }
 
     #[test]

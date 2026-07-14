@@ -83,6 +83,7 @@ export type VerificationRecord = VerificationRecordSummary & {
 export type LatestVerificationStatus = {
   sequenceId: string;
   recordId: string | null;
+  method: "sanger" | "short_read" | "long_read" | "unknown" | null;
   verdict: string | null;
   createdAt: string | null;
   sequenceVersion: number | null;

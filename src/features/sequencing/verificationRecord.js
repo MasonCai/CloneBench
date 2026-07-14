@@ -24,6 +24,12 @@ const ALLOWED_VERDICTS = new Set(Object.values(VERIFICATION_RECORD_VERDICT));
 const ALLOWED_SOURCE_SURFACES = new Set(
   Object.values(VERIFICATION_RECORD_SOURCE_SURFACE),
 );
+const ALLOWED_SEQUENCING_METHODS = new Set([
+  "sanger",
+  "short_read",
+  "long_read",
+  "unknown",
+]);
 const VARIANT_KEYS = Object.freeze([
   "type",
   "refPos",
@@ -130,6 +136,14 @@ const normalizeSangerTrimAudits = (value) => {
   });
 };
 
+const normalizeSequencingMethod = (value) => {
+  if (value == null) return null;
+  if (!ALLOWED_SEQUENCING_METHODS.has(value)) {
+    throw new TypeError(`unsupported sequencing method: ${String(value)}`);
+  }
+  return value;
+};
+
 export const normalizeVerificationVerdict = (result) => {
   const r = requireObject(result, "result");
   if (r.importReport?.blocked === true) {
@@ -185,6 +199,7 @@ export const buildVerificationEvidence = (
   const sangerTrims = normalizeSangerTrimAudits(
     r.analysisParameters?.sangerTrims,
   );
+  const method = normalizeSequencingMethod(r.analysisParameters?.method);
 
   const referenceLength = integerOr(
     evidence.referenceLength,
@@ -238,8 +253,11 @@ export const buildVerificationEvidence = (
     reads,
     variants,
   };
-  if (sangerTrims.length > 0) {
-    durableEvidence.analysisParameters = { sangerTrims };
+  if (method || sangerTrims.length > 0) {
+    durableEvidence.analysisParameters = {
+      ...(method ? { method } : {}),
+      ...(sangerTrims.length > 0 ? { sangerTrims } : {}),
+    };
   }
   return durableEvidence;
 };

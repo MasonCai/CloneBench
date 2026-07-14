@@ -87,6 +87,7 @@ test("sequencing method suggestions gate unsupported raw-read analysis honestly"
 
   assert.match(source, /suggestSequencingModality/);
   assert.match(source, /selectSequencingAnalysisProfile/);
+  assert.match(source, /analysisParameters:[\s\S]*method: selectedMethod/);
   assert.match(
     source,
     /analysisProfile\.availability === ANALYSIS_AVAILABILITY\.READY/,

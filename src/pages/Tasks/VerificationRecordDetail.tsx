@@ -76,6 +76,11 @@ const collectWarnings = (report: JsonObject): string[] => {
   ];
 };
 
+const methodLabelKey = (value: unknown): string =>
+  ["sanger", "short_read", "long_read"].includes(String(value))
+    ? `sequencingResults.method.${String(value)}`
+    : "tasksPage.method.unknown";
+
 const VerificationRecordDetail = ({
   error,
   loading,
@@ -102,6 +107,12 @@ const VerificationRecordDetail = ({
   if (!record) return null;
 
   const evidence = parseObject(record.evidenceJson);
+  const analysisParameters =
+    evidence.analysisParameters &&
+    typeof evidence.analysisParameters === "object" &&
+    !Array.isArray(evidence.analysisParameters)
+      ? (evidence.analysisParameters as JsonObject)
+      : {};
   const files = (() => {
     try {
       return objectArray(JSON.parse(record.inputFilesJson) as unknown);
@@ -166,6 +177,10 @@ const VerificationRecordDetail = ({
             {String(evidence.engine ?? "—")} ·{" "}
             {String(evidence.engineVersion ?? "—")}
           </dd>
+        </div>
+        <div>
+          <dt>{langFormat("tasksPage.record.method")}</dt>
+          <dd>{langFormat(methodLabelKey(analysisParameters.method))}</dd>
         </div>
         <div>
           <dt>{langFormat("tasksPage.record.source")}</dt>

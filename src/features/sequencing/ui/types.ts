@@ -81,6 +81,7 @@ export type VerifyResult = {
   evidence: VerifyEvidence;
   importReport: ImportReport;
   analysisParameters?: {
+    method?: "sanger" | "short_read" | "long_read" | "unknown";
     sangerTrims?: Array<{
       readId: string;
       policyVersion: string;
