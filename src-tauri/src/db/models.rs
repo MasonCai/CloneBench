@@ -144,6 +144,25 @@ pub struct VerificationRecordSummary {
     pub created_at: String,
 }
 
+/// Library-facing projection of the newest saved verification for a sequence.
+/// All record fields are optional so callers can distinguish an unverified
+/// sequence from a missing sequence without fetching verification history.
+/// Raw sequence, alignment, and evidence JSON are intentionally excluded.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LatestVerificationStatus {
+    pub sequence_id: String,
+    pub record_id: Option<String>,
+    pub verdict: Option<String>,
+    pub created_at: Option<String>,
+    pub sequence_version: Option<i64>,
+    pub current_sequence_version: i64,
+    pub coverage: Option<f64>,
+    pub variant_count: Option<i64>,
+    pub warning_count: Option<i64>,
+    pub stale: bool,
+}
+
 /// Payload for `create_verification_record`. The frontend builds the evidence /
 /// import-report / input-file JSON from the deterministic verification result.
 #[derive(Debug, Clone, Deserialize)]

@@ -1,11 +1,13 @@
 //! Library queries. Functions take a `&Connection` (or `&mut Connection` for
 //! transactions) so they are unit-testable against an in-memory DB.
+use std::collections::{HashMap, HashSet};
+
 use rusqlite::{params, params_from_iter, types::Value as SqlValue, Connection, Row};
 
 use super::models::{
-    CreateSequenceInput, CreateVerificationRecordInput, FolderRecord, ListQuery, SequenceRecord,
-    SequenceSummary, UpdateSequencePatch, VerificationRecord, VerificationRecordSummary,
-    VersionSummary,
+    CreateSequenceInput, CreateVerificationRecordInput, FolderRecord, LatestVerificationStatus,
+    ListQuery, SequenceRecord, SequenceSummary, UpdateSequencePatch, VerificationRecord,
+    VerificationRecordSummary, VersionSummary,
 };
 use super::{checksum, insert_event, new_id, now, DbError, DbResult};
 
@@ -788,6 +790,112 @@ pub fn list_verification_records(
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+/// Count the warning rows represented by the persisted import report. This is
+/// deliberately structural and mirrors `collectImportWarnings` in the
+/// frontend: blocking errors and format warnings each count once; a lossy
+/// inspection with no concrete format warning contributes one fallback row.
+/// Invalid legacy JSON is treated as having no safely countable warnings.
+fn verification_warning_count(import_report_json: &str) -> i64 {
+    fn inspect_count(value: Option<&serde_json::Value>) -> usize {
+        let Some(object) = value.and_then(serde_json::Value::as_object) else {
+            return 0;
+        };
+        let blocking = object
+            .get("blockingErrors")
+            .and_then(serde_json::Value::as_array)
+            .map_or(0, Vec::len);
+        let format_warnings = object
+            .get("formatWarnings")
+            .and_then(serde_json::Value::as_array)
+            .map_or(0, Vec::len);
+        let lossy_fallback = usize::from(
+            format_warnings == 0
+                && object
+                    .get("lossy")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false),
+        );
+        blocking + format_warnings + lossy_fallback
+    }
+
+    let Ok(report) = serde_json::from_str::<serde_json::Value>(import_report_json) else {
+        return 0;
+    };
+    let reference = inspect_count(report.get("reference"));
+    let reads = report
+        .get("reads")
+        .and_then(serde_json::Value::as_array)
+        .map(|rows| rows.iter().map(|row| inspect_count(Some(row))).sum())
+        .unwrap_or(0);
+    i64::try_from(reference + reads).unwrap_or(i64::MAX)
+}
+
+/// Return one lightweight status per requested active sequence in a single DB
+/// query. A row with `record_id = None` is an existing sequence that has never
+/// been verified; a missing row is an unknown, trashed, or deleted sequence.
+pub fn list_latest_verification_statuses(
+    conn: &Connection,
+    sequence_ids: &[String],
+) -> DbResult<Vec<LatestVerificationStatus>> {
+    let mut seen = HashSet::new();
+    let unique_ids: Vec<&String> = sequence_ids
+        .iter()
+        .filter(|id| seen.insert(id.as_str()))
+        .collect();
+    if unique_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let placeholders = (1..=unique_ids.len())
+        .map(|index| format!("?{index}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let sql = format!(
+        "SELECT s.id AS sequence_id, s.version AS current_sequence_version,
+                vr.id AS record_id, vr.verdict, vr.created_at,
+                vr.sequence_version, vr.coverage, vr.variant_count,
+                vr.import_report_json
+         FROM sequences s
+         LEFT JOIN verification_records vr ON vr.rowid = (
+             SELECT latest.rowid FROM verification_records latest
+             WHERE latest.sequence_id = s.id
+             ORDER BY latest.created_at DESC, latest.rowid DESC
+             LIMIT 1
+         )
+         WHERE s.deleted_at IS NULL AND s.id IN ({placeholders})"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map(params_from_iter(unique_ids.iter().copied()), |row| {
+        let sequence_version: Option<i64> = row.get("sequence_version")?;
+        let current_sequence_version: i64 = row.get("current_sequence_version")?;
+        let import_report_json: Option<String> = row.get("import_report_json")?;
+        Ok(LatestVerificationStatus {
+            sequence_id: row.get("sequence_id")?,
+            record_id: row.get("record_id")?,
+            verdict: row.get("verdict")?,
+            created_at: row.get("created_at")?,
+            sequence_version,
+            current_sequence_version,
+            coverage: row.get("coverage")?,
+            variant_count: row.get("variant_count")?,
+            warning_count: import_report_json
+                .as_deref()
+                .map(verification_warning_count),
+            stale: sequence_version.is_some_and(|version| version != current_sequence_version),
+        })
+    })?;
+    let by_sequence: HashMap<String, LatestVerificationStatus> = rows
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .map(|status| (status.sequence_id.clone(), status))
+        .collect();
+
+    Ok(unique_ids
+        .into_iter()
+        .filter_map(|id| by_sequence.get(id.as_str()).cloned())
+        .collect())
+}
+
 pub fn get_verification_record(
     conn: &Connection,
     id: &str,
@@ -889,6 +997,97 @@ mod tests {
     }
 
     #[test]
+    fn latest_verification_projection_returns_newest_record_and_unverified_sequences() {
+        let mut conn = open_in_memory().unwrap();
+        let verified = create_sequence(&mut conn, input("verified", "ATGC")).unwrap();
+        let unverified = create_sequence(&mut conn, input("unverified", "ATGC")).unwrap();
+
+        let first =
+            create_verification_record(&mut conn, vr_input(&verified.id, verified.version, "PASS"))
+                .unwrap();
+        conn.execute(
+            "UPDATE verification_records SET created_at = '2026-01-01T00:00:00Z' WHERE id = ?1",
+            [&first.id],
+        )
+        .unwrap();
+
+        let mut latest_input = vr_input(&verified.id, verified.version, "FAIL");
+        latest_input.coverage = 0.75;
+        latest_input.variant_count = 2;
+        latest_input.import_report_json = r#"{
+          "reference":{"blockingErrors":["bad reference metadata"],"formatWarnings":["field lost"],"lossy":true},
+          "reads":[
+            {"blockingErrors":[],"formatWarnings":[],"lossy":true},
+            {"blockingErrors":[],"formatWarnings":["invalid base removed"],"lossy":true}
+          ]
+        }"#
+        .into();
+        let latest = create_verification_record(&mut conn, latest_input).unwrap();
+        conn.execute(
+            "UPDATE verification_records SET created_at = '2026-01-02T00:00:00Z' WHERE id = ?1",
+            [&latest.id],
+        )
+        .unwrap();
+
+        let statuses = list_latest_verification_statuses(
+            &conn,
+            &[
+                verified.id.clone(),
+                unverified.id.clone(),
+                verified.id.clone(),
+                "missing".into(),
+            ],
+        )
+        .unwrap();
+        assert_eq!(statuses.len(), 2);
+        assert_eq!(statuses[0].sequence_id, verified.id);
+        assert_eq!(statuses[0].record_id.as_deref(), Some(latest.id.as_str()));
+        assert_eq!(statuses[0].verdict.as_deref(), Some("FAIL"));
+        assert_eq!(statuses[0].coverage, Some(0.75));
+        assert_eq!(statuses[0].variant_count, Some(2));
+        assert_eq!(statuses[0].warning_count, Some(4));
+        assert_eq!(statuses[0].sequence_version, Some(1));
+        assert_eq!(statuses[0].current_sequence_version, 1);
+        assert!(!statuses[0].stale);
+
+        assert_eq!(statuses[1].sequence_id, unverified.id);
+        assert_eq!(statuses[1].record_id, None);
+        assert_eq!(statuses[1].verdict, None);
+        assert_eq!(statuses[1].created_at, None);
+        assert_eq!(statuses[1].sequence_version, None);
+        assert_eq!(statuses[1].coverage, None);
+        assert_eq!(statuses[1].variant_count, None);
+        assert_eq!(statuses[1].warning_count, None);
+        assert_eq!(statuses[1].current_sequence_version, 1);
+        assert!(!statuses[1].stale);
+    }
+
+    #[test]
+    fn latest_verification_projection_marks_an_older_sequence_version_stale() {
+        let mut conn = open_in_memory().unwrap();
+        let seq = create_sequence(&mut conn, input("p", "ATGC")).unwrap();
+        create_verification_record(&mut conn, vr_input(&seq.id, seq.version, "PASS")).unwrap();
+        let updated = update_sequence(
+            &mut conn,
+            &seq.id,
+            UpdateSequencePatch {
+                name: Some("p edited".into()),
+                reason: Some("rename".into()),
+                ..Default::default()
+            },
+            seq.version,
+        )
+        .unwrap();
+
+        let statuses =
+            list_latest_verification_statuses(&conn, std::slice::from_ref(&seq.id)).unwrap();
+        assert_eq!(statuses.len(), 1);
+        assert_eq!(statuses[0].sequence_version, Some(seq.version));
+        assert_eq!(statuses[0].current_sequence_version, updated.version);
+        assert!(statuses[0].stale);
+    }
+
+    #[test]
     fn verification_record_rejects_bad_verdict_stale_version_and_unknown_sequence() {
         let mut conn = open_in_memory().unwrap();
         let seq = create_sequence(&mut conn, input("p", "ATGC")).unwrap();
@@ -931,9 +1130,28 @@ mod tests {
         let mut conn = open_in_memory().unwrap();
         let seq = create_sequence(&mut conn, input("p", "ATGC")).unwrap();
         create_verification_record(&mut conn, vr_input(&seq.id, seq.version, "FAIL")).unwrap();
+        assert_eq!(
+            list_latest_verification_statuses(&conn, std::slice::from_ref(&seq.id))
+                .unwrap()
+                .len(),
+            1
+        );
         delete_sequence(&conn, &seq.id, false).unwrap();
         delete_sequence(&conn, &seq.id, true).unwrap();
         assert!(list_verification_records(&conn, &seq.id).unwrap().is_empty());
+        assert!(
+            list_latest_verification_statuses(&conn, std::slice::from_ref(&seq.id))
+                .unwrap()
+                .is_empty()
+        );
+        let remaining: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM verification_records WHERE sequence_id = ?1",
+                [&seq.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(remaining, 0);
     }
 
     #[test]

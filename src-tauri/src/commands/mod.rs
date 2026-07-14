@@ -7,9 +7,9 @@ use rusqlite::Connection;
 use tauri::{AppHandle, Manager, State};
 
 use crate::db::models::{
-    CreateSequenceInput, CreateVerificationRecordInput, FolderRecord, ListQuery, SequenceRecord,
-    SequenceSummary, UpdateSequencePatch, VerificationRecord, VerificationRecordSummary,
-    VersionSummary,
+    CreateSequenceInput, CreateVerificationRecordInput, FolderRecord, LatestVerificationStatus,
+    ListQuery, SequenceRecord, SequenceSummary, UpdateSequencePatch, VerificationRecord,
+    VerificationRecordSummary, VersionSummary,
 };
 use crate::db::{self, DbError, DbResult};
 use crate::safety::{self, BackupSummary};
@@ -196,6 +196,15 @@ pub fn library_list_verification_records(
 ) -> DbResult<Vec<VerificationRecordSummary>> {
     let conn = state.lock()?;
     db::library::list_verification_records(&conn, &sequence_id)
+}
+
+#[tauri::command]
+pub fn library_list_latest_verification_statuses(
+    state: State<'_, AppState>,
+    sequence_ids: Vec<String>,
+) -> DbResult<Vec<LatestVerificationStatus>> {
+    let conn = state.lock()?;
+    db::library::list_latest_verification_statuses(&conn, &sequence_ids)
 }
 
 #[tauri::command]

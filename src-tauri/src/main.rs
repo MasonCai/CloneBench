@@ -51,6 +51,7 @@ fn main() {
             commands::library_restore_version,
             commands::library_create_verification_record,
             commands::library_list_verification_records,
+            commands::library_list_latest_verification_statuses,
             commands::library_get_verification_record,
             commands::library_delete_verification_record,
             commands::library_healthcheck,
