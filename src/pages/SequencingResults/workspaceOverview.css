@@ -106,7 +106,7 @@
 
 .ibf-seq-overview__toolbar {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto auto;
+  grid-template-columns: minmax(220px, 1fr) auto auto auto;
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
@@ -303,6 +303,14 @@
   max-width: 360px;
   font-size: 11px;
   line-height: 1.45;
+}
+
+.ibf-seq-overview__load-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ibf-border);
+  background: var(--ibf-palette-surface-raised);
 }
 
 .ibf-seq-overview__next-step {

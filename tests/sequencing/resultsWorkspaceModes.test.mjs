@@ -49,9 +49,16 @@ test("data mode separates scalable file management from sample grouping", async 
   assert.match(source, /sequencingResults\.dataTabs\.\$\{view\}/);
   assert.match(style, /data-data-view="files"/);
   assert.match(style, /data-data-view="samples"/);
+  assert.match(overview, /\| "consensus"/);
+  assert.match(overview, /\| "raw"/);
+  assert.match(overview, /WORKSPACE_FILE_SORT\.NAME/);
   assert.match(
     overview,
-    /type FileFilter = "all" \| "attention" \| "reference" \| "sanger"/,
+    /const \[visibleLimit, setVisibleLimit\] = useState\(100\)/,
+  );
+  assert.match(
+    overview,
+    /displayedRows = filteredRows\.slice\(0, visibleLimit\)/,
   );
   assert.match(overview, /sequencingResults\.batch\.search/);
   assert.match(overview, /onRemoveFiles\(/);

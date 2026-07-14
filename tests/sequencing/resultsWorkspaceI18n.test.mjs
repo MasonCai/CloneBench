@@ -76,12 +76,22 @@ const REQUIRED_KEYS = [
   "sequencingResults.batch.subtitle",
   "sequencingResults.batch.fileCount",
   "sequencingResults.batch.visibleCount",
+  "sequencingResults.batch.displayCount",
   "sequencingResults.batch.search",
   "sequencingResults.batch.filter.label",
   "sequencingResults.batch.filter.all",
   "sequencingResults.batch.filter.reference",
   "sequencingResults.batch.filter.sanger",
+  "sequencingResults.batch.filter.consensus",
+  "sequencingResults.batch.filter.raw",
   "sequencingResults.batch.filter.attention",
+  "sequencingResults.batch.sort.label",
+  "sequencingResults.batch.sort.imported",
+  "sequencingResults.batch.sort.name",
+  "sequencingResults.batch.sort.type",
+  "sequencingResults.batch.sort.size",
+  "sequencingResults.batch.sort.state",
+  "sequencingResults.batch.loadMore",
   "sequencingResults.batch.selected",
   "sequencingResults.batch.removeSelected",
   "sequencingResults.batch.selectVisible",
@@ -104,6 +114,7 @@ const REQUIRED_KEYS = [
   "sequencingResults.fileType.sanger",
   "sequencingResults.fileType.genbank",
   "sequencingResults.fileType.fasta",
+  "sequencingResults.fileType.fastq",
   "sequencingResults.fileType.text",
   "sequencingResults.fileType.sequence",
   "sequencingResults.fileState.reference",
@@ -266,6 +277,15 @@ test("sequencing results interpolation placeholders are preserved", () => {
   assert.match(enUS["sequencingResults.batch.visibleCount"], /\{total\}/);
   assert.match(zhCN["sequencingResults.batch.visibleCount"], /\{visible\}/);
   assert.match(zhCN["sequencingResults.batch.visibleCount"], /\{total\}/);
+  for (const locale of [enUS, zhCN]) {
+    assert.match(locale["sequencingResults.batch.displayCount"], /\{visible\}/);
+    assert.match(
+      locale["sequencingResults.batch.displayCount"],
+      /\{matching\}/,
+    );
+    assert.match(locale["sequencingResults.batch.displayCount"], /\{total\}/);
+    assert.match(locale["sequencingResults.batch.loadMore"], /\{count\}/);
+  }
   for (const key of [
     "sequencingResults.batch.selected",
     "sequencingResults.batch.selectFile",

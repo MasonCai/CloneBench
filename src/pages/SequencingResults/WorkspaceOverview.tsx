@@ -5,10 +5,25 @@ import { useEffect, useState } from "react";
 
 import { formatNumber } from "@/features/sequencing/ui/evidenceDisplay.js";
 import type { VerifyResult } from "@/features/sequencing/ui/types";
+import {
+  matchesWorkspaceFileFilter,
+  sortWorkspaceRows,
+  WORKSPACE_FILE_FILTER,
+  WORKSPACE_FILE_SORT,
+  WORKSPACE_FILE_TYPE,
+  workspaceFileTypeKey,
+} from "@/features/sequencing/workspaceFileList.js";
 import { langFormat } from "@/lang";
 
 type RunStatus = "idle" | "running" | "done" | "error";
-type FileFilter = "all" | "attention" | "reference" | "sanger";
+type FileFilter =
+  | "all"
+  | "attention"
+  | "consensus"
+  | "raw"
+  | "reference"
+  | "sanger";
+type FileSort = "imported" | "name" | "size" | "state" | "type";
 type FileState = "aligned" | "difference" | "queued" | "reference" | "review";
 
 type WorkspaceFile = {
@@ -39,22 +54,6 @@ type WorkspaceOverviewProps = {
   warningCount: number;
 };
 
-const fileTypeKey = (name: string, libraryReference = false): string => {
-  if (libraryReference) return "sequencingResults.fileType.library";
-  const extension = name.toLowerCase().split(".").pop();
-  if (extension === "ab1" || extension === "abif") {
-    return "sequencingResults.fileType.sanger";
-  }
-  if (extension === "gb" || extension === "gbk") {
-    return "sequencingResults.fileType.genbank";
-  }
-  if (extension === "fa" || extension === "fasta") {
-    return "sequencingResults.fileType.fasta";
-  }
-  if (extension === "txt") return "sequencingResults.fileType.text";
-  return "sequencingResults.fileType.sequence";
-};
-
 const formatBytes = (bytes?: number): string => {
   if (typeof bytes !== "number") return "—";
   if (bytes < 1024) return `${formatNumber(bytes)} B`;
@@ -77,8 +76,10 @@ const WorkspaceOverview = ({
   warningCount,
 }: WorkspaceOverviewProps) => {
   const [fileFilter, setFileFilter] = useState<FileFilter>("all");
+  const [fileSort, setFileSort] = useState<FileSort>("imported");
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [visibleLimit, setVisibleLimit] = useState(100);
   const hasReads = reads.length > 0;
   const resultIsCurrent = status !== "running";
   const hasDifferences = Boolean(
@@ -141,7 +142,7 @@ const WorkspaceOverview = ({
   if (hasReference) {
     rows.push({
       bytes: reference?.bytes,
-      fileType: fileTypeKey(reference?.name ?? "", libraryReference),
+      fileType: workspaceFileTypeKey(reference?.name ?? "", libraryReference),
       id: "reference",
       name:
         reference?.name ??
@@ -154,7 +155,7 @@ const WorkspaceOverview = ({
   reads.forEach((read, index) => {
     rows.push({
       ...read,
-      fileType: fileTypeKey(read.name),
+      fileType: workspaceFileTypeKey(read.name),
       id: `read-${index}`,
       readIndex: index,
       reference: false,
@@ -167,35 +168,29 @@ const WorkspaceOverview = ({
   useEffect(() => {
     setSelectedIds([]);
   }, [rowIdentity]);
+  useEffect(() => {
+    setVisibleLimit(100);
+  }, [fileFilter, fileSort, query, rowIdentity]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const filteredRows = rows.filter((row) => {
-    if (fileFilter === "reference" && !row.reference) return false;
-    if (
-      fileFilter === "sanger" &&
-      row.fileType !== "sequencingResults.fileType.sanger"
-    ) {
-      return false;
-    }
-    if (
-      fileFilter === "attention" &&
-      row.state !== "review" &&
-      row.state !== "difference"
-    ) {
-      return false;
-    }
-    if (!normalizedQuery) return true;
-    return [row.name, langFormat(row.role), langFormat(row.fileType)]
-      .join(" ")
-      .toLocaleLowerCase()
-      .includes(normalizedQuery);
-  });
+  const filteredRows = sortWorkspaceRows(
+    rows.filter((row) => {
+      if (!matchesWorkspaceFileFilter(row, fileFilter)) return false;
+      if (!normalizedQuery) return true;
+      return [row.name, langFormat(row.role), langFormat(row.fileType)]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(normalizedQuery);
+    }),
+    fileSort,
+  ) as WorkspaceRow[];
+  const displayedRows = filteredRows.slice(0, visibleLimit);
 
   const selectedRows = rows.filter((row) => selectedIds.includes(row.id));
   const allVisibleSelected =
-    filteredRows.length > 0 &&
-    filteredRows.every((row) => selectedIds.includes(row.id));
-  const someVisibleSelected = filteredRows.some((row) =>
+    displayedRows.length > 0 &&
+    displayedRows.every((row) => selectedIds.includes(row.id));
+  const someVisibleSelected = displayedRows.some((row) =>
     selectedIds.includes(row.id),
   );
 
@@ -211,7 +206,7 @@ const WorkspaceOverview = ({
   };
 
   const toggleVisibleRows = () => {
-    const visibleIds = filteredRows.map((row) => row.id);
+    const visibleIds = displayedRows.map((row) => row.id);
     setSelectedIds((current) =>
       allVisibleSelected
         ? current.filter((id) => !visibleIds.includes(id))
@@ -254,9 +249,10 @@ const WorkspaceOverview = ({
             <p>{langFormat("sequencingResults.batch.subtitle")}</p>
           </div>
           <span className="ibf-seq-overview__batch-count">
-            {langFormat("sequencingResults.batch.visibleCount", {
+            {langFormat("sequencingResults.batch.displayCount", {
+              matching: filteredRows.length,
               total: rows.length,
-              visible: filteredRows.length,
+              visible: displayedRows.length,
             })}
           </span>
         </div>
@@ -277,10 +273,40 @@ const WorkspaceOverview = ({
               }
             >
               {(
-                ["all", "reference", "sanger", "attention"] as FileFilter[]
+                [
+                  WORKSPACE_FILE_FILTER.ALL,
+                  WORKSPACE_FILE_FILTER.REFERENCE,
+                  WORKSPACE_FILE_FILTER.SANGER,
+                  WORKSPACE_FILE_FILTER.CONSENSUS,
+                  WORKSPACE_FILE_FILTER.RAW,
+                  WORKSPACE_FILE_FILTER.ATTENTION,
+                ] as FileFilter[]
               ).map((filter) => (
                 <option key={filter} value={filter}>
                   {langFormat(`sequencingResults.batch.filter.${filter}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="ibf-seq-overview__filter">
+            <span>{langFormat("sequencingResults.batch.sort.label")}</span>
+            <select
+              value={fileSort}
+              onChange={(event) =>
+                setFileSort(event.currentTarget.value as FileSort)
+              }
+            >
+              {(
+                [
+                  WORKSPACE_FILE_SORT.IMPORTED,
+                  WORKSPACE_FILE_SORT.NAME,
+                  WORKSPACE_FILE_SORT.TYPE,
+                  WORKSPACE_FILE_SORT.SIZE,
+                  WORKSPACE_FILE_SORT.STATE,
+                ] as FileSort[]
+              ).map((sort) => (
+                <option key={sort} value={sort}>
+                  {langFormat(`sequencingResults.batch.sort.${sort}`)}
                 </option>
               ))}
             </select>
@@ -310,7 +336,7 @@ const WorkspaceOverview = ({
               checked={allVisibleSelected}
               indeterminate={!allVisibleSelected && someVisibleSelected}
               aria-label={langFormat("sequencingResults.batch.selectVisible")}
-              disabled={filteredRows.length === 0}
+              disabled={displayedRows.length === 0}
               onChange={toggleVisibleRows}
             />
             <span>{langFormat("sequencingResults.batch.col.file")}</span>
@@ -320,7 +346,7 @@ const WorkspaceOverview = ({
             <span aria-hidden="true" />
           </div>
           <div className="ibf-seq-overview__table-body">
-            {filteredRows.map((row) => (
+            {displayedRows.map((row) => (
               <div
                 className={`ibf-seq-overview__table-row${selectedIds.includes(row.id) ? " is-selected" : ""}`}
                 key={row.id}
@@ -347,7 +373,7 @@ const WorkspaceOverview = ({
                       icon={
                         row.reference && libraryReference
                           ? "database"
-                          : row.fileType === "sequencingResults.fileType.sanger"
+                          : row.fileType === WORKSPACE_FILE_TYPE.SANGER
                             ? "pulse"
                             : "document"
                       }
@@ -403,6 +429,22 @@ const WorkspaceOverview = ({
                       : "sequencingResults.batch.noMatchHint",
                   )}
                 </span>
+              </div>
+            ) : null}
+            {displayedRows.length < filteredRows.length ? (
+              <div className="ibf-seq-overview__load-more">
+                <Button
+                  minimal
+                  icon="chevron-down"
+                  onClick={() => setVisibleLimit((current) => current + 100)}
+                >
+                  {langFormat("sequencingResults.batch.loadMore", {
+                    count: Math.min(
+                      100,
+                      filteredRows.length - displayedRows.length,
+                    ),
+                  })}
+                </Button>
               </div>
             ) : null}
           </div>
