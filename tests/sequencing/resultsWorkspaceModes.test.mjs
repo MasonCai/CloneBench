@@ -24,15 +24,17 @@ test("sequencing data and task surfaces use separate routes and DOM branches", a
 });
 
 test("result evidence is split into focused secondary views", async () => {
-  const source = await read("../../src/pages/SequencingResults/index.tsx");
+  const results = await read(
+    "../../src/pages/SequencingResults/SequencingTaskResults.tsx",
+  );
   const style = await read("../../src/pages/SequencingResults/style.css");
 
   assert.match(
-    source,
-    /type ResultView = "overview" \| "alignment" \| "quality" \| "variants"/,
+    results,
+    /export type ResultView = "overview" \| "alignment" \| "quality" \| "variants"/,
   );
   for (const view of ["overview", "alignment", "quality", "variants"]) {
-    assert.match(source, new RegExp(`\\["${view}",`));
+    assert.match(results, new RegExp(`\\["${view}",`));
     assert.match(style, new RegExp(`data-result-view="${view}"`));
   }
 });
@@ -76,6 +78,12 @@ test("surface-specific primary actions stay on their owning routes", async () =>
 
 test("sequencing method suggestions gate unsupported raw-read analysis honestly", async () => {
   const source = await read("../../src/pages/SequencingResults/index.tsx");
+  const intake = await read(
+    "../../src/pages/SequencingResults/SequencingDataIntake.tsx",
+  );
+  const setup = await read(
+    "../../src/pages/SequencingResults/SequencingTaskSetup.tsx",
+  );
 
   assert.match(source, /suggestSequencingModality/);
   assert.match(source, /selectSequencingAnalysisProfile/);
@@ -88,15 +96,18 @@ test("sequencing method suggestions gate unsupported raw-read analysis honestly"
     /analysisProfile\.availability === ANALYSIS_AVAILABILITY\.PLANNED/,
   );
   assert.match(
-    source,
+    intake,
     /sequencingResults\.method\.\$\{modality\.suggestedMethod\}/,
   );
-  assert.match(source, /\.fastq,\.fq,\.gz/);
-  assert.match(source, /sequencingResults\.analysis\.plannedBody/);
+  assert.match(intake, /\.fastq,\.fq,\.gz/);
+  assert.match(setup, /sequencingResults\.analysis\.plannedBody/);
 });
 
 test("confirmed sample groups create independent selectable verdicts", async () => {
   const source = await read("../../src/pages/SequencingResults/index.tsx");
+  const results = await read(
+    "../../src/pages/SequencingResults/SequencingTaskResults.tsx",
+  );
   const suggestions = await read(
     "../../src/pages/SequencingResults/SequencingSuggestions.tsx",
   );
@@ -104,7 +115,8 @@ test("confirmed sample groups create independent selectable verdicts", async () 
   assert.match(source, /buildSampleAnalysisPlan/);
   assert.match(source, /samplePlan\.plans as SampleRunPlan\[\]/);
   assert.match(source, /Promise\.all/);
-  assert.match(source, /sequencingResults\.samples\.matrixTitle/);
-  assert.match(source, /selectSampleRun\(sample\)/);
+  assert.match(results, /sequencingResults\.samples\.matrixTitle/);
+  assert.match(results, /onSampleSelect\(sample\)/);
+  assert.match(source, /onSampleSelect=\{selectSampleRun\}/);
   assert.match(suggestions, /onReviewChange\?\.\(review\)/);
 });

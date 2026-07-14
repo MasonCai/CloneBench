@@ -1,10 +1,9 @@
 import "./style.css";
 import "./sequencingIntelligence.css";
 
-import { Button, Checkbox, Icon, Tag } from "@blueprintjs/core";
+import { Button, Tag } from "@blueprintjs/core";
 import {
   type ChangeEvent,
-  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -54,21 +53,13 @@ import {
 } from "@/features/sequencing/sequencingModality.js";
 import {
   collectImportWarnings,
-  describeVariantPositions,
   formatNumber,
   formatPercent,
-  formatReadRange,
 } from "@/features/sequencing/ui/evidenceDisplay.js";
-import type {
-  PerReadResult,
-  PickedFile,
-  Variant,
-  VerifyResult,
-} from "@/features/sequencing/ui/types";
+import type { PickedFile, VerifyResult } from "@/features/sequencing/ui/types";
 import {
   annotateVariantConsequences,
   cdsFeaturesFromSequenceData,
-  consequenceLabel,
 } from "@/features/sequencing/variantConsequence";
 import {
   buildVerificationEvidence,
@@ -88,10 +79,17 @@ import {
 } from "@/services/tauri/libraryClient";
 
 import ConsensusPromotionCard from "./ConsensusPromotionCard";
-import SangerQualityOverview from "./SangerQualityOverview";
+import { verdictClass, verdictKey } from "./resultPresentation";
 import type { SangerTrimSelection } from "./sangerTrimTypes";
+import SequencingDataIntake from "./SequencingDataIntake";
 import type { GroupingReview } from "./SequencingSuggestions";
 import SequencingSuggestions from "./SequencingSuggestions";
+import SequencingTaskResults, {
+  type ConsequenceInfo,
+  type ResultView,
+  type SampleRun,
+} from "./SequencingTaskResults";
+import SequencingTaskSetup from "./SequencingTaskSetup";
 import WorkspaceOverview from "./WorkspaceOverview";
 
 export type SequencingSurface = "data" | "task";
@@ -118,23 +116,6 @@ type ReferenceSource = "file" | "library";
 type SequencingMethod = "sanger" | "short_read" | "long_read";
 type TaskView = "setup" | "results";
 type DataView = "files" | "samples";
-type ResultView = "overview" | "alignment" | "quality" | "variants";
-type ResultViewIcon = "dashboard" | "comparison" | "pulse" | "changes";
-type ConsequenceInfo = {
-  region: string;
-  consequence: string;
-  residue?: number;
-  refAa?: string;
-  altAa?: string;
-};
-type SampleRun = {
-  consequences: ConsequenceInfo[];
-  readIndexes: number[];
-  result: VerifyResult;
-  sampleId: string;
-  sampleName: string | null;
-  warningCodes: string[];
-};
 type SampleRunPlan = Omit<SampleRun, "consequences" | "result">;
 type ConsensusPromotionPreparation =
   | { ok: true; input: CreateSequenceInput; renamed: boolean }
@@ -149,14 +130,6 @@ const asPickedFile = (file: File): PickedFile => ({
   content: file,
 });
 
-const verdictKey = (result: VerifyResult | null): string => {
-  if (!result) return "sequencingResults.status.idle";
-  if (result.importReport.blocked) return "verify.verdict.blocked";
-  if (result.verdict === "PASS") return "verify.verdict.pass";
-  if (result.verdict === "FAIL") return "verify.verdict.fail";
-  return "verify.verdict.warn";
-};
-
 const workspaceStatusKey = (
   status: RunStatus,
   result: VerifyResult | null,
@@ -164,34 +137,6 @@ const workspaceStatusKey = (
   if (status === "running") return "sequencingResults.status.running";
   if (status === "error") return "sequencingResults.status.error";
   return verdictKey(result);
-};
-
-const verdictClass = (result: VerifyResult | null): string => {
-  if (!result) return "idle";
-  if (result.importReport.blocked) return "blocked";
-  if (result.verdict === "PASS") return "pass";
-  if (result.verdict === "FAIL") return "fail";
-  return "warn";
-};
-
-const savedVerdictKey = (verdict: string): string => {
-  if (verdict === "PASS") return "verify.verdict.pass";
-  if (verdict === "FAIL") return "verify.verdict.fail";
-  if (verdict === "BLOCKED") return "verify.verdict.blocked";
-  return "verify.verdict.warn";
-};
-
-const variantChange = (variant: Variant): string => {
-  if (variant.type === "insertion") return `+${variant.bases ?? ""}`;
-  if (variant.type === "deletion") return `-${variant.bases ?? ""}`;
-  return `${variant.ref ?? "?"}->${variant.read ?? "?"}`;
-};
-
-const readStatusKey = (read: PerReadResult): string => {
-  if (!read.aligned) return "verify.panel.read.offtarget";
-  return read.variants.length > 0
-    ? "verify.panel.read.variant"
-    : "verify.panel.read.clean";
 };
 
 const consequencesForResult = (
@@ -227,51 +172,6 @@ const fileMetadata = (
 
   return normalizeInputFileMetadata([...referenceFile, ...readFiles]);
 };
-
-const FilePickRow = ({
-  label,
-  meta,
-  children,
-}: {
-  label: string;
-  meta: string;
-  children: ReactNode;
-}) => (
-  <div className="ibf-seq-results__pick-row">
-    <div>
-      <span>{label}</span>
-      <small>{meta}</small>
-    </div>
-    {children}
-  </div>
-);
-
-const SetupStep = ({
-  className = "",
-  children,
-  hint,
-  index,
-  title,
-}: {
-  className?: string;
-  children: ReactNode;
-  hint: string;
-  index: string;
-  title: string;
-}) => (
-  <section
-    className={`ibf-seq-results__setup-step${className ? ` ${className}` : ""}`}
-  >
-    <div className="ibf-seq-results__step-title">
-      <span>{index}</span>
-      <div>
-        <strong>{title}</strong>
-        <small>{hint}</small>
-      </div>
-    </div>
-    {children}
-  </section>
-);
 
 const SequencingResults = ({
   history,
@@ -1161,211 +1061,41 @@ const SequencingResults = ({
           className={`ibf-seq-results__body${surface === "task" ? " is-task-surface" : ""}`}
         >
           {surface === "data" ? (
-            <aside className="ibf-seq-results__intake">
-              <input
-                ref={referenceInput}
-                type="file"
-                className="ibf-seq-results__file-input"
-                accept=".gb,.gbk,.fasta,.fa,.txt"
-                disabled={running}
-                onChange={chooseReference}
-              />
-              <input
-                ref={readsInput}
-                type="file"
-                className="ibf-seq-results__file-input"
-                accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.fastq,.fq,.gz,.txt"
-                disabled={running}
-                multiple
-                onChange={chooseReads}
-              />
-              <input
-                ref={setInput}
-                type="file"
-                className="ibf-seq-results__file-input"
-                accept=".gb,.gbk,.fasta,.fa,.ab1,.abif,.fastq,.fq,.gz,.txt"
-                disabled={running}
-                multiple
-                onChange={chooseSet}
-              />
-
-              <section className="ibf-seq-results__quick-import">
-                <span className="ibf-seq-results__quick-icon">
-                  <Icon icon="folder-open" size={18} />
-                </span>
-                <div>
-                  <strong>{langFormat("sequencingResults.importSet")}</strong>
-                  <span>{langFormat("sequencingResults.importSet.hint")}</span>
-                </div>
-                <Button
-                  small
-                  intent="primary"
-                  icon="import"
-                  disabled={running}
-                  onClick={() => setInput.current?.click()}
-                >
-                  {langFormat("sequencingResults.importSet.action")}
-                </Button>
-              </section>
-
-              <SetupStep
-                className="is-reference"
-                index="1"
-                title={langFormat("sequencingResults.step.reference")}
-                hint={langFormat("sequencingResults.step.referenceHint")}
-              >
-                <div className="ibf-seq-results__source-toggle">
-                  <Button
-                    small
-                    active={refSource === "file"}
-                    icon="document-open"
-                    disabled={running}
-                    onClick={() => {
-                      setRefSource("file");
-                      resetAnalysis();
-                    }}
-                  >
-                    {langFormat("sequencingResults.refSource.file")}
-                  </Button>
-                  <Button
-                    small
-                    active={refSource === "library"}
-                    icon="database"
-                    disabled={running}
-                    onClick={() => {
-                      setRefSource("library");
-                      resetAnalysis();
-                    }}
-                  >
-                    {langFormat("sequencingResults.refSource.library")}
-                  </Button>
-                </div>
-
-                {refSource === "file" ? (
-                  <FilePickRow
-                    label={langFormat("sequencingResults.reference")}
-                    meta={referenceMeta}
-                  >
-                    <Button
-                      icon="document-open"
-                      small
-                      disabled={running}
-                      onClick={() => referenceInput.current?.click()}
-                    >
-                      {langFormat("sequencingResults.chooseReference")}
-                    </Button>
-                  </FilePickRow>
-                ) : (
-                  <div className="ibf-seq-results__library-picker">
-                    <label>
-                      <span>{langFormat("sequencingResults.reference")}</span>
-                      <select
-                        className="ibf-seq-results__lib-select"
-                        value={libraryRefId}
-                        disabled={!desktopRuntime || running}
-                        aria-label={langFormat(
-                          "sequencingResults.refSource.library",
-                        )}
-                        onChange={(event) => {
-                          setLibraryRefId(event.currentTarget.value);
-                          resetAnalysis();
-                        }}
-                      >
-                        <option value="">
-                          {langFormat("sequencingResults.library.placeholder")}
-                        </option>
-                        {libRefs.map((record) => (
-                          <option key={record.id} value={record.id}>
-                            {record.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <small>{referenceMeta}</small>
-                  </div>
-                )}
-              </SetupStep>
-
-              <SetupStep
-                className="is-reads"
-                index="2"
-                title={langFormat("sequencingResults.step.reads")}
-                hint={langFormat("sequencingResults.step.readsHint")}
-              >
-                <FilePickRow
-                  label={langFormat("sequencingResults.reads")}
-                  meta={readsMeta}
-                >
-                  <Button
-                    icon="import"
-                    small
-                    disabled={running}
-                    onClick={() => readsInput.current?.click()}
-                  >
-                    {langFormat("sequencingResults.chooseReads")}
-                  </Button>
-                </FilePickRow>
-              </SetupStep>
-
-              <SetupStep
-                className="is-settings"
-                index="3"
-                title={langFormat("sequencingResults.step.settings")}
-                hint={langFormat("sequencingResults.step.settingsHint")}
-              >
-                <label className="ibf-seq-results__method-picker">
-                  <span>{langFormat("sequencingResults.method.label")}</span>
-                  <select
-                    value={manualMethod}
-                    disabled={running || reads.length === 0}
-                    onChange={(event) => {
-                      setManualMethod(
-                        event.currentTarget.value as SequencingMethod | "",
-                      );
-                      resetAnalysis();
-                    }}
-                  >
-                    <option value="">
-                      {langFormat("sequencingResults.method.auto", {
-                        method: langFormat(
-                          `sequencingResults.method.${modality.suggestedMethod}`,
-                        ),
-                      })}
-                    </option>
-                    <option value={SEQUENCING_METHOD.SANGER}>
-                      {langFormat("sequencingResults.method.sanger")}
-                    </option>
-                    <option value={SEQUENCING_METHOD.SHORT_READ}>
-                      {langFormat("sequencingResults.method.short_read")}
-                    </option>
-                    <option value={SEQUENCING_METHOD.LONG_READ}>
-                      {langFormat("sequencingResults.method.long_read")}
-                    </option>
-                  </select>
-                  <small>
-                    {langFormat("sequencingResults.method.observation", {
-                      kind: langFormat(
-                        `sequencingResults.observation.${modality.observationKind}`,
-                      ),
-                    })}
-                  </small>
-                </label>
-                <Checkbox
-                  checked={circular}
-                  disabled={running}
-                  onChange={(event) => {
-                    setCircular(event.currentTarget.checked);
-                    resetAnalysis();
-                  }}
-                >
-                  {langFormat("verify.circular.label")}
-                </Checkbox>
-                <div className="ibf-seq-results__source-note">
-                  <Icon icon="offline" size={14} />
-                  <span>{langFormat("sequencingResults.localOnly")}</span>
-                </div>
-              </SetupStep>
-            </aside>
+            <SequencingDataIntake
+              circular={circular}
+              desktopRuntime={desktopRuntime}
+              libraryRefId={libraryRefId}
+              libraryReferences={libRefs}
+              manualMethod={manualMethod}
+              modality={modality}
+              onChooseReads={chooseReads}
+              onChooseReference={chooseReference}
+              onChooseSet={chooseSet}
+              onCircularChange={(next) => {
+                setCircular(next);
+                resetAnalysis();
+              }}
+              onLibraryRefChange={(id) => {
+                setLibraryRefId(id);
+                resetAnalysis();
+              }}
+              onManualMethodChange={(method) => {
+                setManualMethod(method);
+                resetAnalysis();
+              }}
+              onRefSourceChange={(source) => {
+                setRefSource(source);
+                resetAnalysis();
+              }}
+              readsCount={reads.length}
+              readsInput={readsInput}
+              readsMeta={readsMeta}
+              referenceInput={referenceInput}
+              referenceMeta={referenceMeta}
+              refSource={refSource}
+              running={running}
+              setInput={setInput}
+            />
           ) : null}
 
           <main
@@ -1408,101 +1138,17 @@ const SequencingResults = ({
             ) : null}
 
             {surface === "task" && taskView === "setup" ? (
-              <section className="ibf-seq-results__analysis-summary">
-                <div className="ibf-seq-results__mode-heading">
-                  <div>
-                    <h2>{langFormat("sequencingResults.analysis.title")}</h2>
-                    <p>{langFormat("sequencingResults.analysis.subtitle")}</p>
-                  </div>
-                  <Tag minimal icon="offline">
-                    {langFormat("sequencingResults.localOnly")}
-                  </Tag>
-                </div>
-                <div className="ibf-seq-results__analysis-context">
-                  <div>
-                    <span>{langFormat("sequencingResults.reference")}</span>
-                    <strong>{referenceName ?? "—"}</strong>
-                    <Tag minimal intent={hasReference ? "success" : "warning"}>
-                      {langFormat(
-                        hasReference
-                          ? "sequencingResults.readiness.ready"
-                          : "sequencingResults.readiness.missing",
-                      )}
-                    </Tag>
-                  </div>
-                  <div>
-                    <span>{langFormat("sequencingResults.reads")}</span>
-                    <strong>{readsMeta}</strong>
-                    <Tag
-                      minimal
-                      intent={reads.length > 0 ? "success" : "warning"}
-                    >
-                      {langFormat(
-                        reads.length > 0
-                          ? "sequencingResults.readiness.ready"
-                          : "sequencingResults.readiness.missing",
-                      )}
-                    </Tag>
-                  </div>
-                  <div>
-                    <span>
-                      {langFormat("sequencingResults.analysis.topology")}
-                    </span>
-                    <strong>
-                      {langFormat(
-                        circular
-                          ? "sequencingResults.analysis.circular"
-                          : "sequencingResults.analysis.linear",
-                      )}
-                    </strong>
-                    <Tag minimal>
-                      {langFormat("sequencingResults.analysis.localEngine")}
-                    </Tag>
-                  </div>
-                </div>
-                <div
-                  className={`ibf-seq-results__analysis-readiness${canRun ? " is-ready" : ""}`}
-                >
-                  <Icon
-                    icon={
-                      canRun
-                        ? "tick-circle"
-                        : analysisPlanned
-                          ? "time"
-                          : "warning-sign"
-                    }
-                  />
-                  <div>
-                    <strong>
-                      {langFormat(
-                        canRun
-                          ? "sequencingResults.analysis.readyTitle"
-                          : analysisPlanned
-                            ? "sequencingResults.analysis.plannedTitle"
-                            : !groupingReady
-                              ? "sequencingResults.samples.reviewTitle"
-                              : "sequencingResults.analysis.blockedTitle",
-                      )}
-                    </strong>
-                    <span>
-                      {langFormat(
-                        canRun
-                          ? "sequencingResults.analysis.readyBody"
-                          : analysisPlanned
-                            ? "sequencingResults.analysis.plannedBody"
-                            : !groupingReady
-                              ? "sequencingResults.samples.reviewRequired"
-                              : "sequencingResults.analysis.blockedBody",
-                      )}
-                    </span>
-                  </div>
-                </div>
-                {error ? (
-                  <div className="ibf-seq-results__error" role="alert">
-                    {error}
-                  </div>
-                ) : null}
-              </section>
+              <SequencingTaskSetup
+                analysisPlanned={analysisPlanned}
+                canRun={canRun}
+                circular={circular}
+                error={error}
+                groupingReady={groupingReady}
+                hasReference={hasReference}
+                readsCount={reads.length}
+                readsMeta={readsMeta}
+                referenceName={referenceName}
+              />
             ) : null}
 
             {surface === "data" ? (
@@ -1549,496 +1195,31 @@ const SequencingResults = ({
             ) : null}
 
             {surface === "task" && taskView === "results" ? (
-              <>
-                {sampleRuns.length > 1 ? (
-                  <section className="ibf-seq-results__sample-matrix">
-                    <div className="ibf-seq-results__section-title">
-                      <div>
-                        <h2>
-                          {langFormat("sequencingResults.samples.matrixTitle")}
-                        </h2>
-                        <p>
-                          {langFormat(
-                            "sequencingResults.samples.matrixSubtitle",
-                          )}
-                        </p>
-                      </div>
-                      <Tag minimal>
-                        {langFormat("sequencingResults.samples.count", {
-                          count: sampleRuns.length,
-                        })}
-                      </Tag>
-                    </div>
-                    <div className="ibf-seq-results__sample-list">
-                      {sampleRuns.map((sample) => (
-                        <button
-                          key={sample.sampleId}
-                          type="button"
-                          className={
-                            sample.sampleId === selectedSampleId
-                              ? "is-active"
-                              : ""
-                          }
-                          onClick={() => selectSampleRun(sample)}
-                        >
-                          <span>
-                            <strong>
-                              {sample.sampleName ||
-                                langFormat("sequencingResults.samples.unnamed")}
-                            </strong>
-                            <small>
-                              {langFormat(
-                                "sequencingResults.samples.readCount",
-                                {
-                                  count: sample.readIndexes.length,
-                                },
-                              )}
-                            </small>
-                          </span>
-                          <Tag
-                            minimal
-                            className={`ibf-seq-results__verdict is-${verdictClass(sample.result)}`}
-                          >
-                            {langFormat(verdictKey(sample.result))}
-                          </Tag>
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
-
-                {result ? (
-                  <div
-                    className="ibf-seq-results__result-tabs"
-                    role="tablist"
-                    aria-label={langFormat(
-                      "sequencingResults.resultTabs.label",
-                    )}
-                  >
-                    {(
-                      [
-                        ["overview", "dashboard"],
-                        ["alignment", "comparison"],
-                        ["quality", "pulse"],
-                        ["variants", "changes"],
-                      ] as Array<[ResultView, ResultViewIcon]>
-                    ).map(([view, icon]) => (
-                      <Button
-                        key={view}
-                        minimal
-                        small
-                        active={resultView === view}
-                        aria-selected={resultView === view}
-                        role="tab"
-                        icon={icon}
-                        onClick={() => setResultView(view)}
-                      >
-                        {langFormat(`sequencingResults.resultTabs.${view}`)}
-                      </Button>
-                    ))}
-                  </div>
-                ) : null}
-                {syntheticDemo ? (
-                  <div className="ibf-seq-results__synthetic-notice">
-                    <Icon icon="warning-sign" size={14} />
-                    <span>{langFormat("verify.synthetic.notice")}</span>
-                  </div>
-                ) : null}
-                {running ? (
-                  <div className="ibf-seq-results__headline is-idle">
-                    <Icon icon="time" />
-                    <span>
-                      {langFormat("sequencingResults.nextStep.running")}
-                    </span>
-                  </div>
-                ) : result ? (
-                  <div
-                    className={`ibf-seq-results__headline is-${verdictClass(result)}`}
-                  >
-                    <Icon
-                      icon={
-                        result.importReport.blocked
-                          ? "help"
-                          : result.verdict === "PASS"
-                            ? "tick-circle"
-                            : result.verdict === "FAIL"
-                              ? "error"
-                              : "warning-sign"
-                      }
-                    />
-                    <span>
-                      {result.importReport.blocked
-                        ? langFormat("sequencingResults.headline.blocked")
-                        : result.verdict === "PASS"
-                          ? langFormat("sequencingResults.headline.pass")
-                          : result.verdict === "FAIL"
-                            ? langFormat("sequencingResults.headline.fail", {
-                                count: result.evidence.variantCount,
-                                positions: describeVariantPositions(
-                                  result.variants,
-                                  {
-                                    referenceLength:
-                                      result.evidence.referenceLength,
-                                    circular: result.evidence.circular,
-                                  },
-                                ),
-                              })
-                            : langFormat("sequencingResults.headline.warn")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="ibf-seq-results__empty-state">
-                    <span className="ibf-seq-results__empty-icon">
-                      <Icon icon="timeline-events" size={20} />
-                    </span>
-                    <div>
-                      <strong>
-                        {langFormat("sequencingResults.emptyState.title")}
-                      </strong>
-                      <p>{langFormat("sequencingResults.emptyState.body")}</p>
-                      {error ? (
-                        <div className="ibf-seq-results__error" role="alert">
-                          {error}
-                        </div>
-                      ) : null}
-                    </div>
-                    <Button
-                      intent="primary"
-                      icon="lightbulb"
-                      disabled={running}
-                      onClick={loadExample}
-                    >
-                      {langFormat("sequencingResults.loadExample")}
-                    </Button>
-                  </div>
-                )}
-
-                {error && result ? (
-                  <div className="ibf-seq-results__error" role="alert">
-                    {error}
-                  </div>
-                ) : null}
-
-                {result ? (
-                  <div className="ibf-seq-results__result-section is-quality">
-                    <SangerQualityOverview
-                      disabled={running}
-                      onEditingChange={setTrimEditing}
-                      onSelectionChange={reanalyzeWithSangerTrim}
-                      reads={result.reads}
-                      selections={trimSelections}
-                    />
-                  </div>
-                ) : null}
-
-                {refSource === "library" && savedRecords.length > 0 ? (
-                  <section className="ibf-seq-results__panel is-saved-records is-overview">
-                    <h2>
-                      {langFormat("sequencingResults.saved.title", {
-                        count: savedRecords.length,
-                      })}
-                    </h2>
-                    <table className="ibf-seq-results__table">
-                      <thead>
-                        <tr>
-                          <th>{langFormat("sequencingResults.saved.when")}</th>
-                          <th>{langFormat("sequencingResults.col.verdict")}</th>
-                          <th>
-                            {langFormat("sequencingResults.saved.version")}
-                          </th>
-                          <th>
-                            {langFormat("sequencingResults.col.coverage")}
-                          </th>
-                          <th>
-                            {langFormat("sequencingResults.col.variants")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {savedRecords.map((rec) => (
-                          <tr key={rec.id}>
-                            <td>
-                              {rec.createdAt.replace("T", " ").slice(0, 16)}
-                            </td>
-                            <td>
-                              <Tag minimal>
-                                {langFormat(savedVerdictKey(rec.verdict))}
-                              </Tag>
-                            </td>
-                            <td>v{rec.sequenceVersion}</td>
-                            <td>{formatPercent(rec.coverage)}</td>
-                            <td>{formatNumber(rec.variantCount)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </section>
-                ) : null}
-
-                <section
-                  className="ibf-seq-results__metrics is-overview"
-                  aria-label={langFormat("sequencingResults.table.title")}
-                >
-                  <div>
-                    <span>
-                      {langFormat("sequencingResults.metric.reference")}
-                    </span>
-                    <strong>{referenceName ?? "-"}</strong>
-                  </div>
-                  <div>
-                    <span>{langFormat("sequencingResults.metric.reads")}</span>
-                    <strong>
-                      {result?.evidence.totalReads ?? reads.length}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>
-                      {langFormat("sequencingResults.metric.aligned")}
-                    </span>
-                    <strong>{result?.evidence.alignedReads ?? "-"}</strong>
-                  </div>
-                  <div>
-                    <span>
-                      {langFormat("sequencingResults.metric.coverage")}
-                    </span>
-                    <strong>{coverage}</strong>
-                  </div>
-                  <div>
-                    <span>
-                      {langFormat("sequencingResults.metric.variants")}
-                    </span>
-                    <strong>{result?.evidence.variantCount ?? "-"}</strong>
-                  </div>
-                  <div>
-                    <span>
-                      {langFormat("sequencingResults.metric.warnings")}
-                    </span>
-                    <strong>{warnings.length}</strong>
-                  </div>
-                </section>
-
-                <section className="ibf-seq-results__grid">
-                  <div className="ibf-seq-results__panel is-alignment">
-                    <div className="ibf-seq-results__section-title">
-                      <h2>{langFormat("sequencingResults.reads.title")}</h2>
-                    </div>
-                    {result?.reads.length ? (
-                      <div className="ibf-seq-results__table-wrap">
-                        <table className="ibf-seq-results__table">
-                          <thead>
-                            <tr>
-                              <th>
-                                {langFormat("sequencingResults.col.read")}
-                              </th>
-                              <th>
-                                {langFormat("sequencingResults.col.status")}
-                              </th>
-                              <th>
-                                {langFormat("sequencingResults.col.range")}
-                              </th>
-                              <th>
-                                {langFormat("sequencingResults.col.identity")}
-                              </th>
-                              <th>
-                                {langFormat("sequencingResults.col.action")}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {result.reads.map((read, index) => (
-                              <tr key={String(read.id)}>
-                                <td>{String(read.id)}</td>
-                                <td>{langFormat(readStatusKey(read))}</td>
-                                <td>
-                                  {formatReadRange(
-                                    read,
-                                    result.evidence.referenceLength,
-                                    result.evidence.circular,
-                                  )}
-                                </td>
-                                <td>{formatPercent(read.identity)}</td>
-                                <td>
-                                  {refSource === "library" ? (
-                                    <Button
-                                      minimal
-                                      small
-                                      icon="comparison"
-                                      disabled={!read.aligned || !refContext}
-                                      onClick={() => openInEditor(index)}
-                                    >
-                                      {langFormat(
-                                        "sequencingResults.openInEditor",
-                                      )}
-                                    </Button>
-                                  ) : (
-                                    "—"
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="ibf-seq-results__empty">
-                        {langFormat("sequencingResults.empty")}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="ibf-seq-results__panel is-variants">
-                    <div className="ibf-seq-results__section-title">
-                      <h2>{langFormat("sequencingResults.variants.title")}</h2>
-                    </div>
-                    {result?.variants.length ? (
-                      <div className="ibf-seq-results__table-wrap">
-                        <table className="ibf-seq-results__table">
-                          <thead>
-                            <tr>
-                              <th>{langFormat("verify.col.type")}</th>
-                              <th>{langFormat("verify.col.position")}</th>
-                              <th>{langFormat("verify.col.change")}</th>
-                              <th>
-                                {langFormat("sequencingResults.col.protein")}
-                              </th>
-                              <th>{langFormat("verify.variants.colRead")}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {result.variants.map((variant, index) => (
-                              <tr
-                                key={`${variant.type}-${variant.refPos}-${index}`}
-                              >
-                                <td>{variant.type}</td>
-                                <td>
-                                  {formatNumber((variant.refPos ?? 0) + 1)}
-                                </td>
-                                <td className="ibf-seq-results__mono">
-                                  {variantChange(variant)}
-                                </td>
-                                <td className="ibf-seq-results__mono">
-                                  {consequenceLabel(consequences[index]) || "—"}
-                                </td>
-                                <td>{String(variant.readId ?? "-")}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="ibf-seq-results__empty">
-                        {result
-                          ? langFormat("verify.panel.noVariants.warn")
-                          : langFormat("sequencingResults.empty")}
-                      </p>
-                    )}
-                  </div>
-                </section>
-
-                <section className="ibf-seq-results__panel is-variants">
-                  <div className="ibf-seq-results__section-title">
-                    <h2>{langFormat("sequencingResults.warnings.title")}</h2>
-                  </div>
-                  {warnings.length ? (
-                    <ul className="ibf-seq-results__warnings">
-                      {warnings.map((warning, index) => (
-                        <li key={`${warning.scope}-${index}`}>
-                          <strong>{warning.scope}</strong>
-                          <span>
-                            {warning.messageKey
-                              ? langFormat(warning.messageKey)
-                              : warning.message}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="ibf-seq-results__empty">
-                      {langFormat("sequencingResults.warnings.none")}
-                    </p>
-                  )}
-                </section>
-
-                <section className="ibf-seq-results__panel is-overview">
-                  <div className="ibf-seq-results__section-title">
-                    <h2>{langFormat("sequencingResults.record.title")}</h2>
-                    <Tag
-                      className={`ibf-seq-results__verdict is-${recordPreview ? "pass" : "idle"}`}
-                    >
-                      {langFormat(
-                        recordPreview
-                          ? "sequencingResults.record.status.ready"
-                          : "sequencingResults.record.status.pending",
-                      )}
-                    </Tag>
-                  </div>
-                  {recordPreview ? (
-                    <div className="ibf-seq-results__record-grid">
-                      <div>
-                        <span>
-                          {langFormat("sequencingResults.record.source")}
-                        </span>
-                        <strong>
-                          {langFormat(
-                            "sequencingResults.record.source.results",
-                          )}
-                        </strong>
-                      </div>
-                      <div>
-                        <span>
-                          {langFormat("sequencingResults.col.verdict")}
-                        </span>
-                        <strong>{langFormat(verdictKey(result))}</strong>
-                      </div>
-                      <div>
-                        <span>
-                          {langFormat("sequencingResults.record.files")}
-                        </span>
-                        <strong>{recordPreview.inputFiles.length}</strong>
-                      </div>
-                      <div>
-                        <span>
-                          {langFormat("sequencingResults.record.evidence")}
-                        </span>
-                        <strong>
-                          {langFormat(
-                            "sequencingResults.record.evidenceValue",
-                            {
-                              aligned: recordPreview.evidence.alignedReads,
-                              total: recordPreview.evidence.totalReads,
-                              variants: recordPreview.evidence.variantCount,
-                            },
-                          )}
-                        </strong>
-                      </div>
-                      <div>
-                        <span>
-                          {langFormat("sequencingResults.record.payload")}
-                        </span>
-                        <strong>
-                          {langFormat(
-                            "sequencingResults.record.payload.summary",
-                          )}
-                        </strong>
-                      </div>
-                      <div>
-                        <span>
-                          {langFormat("sequencingResults.record.rawReads")}
-                        </span>
-                        <strong>
-                          {langFormat(
-                            "sequencingResults.record.rawReads.excluded",
-                          )}
-                        </strong>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="ibf-seq-results__empty">
-                      {langFormat("sequencingResults.record.empty")}
-                    </p>
-                  )}
-                </section>
-              </>
+              <SequencingTaskResults
+                consequences={consequences}
+                coverage={coverage}
+                error={error}
+                hasEditorReference={Boolean(refContext)}
+                onEditingChange={setTrimEditing}
+                onLoadExample={loadExample}
+                onOpenInEditor={openInEditor}
+                onResultViewChange={setResultView}
+                onSampleSelect={selectSampleRun}
+                onTrimSelectionChange={reanalyzeWithSangerTrim}
+                readCount={reads.length}
+                recordPreview={recordPreview}
+                referenceName={referenceName}
+                refSource={refSource}
+                result={result}
+                resultView={resultView}
+                running={running}
+                sampleRuns={sampleRuns}
+                savedRecords={savedRecords}
+                selectedSampleId={selectedSampleId}
+                syntheticDemo={syntheticDemo}
+                trimSelections={trimSelections}
+                warnings={warnings}
+              />
             ) : null}
           </main>
         </div>

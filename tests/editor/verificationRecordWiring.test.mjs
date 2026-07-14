@@ -52,7 +52,7 @@ test("verification trust copy is explicit and bilingual", async () => {
     read("../../src/lang/en-US/index.js"),
     read("../../src/lang/zh-CN/index.js"),
     read("../../src/pages/Editor/VerifyTab.tsx"),
-    read("../../src/pages/SequencingResults/index.tsx"),
+    read("../../src/pages/SequencingResults/SequencingTaskResults.tsx"),
     read("../../src/pages/Library/demoLibrary.ts"),
   ]);
   for (const key of [
