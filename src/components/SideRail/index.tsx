@@ -26,27 +26,57 @@ export type RailModule = "library" | "sequencing" | "tasks" | "tools";
 
 export const APP_NAME = "CloneBench";
 
-type NavItem = {
-  id: RailModule;
+type NavLeaf = {
+  id: RailModule | "attachments";
   path: string;
   icon: IconName;
   labelKey: string;
   feature?: boolean;
+  disabled?: boolean;
+  hintKey?: string;
 };
 
-const NAV: NavItem[] = [
+type NavGroup = {
+  id: string;
+  labelKey: string;
+  children: NavLeaf[];
+};
+
+type NavEntry = NavGroup | NavLeaf;
+
+const isGroup = (entry: NavEntry): entry is NavGroup => "children" in entry;
+
+// The Data umbrella groups the sequence library, sequencing data, and (pending
+// local storage) attachments; Tasks and Tools sit beside it as peers. See
+// docs/DATA_TASKS_TOOLS_IA.md §4. The child pages keep their own routes — this
+// only expresses the umbrella in navigation, not a physical page merge.
+const NAV: NavEntry[] = [
   {
-    id: "library",
-    path: "/library",
-    icon: "database",
-    labelKey: "rail.library",
-  },
-  {
-    id: "sequencing",
-    path: "/sequencing-results",
-    icon: "timeline-events",
-    labelKey: "rail.sequencing",
-    feature: true,
+    id: "data",
+    labelKey: "rail.data",
+    children: [
+      {
+        id: "library",
+        path: "/library",
+        icon: "database",
+        labelKey: "rail.library",
+      },
+      {
+        id: "sequencing",
+        path: "/sequencing-results",
+        icon: "timeline-events",
+        labelKey: "rail.sequencing",
+        feature: true,
+      },
+      {
+        id: "attachments",
+        path: "",
+        icon: "paperclip",
+        labelKey: "rail.attachments",
+        disabled: true,
+        hintKey: "rail.attachments.hint",
+      },
+    ],
   },
   {
     id: "tasks",
@@ -153,6 +183,31 @@ const SideRail = ({
     dark ? "rail.user.theme.dark" : "rail.user.theme.light",
   );
 
+  const renderNavLeaf = (item: NavLeaf, child: boolean) => (
+    <button
+      key={item.id}
+      type="button"
+      className={`ibf-rail__nav-item${child ? " is-child" : ""}${
+        active === item.id ? " is-active" : ""
+      }${item.disabled ? " is-disabled" : ""}`}
+      title={langFormat(item.hintKey ?? item.labelKey)}
+      aria-label={langFormat(item.labelKey)}
+      aria-current={active === item.id ? "page" : undefined}
+      disabled={item.disabled}
+      onClick={() =>
+        item.disabled
+          ? undefined
+          : history.push(navPaths?.[item.id as RailModule] ?? item.path)
+      }
+    >
+      <Icon icon={item.icon} size={15} />
+      <span>{langFormat(item.labelKey)}</span>
+      {item.feature ? (
+        <span className="ibf-rail__nav-dot" aria-hidden="true" />
+      ) : null}
+    </button>
+  );
+
   return (
     <aside
       className={`ibf-rail ${effectiveCollapsed ? "is-collapsed" : ""} ${
@@ -227,23 +282,18 @@ const SideRail = ({
         <div className="ibf-rail__group-label">
           {langFormat("rail.workspace")}
         </div>
-        {NAV.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`ibf-rail__nav-item ${active === item.id ? "is-active" : ""}`}
-            title={langFormat(item.labelKey)}
-            aria-label={langFormat(item.labelKey)}
-            aria-current={active === item.id ? "page" : undefined}
-            onClick={() => history.push(navPaths?.[item.id] ?? item.path)}
-          >
-            <Icon icon={item.icon} size={15} />
-            <span>{langFormat(item.labelKey)}</span>
-            {item.feature ? (
-              <span className="ibf-rail__nav-dot" aria-hidden="true" />
-            ) : null}
-          </button>
-        ))}
+        {NAV.map((entry) =>
+          isGroup(entry) ? (
+            <div key={entry.id} className="ibf-rail__subgroup">
+              <div className="ibf-rail__group-label ibf-rail__subgroup-label">
+                {langFormat(entry.labelKey)}
+              </div>
+              {entry.children.map((child) => renderNavLeaf(child, true))}
+            </div>
+          ) : (
+            renderNavLeaf(entry, false)
+          ),
+        )}
       </nav>
 
       {children ? <div className="ibf-rail__context">{children}</div> : null}
