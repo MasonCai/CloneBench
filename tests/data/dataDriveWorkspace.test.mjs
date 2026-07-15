@@ -19,6 +19,7 @@ test("Data route opens the persistent batch workspace and keeps session import s
   assert.match(workspace, /dataDriveClient\.storageStats/);
   assert.match(workspace, /dataDriveClient\.healthcheck/);
   assert.match(workspace, /dataDriveClient\.exportFullBackup/);
+  assert.match(workspace, /dataDriveClient\.restoreFullBackup/);
   assert.match(workspace, /dataDriveClient\.exportBatchPackage/);
   assert.match(workspace, /dataDriveClient\.importBatchPackage/);
   assert.match(workspace, /data-batch-package-progress/);
@@ -49,6 +50,7 @@ test("desktop data client exposes managed imports, tags, tasks, protection, and 
     "data_storage_stats",
     "data_estimate_full_backup",
     "data_export_full_backup",
+    "data_restore_full_backup",
     "data_export_batch_package",
     "data_import_batch_package",
     "data_healthcheck",
@@ -70,6 +72,8 @@ test("data-drive copy is complete in English and Chinese", async () => {
     "dataDrive.verifyObject.success",
     "dataDrive.desktop.description",
     "dataDrive.backup.confirm",
+    "dataDrive.backup.restoreConfirm",
+    "dataDrive.backup.restoreSuccess",
     "dataDrive.import.cancelRunning",
     "dataDrive.task.sourceBatch",
     "dataDrive.navigator.views",

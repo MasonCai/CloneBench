@@ -101,6 +101,7 @@ fn main() {
             commands::data_drive::data_storage_stats,
             commands::data_backup::data_estimate_full_backup,
             commands::data_backup::data_export_full_backup,
+            commands::data_backup::data_restore_full_backup,
             commands::data_backup::data_healthcheck,
             commands::data_package::data_export_batch_package,
             commands::data_package::data_import_batch_package,

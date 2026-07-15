@@ -2720,6 +2720,8 @@ const langs = {
   "dataDrive.task.method": "Sequencing method",
   "dataDrive.task.loading": "Loading and verifying managed inputs…",
   "dataDrive.backup.action": "Full data backup",
+  "dataDrive.backup.createAction": "Create full data backup",
+  "dataDrive.backup.restoreAction": "Restore full data backup",
   "dataDrive.backup.confirm":
     "Back up {files} managed object(s)? Estimated size: {required}. Available at destination: {available}. This backup stays local.",
   "dataDrive.backup.unknownSpace": "unknown",
@@ -2727,6 +2729,11 @@ const langs = {
     "The destination has {available} available, but this backup needs about {required}.",
   "dataDrive.backup.progress": "Backing up {current}/{total}",
   "dataDrive.backup.success": "Full data backup saved to {path}.",
+  "dataDrive.backup.restoreProgress": "Verifying and restoring {current}/{total}",
+  "dataDrive.backup.restoreConfirm":
+    "Restore this full data backup? The current local database and managed files will be replaced. A complete recovery snapshot is created first.",
+  "dataDrive.backup.restoreSuccess":
+    "Full data restored. The previous database and managed files are saved at {path}.",
   "dataDrive.package.importAction": "Import package",
   "dataDrive.package.exportAction": "Export selected",
   "dataDrive.package.progress": "Processing {current}/{total}",

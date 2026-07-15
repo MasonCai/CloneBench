@@ -1,4 +1,12 @@
-import { Button, Callout, Tag } from "@blueprintjs/core";
+import {
+  Button,
+  Callout,
+  Menu,
+  MenuItem,
+  Popover,
+  Position,
+  Tag,
+} from "@blueprintjs/core";
 
 import { langFormat } from "@/lang";
 import type {
@@ -22,11 +30,14 @@ type DataDriveHeaderProps = {
   packageBusy: boolean;
   packageLocked: boolean;
   packageProgress: BatchPackageProgress | null;
+  restoring: boolean;
+  restoreProgress: FullBackupProgress | null;
   stats: ObjectStoreStats | null;
   onBackup: () => void;
   onCancelImport: () => void;
   onImport: () => void;
   onImportPackage: () => void;
+  onRestore: () => void;
   onSessionImport: () => void;
 };
 
@@ -50,11 +61,14 @@ const DataDriveHeader = ({
   packageBusy,
   packageLocked,
   packageProgress,
+  restoring,
+  restoreProgress,
   stats,
   onBackup,
   onCancelImport,
   onImport,
   onImportPackage,
+  onRestore,
   onSessionImport,
 }: DataDriveHeaderProps) => (
   <>
@@ -67,24 +81,51 @@ const DataDriveHeader = ({
         <Tag minimal icon="offline">
           {langFormat("sequencingResults.localOnly")}
         </Tag>
-        <Button
-          icon="archive"
+        <Popover
+          boundary="viewport"
           minimal
-          loading={backingUp}
-          disabled={!desktop || packageLocked}
-          onClick={onBackup}
-        >
-          {backupProgress
-            ? langFormat("dataDrive.backup.progress", {
-                current: backupProgress.copiedObjects,
-                total: backupProgress.totalObjects,
-              })
-            : langFormat("dataDrive.backup.action")}
-        </Button>
+          position={Position.BOTTOM_RIGHT}
+          content={
+            <Menu>
+              <MenuItem
+                icon="archive"
+                text={langFormat("dataDrive.backup.createAction")}
+                disabled={backingUp || restoring}
+                onClick={onBackup}
+              />
+              <MenuItem
+                icon="history"
+                text={langFormat("dataDrive.backup.restoreAction")}
+                disabled={backingUp || restoring}
+                onClick={onRestore}
+              />
+            </Menu>
+          }
+          target={
+            <Button
+              icon="database"
+              minimal
+              loading={backingUp || restoring}
+              disabled={!desktop || packageLocked || importing}
+            >
+              {backingUp && backupProgress
+                ? langFormat("dataDrive.backup.progress", {
+                    current: backupProgress.copiedObjects,
+                    total: backupProgress.totalObjects,
+                  })
+                : restoring && restoreProgress
+                  ? langFormat("dataDrive.backup.restoreProgress", {
+                      current: restoreProgress.copiedObjects,
+                      total: restoreProgress.totalObjects,
+                    })
+                  : langFormat("dataDrive.backup.action")}
+            </Button>
+          }
+        />
         <Button
           icon="exchange"
           minimal
-          disabled={packageLocked}
+          disabled={packageLocked || backingUp || restoring}
           onClick={onSessionImport}
         >
           {langFormat("dataDrive.sessionImport")}
@@ -96,6 +137,7 @@ const DataDriveHeader = ({
           disabled={
             !desktop ||
             backingUp ||
+            restoring ||
             importing ||
             (packageLocked && !packageBusy)
           }
@@ -121,7 +163,7 @@ const DataDriveHeader = ({
         <Button
           icon="import"
           intent="primary"
-          disabled={!desktop || packageLocked}
+          disabled={!desktop || packageLocked || backingUp || restoring}
           onClick={onImport}
         >
           {langFormat("dataDrive.import.action")}

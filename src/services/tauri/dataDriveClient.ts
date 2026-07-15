@@ -182,6 +182,12 @@ export type FullBackupReport = {
   objectBytes: number;
 };
 
+export type FullRestoreReport = {
+  recoveryPath: string;
+  objectCount: number;
+  objectBytes: number;
+};
+
 export type BatchPackageProgress = {
   copiedObjects: number;
   totalObjects: number;
@@ -302,6 +308,8 @@ export const dataDriveClient = {
     }),
   exportFullBackup: (targetPath: string) =>
     invoke<FullBackupReport>("data_export_full_backup", { targetPath }),
+  restoreFullBackup: (packagePath: string) =>
+    invoke<FullRestoreReport>("data_restore_full_backup", { packagePath }),
   exportBatchPackage: (batchIds: string[], targetPath: string) =>
     invoke<BatchPackageExportReport>("data_export_batch_package", {
       batchIds,

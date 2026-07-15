@@ -97,6 +97,9 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   const [backingUp, setBackingUp] = useState(false);
   const [backupProgress, setBackupProgress] =
     useState<FullBackupProgress | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreProgress, setRestoreProgress] =
+    useState<FullBackupProgress | null>(null);
   const [packageOperation, setPackageOperation] = useState<
     "export" | "import" | null
   >(null);
@@ -174,6 +177,22 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     setFolders(nextFolders);
     setStats(nextStats);
     setHealth(nextHealth);
+  }, [desktop]);
+
+  useEffect(() => {
+    if (!desktop) return undefined;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void listen<FullBackupProgress>("data-full-restore-progress", (event) => {
+      if (!disposed) setRestoreProgress(event.payload);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
   }, [desktop]);
 
   useEffect(() => {
@@ -608,6 +627,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const exportFullBackup = async () => {
+    if (restoring || packageOperation) return;
     const chosen = await open({ directory: true, multiple: false });
     if (!chosen || Array.isArray(chosen)) return;
     setBackingUp(true);
@@ -650,8 +670,49 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     }
   };
 
+  const restoreFullBackup = async () => {
+    if (backingUp || restoring || packageOperation || importing) return;
+    const chosen = await open({ directory: true, multiple: false });
+    if (!chosen || Array.isArray(chosen)) return;
+    if (!window.confirm(langFormat("dataDrive.backup.restoreConfirm"))) return;
+    setRestoring(true);
+    setRestoreProgress(null);
+    setError(null);
+    try {
+      const report = await dataDriveClient.restoreFullBackup(chosen);
+      setRecycleBin(false);
+      setSmartView("all");
+      setFolderScope("all");
+      setMethod("all");
+      setQuery("");
+      setTag("");
+      setSort("recent");
+      setSelectedIds([]);
+      setSelectedId(null);
+      history.push("/data/sequencing");
+      await Promise.all([loadBatches(false), refreshReferenceData()]);
+      window.toastr?.success?.(
+        langFormat("dataDrive.backup.restoreSuccess", {
+          path: report.recoveryPath,
+        }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setRestoring(false);
+      setRestoreProgress(null);
+    }
+  };
+
   const exportBatchPackage = async () => {
-    if (!actionIds.length || recycleBin || packageOperation) return;
+    if (
+      !actionIds.length ||
+      recycleBin ||
+      packageOperation ||
+      backingUp ||
+      restoring
+    )
+      return;
     const chosen = await open({ directory: true, multiple: false });
     if (!chosen || Array.isArray(chosen)) return;
     if (
@@ -687,7 +748,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const importBatchPackage = async () => {
-    if (packageOperation) return;
+    if (packageOperation || backingUp || restoring || importing) return;
     const chosen = await open({ directory: true, multiple: false });
     if (!chosen || Array.isArray(chosen)) return;
     setPackageOperation("import");
@@ -772,13 +833,16 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
           importing={importing}
           importProgress={importProgress}
           packageBusy={packageOperation === "import"}
-          packageLocked={packageOperation !== null}
+          packageLocked={packageOperation !== null || backingUp || restoring}
           packageProgress={packageProgress}
+          restoring={restoring}
+          restoreProgress={restoreProgress}
           stats={stats}
           onBackup={() => void exportFullBackup()}
           onCancelImport={() => void cancelImport()}
           onImport={() => setImportOpen(true)}
           onImportPackage={() => void importBatchPackage()}
+          onRestore={() => void restoreFullBackup()}
           onSessionImport={() => history.push("/data/sequencing/import")}
         />
 
@@ -786,7 +850,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
           actionCount={actionIds.length}
           method={method}
           packageBusy={packageOperation === "export"}
-          packageLocked={packageOperation !== null}
+          packageLocked={packageOperation !== null || backingUp || restoring}
           packageProgress={packageProgress}
           query={query}
           recycleBin={recycleBin}

@@ -2789,6 +2789,8 @@ const langs = {
   "dataDrive.task.method": "测序方法",
   "dataDrive.task.loading": "正在加载并校验托管输入…",
   "dataDrive.backup.action": "完整数据备份",
+  "dataDrive.backup.createAction": "创建完整数据备份",
+  "dataDrive.backup.restoreAction": "从完整备份恢复",
   "dataDrive.backup.confirm":
     "备份 {files} 个托管对象？预计占用 {required}，目标位置可用 {available}。备份始终保留在本地。",
   "dataDrive.backup.unknownSpace": "未知",
@@ -2796,6 +2798,11 @@ const langs = {
     "目标位置仅剩 {available}，本次备份预计需要 {required}。",
   "dataDrive.backup.progress": "正在备份 {current}/{total}",
   "dataDrive.backup.success": "完整数据备份已保存到 {path}。",
+  "dataDrive.backup.restoreProgress": "正在校验并恢复 {current}/{total}",
+  "dataDrive.backup.restoreConfirm":
+    "从这个完整数据备份恢复？当前本地数据库和托管文件将被替换；恢复前会自动创建一份可回退的完整数据快照。",
+  "dataDrive.backup.restoreSuccess":
+    "完整数据已恢复。恢复前的数据库和托管文件保存在 {path}。",
   "dataDrive.package.importAction": "导入数据包",
   "dataDrive.package.exportAction": "导出所选",
   "dataDrive.package.progress": "正在处理 {current}/{total}",
