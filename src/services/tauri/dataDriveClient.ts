@@ -342,6 +342,12 @@ export const dataDriveClient = {
       status,
       errorCode,
     }),
+  cancelTask: (id: string) =>
+    invoke<void>("data_update_analysis_task_status", {
+      id,
+      status: "cancelled",
+      errorCode: null,
+    }),
   createArtifact: (input: {
     taskId: string;
     sampleId?: string | null;

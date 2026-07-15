@@ -55,9 +55,38 @@ test("Tasks exposes managed runs, frozen inputs, artifacts, and deep links", asy
   assert.match(panel, /detail\.inputs\.map/);
   assert.match(panel, /detail\.artifacts\.map/);
   assert.match(panel, /tasksPage\.managed\.privacy/);
+  assert.match(panel, /dataDriveClient\.cancelTask\(detail\.task\.id\)/);
+  assert.match(panel, /rerunTaskId/);
+  assert.match(panel, /tasksPage\.managed\.error\.appInterrupted/);
+  assert.match(panel, /summary\.selectedAssetIds/);
+  assert.match(panel, /parseReadsAndVerify/);
+  assert.match(panel, /singleReadResultForEditor/);
+  assert.match(panel, /reference\.version !== referenceInput\.sourceVersion/);
+  assert.match(
+    panel,
+    /managedFile\.asset\.checksum !== candidate\.input\.checksum/,
+  );
+  assert.match(panel, /replay\.reads\.length !== 1/);
   assert.doesNotMatch(panel, /evidence\.(sequence|rawReads|alignment)/);
   assert.match(client, /data_get_analysis_task/);
+  assert.match(client, /cancelTask:[\s\S]*status: "cancelled"/);
   assert.match(dataPage, /batchIdFromSearch/);
+  const sequencingPage = await read(
+    "../../src/pages/SequencingResults/index.tsx",
+  );
+  assert.match(sequencingPage, /get\("rerunTaskId"\)/);
+  assert.match(sequencingPage, /dataDriveClient\.getTask\(rerunTaskId\)/);
+  assert.match(sequencingPage, /asset\.checksum !== input\.checksum/);
+  assert.match(sequencingPage, /setManagedTaskId\(rerunDetail\?\.task\.id/);
+  assert.match(sequencingPage, /rerunOf: managedTaskId/);
+  assert.match(
+    sequencingPage,
+    /if \(!runGuard\.isCurrent\(generation\)\) \{[\s\S]*?await cancelDurableTask\(\)/,
+  );
+  assert.match(
+    sequencingPage,
+    /\(\) => \(\) => \{[\s\S]*?runGuard\.invalidate\(\)/,
+  );
 });
 
 test("saved task detail copy is bilingual", () => {
@@ -96,6 +125,31 @@ test("saved task detail copy is bilingual", () => {
     "tasksPage.managed.inputSnapshots",
     "tasksPage.managed.artifacts",
     "tasksPage.managed.privacy",
+    "tasksPage.managed.cancel",
+    "tasksPage.managed.rerun",
+    "tasksPage.managed.rerunUnavailableLegacy",
+    "tasksPage.managed.cancelledNotice",
+    "tasksPage.managed.actionFailed",
+    "tasksPage.managed.error.appInterrupted",
+    "tasksPage.managed.error.analysisFailed",
+    "tasksPage.managed.error.unknown",
+    "sequencingResults.error.rerunUnavailable",
+    "tasksPage.managed.editor.choose",
+    "tasksPage.managed.editor.legacy",
+    "tasksPage.managed.editor.rawUnsupported",
+    "tasksPage.managed.editor.referenceUnavailable",
+    "tasksPage.managed.editor.referenceStale",
+    "tasksPage.managed.editor.sourceChanged",
+    "tasksPage.managed.editor.topologyMismatch",
+    "tasksPage.managed.editor.topologyUnavailable",
+    "tasksPage.managed.editor.engineMismatch",
+    "tasksPage.managed.editor.sourceBlocked",
+    "tasksPage.managed.editor.multipleSequences",
+    "tasksPage.managed.editor.unaligned",
+    "tasksPage.managed.editor.openFailed",
+    "verify.panel.sourceTask",
+    "verify.panel.sourceTaskMeta",
+    "verify.panel.backToTask",
   ];
 
   for (const key of keys) {
@@ -104,4 +158,19 @@ test("saved task detail copy is bilingual", () => {
     assert.ok(enUS[key].trim(), `empty en-US ${key}`);
     assert.ok(zhCN[key].trim(), `empty zh-CN ${key}`);
   }
+});
+
+test("managed artifact handoff keeps task provenance and a return path in the editor", async () => {
+  const [editor, verifyPanel, handoff] = await Promise.all([
+    read("../../src/pages/Editor/index.tsx"),
+    read("../../src/pages/Editor/VerifyPanel.tsx"),
+    read("../../src/features/sequencing/editorHandoff.js"),
+  ]);
+
+  assert.match(editor, /sourceTask: handoff\.source/);
+  assert.match(editor, /sourceTask=\{verifyArtifact\?\.sourceTask \?\? null\}/);
+  assert.match(verifyPanel, /verify\.panel\.backToTask/);
+  assert.match(verifyPanel, /onReturnToSource\(sourceTask\.returnPath\)/);
+  assert.match(handoff, /\^\\\/tasks\(\?:\[\/\?#\]\|\$\)/);
+  assert.doesNotMatch(handoff, /source\.(sequence|rawReads|alignment)/);
 });

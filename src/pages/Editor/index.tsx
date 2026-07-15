@@ -114,6 +114,9 @@ import CloneToolsDialog, {
   type CloneProductMapInput,
 } from "./CloneToolsDialog";
 import CompareToolsDialog from "./CompareToolsDialog";
+import ConstructionHistoryPanel, {
+  type ConstructionHistorySummary,
+} from "./ConstructionHistoryPanel";
 import DigestDialog from "./DigestDialog";
 import EnzymeToolsDialog from "./EnzymeToolsDialog";
 import FormatToolsDialog from "./FormatToolsDialog";
@@ -213,22 +216,7 @@ type OpenDocumentTab = {
   stale: boolean;
   verification: DocumentVerification;
 };
-type ConstructionSourceSummary = {
-  documentName?: string;
-  documentVersion?: number | null;
-  end?: number;
-  role?: string;
-  sourceKind?: string;
-  start?: number;
-};
-type ConstructionSummary = {
-  assumptions: string[];
-  enzymes: string[];
-  method: string;
-  primers: Array<{ name?: string }>;
-  sources: ConstructionSourceSummary[];
-  steps: Array<Record<string, unknown>>;
-};
+type ConstructionSummary = ConstructionHistorySummary;
 type EditorSummary = {
   circular: boolean;
   construction: ConstructionSummary | null;
@@ -241,6 +229,15 @@ type VerifyArtifact = {
   result: VerifyResult;
   run: AlignmentRun;
   sequenceVersion: number | null;
+  sourceTask: SequencingArtifactSource | null;
+};
+type SequencingArtifactSource = {
+  artifactId: string | null;
+  fileName: string | null;
+  returnPath: string;
+  sampleId: string | null;
+  sampleName: string | null;
+  taskId: string | null;
 };
 type DocumentResultWorkspace = {
   toolResultTracks: ToolResultTrack[];
@@ -766,6 +763,7 @@ const EditorPage = (props: EditorPageProps) => {
         circular: boolean;
         inputFiles: VerificationInputFile[];
         sequence: string;
+        sourceTask?: SequencingArtifactSource | null;
       },
     ) => {
       const sourceContext = createDocumentContext({
@@ -793,6 +791,7 @@ const EditorPage = (props: EditorPageProps) => {
         run,
         sequenceVersion:
           recordRef.current?.id === id ? recordRef.current.version : null,
+        sourceTask: source.sourceTask ?? null,
       });
       const provenance = createToolRunProvenance({
         documentName: recordRef.current?.name ?? id,
@@ -964,6 +963,7 @@ const EditorPage = (props: EditorPageProps) => {
         circular: handoff.referenceCircular,
         inputFiles: handoff.inputFiles as VerificationInputFile[],
         sequence: handoff.referenceSequence,
+        sourceTask: handoff.source as SequencingArtifactSource | null,
       });
       closeToolDialogs();
       setSidePanelTab("verify");
@@ -1535,18 +1535,28 @@ const EditorPage = (props: EditorPageProps) => {
             assumptions: Array.isArray(construction.assumptions)
               ? construction.assumptions.map(String)
               : [],
+            createdAt:
+              typeof construction.createdAt === "string"
+                ? construction.createdAt
+                : null,
             enzymes: Array.isArray(construction.enzymes)
               ? construction.enzymes.map(String)
+              : [],
+            junctions: Array.isArray(construction.junctions)
+              ? (construction.junctions as ConstructionSummary["junctions"])
               : [],
             method: String(construction.method ?? ""),
             primers: Array.isArray(construction.primers)
               ? (construction.primers as Array<{ name?: string }>)
               : [],
             sources: Array.isArray(construction.sources)
-              ? (construction.sources as ConstructionSourceSummary[])
+              ? (construction.sources as ConstructionSummary["sources"])
               : [],
             steps: Array.isArray(construction.steps)
-              ? (construction.steps as Array<Record<string, unknown>>)
+              ? (construction.steps as ConstructionSummary["steps"])
+              : [],
+            warnings: Array.isArray(construction.warnings)
+              ? construction.warnings.map(String)
               : [],
           }
         : null,
@@ -3261,47 +3271,7 @@ const EditorPage = (props: EditorPageProps) => {
           </div>
         </nav>
         {editorSummary.construction ? (
-          <details className="ibf-editor__construction" open>
-            <summary>
-              {langFormat("editor.construction.title")} ·{" "}
-              {editorSummary.construction.method}
-            </summary>
-            <div className="ibf-editor__construction-grid">
-              <div>
-                <strong>{langFormat("editor.construction.sources")}</strong>
-                <ul>
-                  {editorSummary.construction.sources.map((source, index) => (
-                    <li key={`${source.documentName}:${source.role}:${index}`}>
-                      {langFormat(`cloneTools.sourceRole.${source.role}`)}:{" "}
-                      {source.documentName}
-                      {source.sourceKind !== "manual" && source.documentVersion
-                        ? ` · ${langFormat("cloneTools.sourceVersion", {
-                            version: source.documentVersion,
-                          })}`
-                        : source.sourceKind === "manual"
-                          ? ` · ${langFormat("cloneTools.sourceManual")}`
-                          : ` · ${langFormat("cloneTools.sourceCurrent")}`}
-                      {Number.isInteger(source.start) &&
-                      Number.isInteger(source.end)
-                        ? ` · ${Number(source.start) + 1}-${Number(source.end) + 1} bp`
-                        : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <strong>{langFormat("editor.construction.inputs")}</strong>
-                <span>
-                  {langFormat("editor.construction.summary", {
-                    enzymes:
-                      editorSummary.construction.enzymes.join(", ") || "—",
-                    primers: editorSummary.construction.primers.length,
-                    steps: editorSummary.construction.steps.length,
-                  })}
-                </span>
-              </div>
-            </div>
-          </details>
+          <ConstructionHistoryPanel construction={editorSummary.construction} />
         ) : null}
         {mapExportRequest ? (
           <div
@@ -3460,6 +3430,8 @@ const EditorPage = (props: EditorPageProps) => {
             contextStatus={verifyContextStatus}
             height={layoutPreferences.verifyHeight}
             result={verifyResult}
+            sourceTask={verifyArtifact?.sourceTask ?? null}
+            onReturnToSource={(path) => props.history.push(path)}
             onClose={clearAlignment}
             onHeightChange={(verifyHeight) =>
               setLayoutPreferences((current) =>

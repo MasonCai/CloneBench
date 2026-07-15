@@ -83,6 +83,9 @@ test("tool results publish persistent map tracks and clone products preserve jun
   const editor = await read("../../src/pages/Editor/index.tsx");
   const primers = await read("../../src/pages/Editor/PrimerToolsDialog.tsx");
   const clone = await read("../../src/pages/Editor/CloneToolsDialog.tsx");
+  const construction = await read(
+    "../../src/pages/Editor/ConstructionHistoryPanel.tsx",
+  );
   const oveEditor = await read("../../src/view/Editor/index.jsx");
   const sidePanel = await read("../../src/pages/Editor/SidePanel.tsx");
   assert.match(editor, /additionalSelectionLayers=\{visibleToolResultLayers\}/);
@@ -100,7 +103,10 @@ test("tool results publish persistent map tracks and clone products preserve jun
   assert.match(editor, /junctionResultTracks\(\{/);
   assert.match(editor, /clonebenchConstruction: product\.constructionHistory/);
   assert.match(editor, /primers: product\.primers \?\? \[\]/);
-  assert.match(editor, /editor\.construction\.title/);
+  assert.match(editor, /<ConstructionHistoryPanel/);
+  assert.match(construction, /editor\.construction\.title/);
+  assert.match(construction, /construction\.junctions\.map/);
+  assert.match(construction, /construction\.steps\.map/);
 });
 
 test("digest and virtual-gel tools publish current-map fragment tracks", async () => {

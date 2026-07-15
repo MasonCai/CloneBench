@@ -37,6 +37,27 @@ const sanitizeFiles = (files) =>
       role: "read",
     }));
 
+const optionalString = (value) =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
+
+// Navigation/provenance metadata only. Durable task/file identifiers are safe
+// to retain in memory; sequence bases and workstation paths are deliberately
+// excluded. The editor can therefore return to the exact task without making
+// the URL itself carry private evidence.
+const sanitizeSource = (source) => {
+  if (!source || typeof source !== "object") return null;
+  const returnPath = optionalString(source.returnPath);
+  if (!returnPath || !/^\/tasks(?:[/?#]|$)/.test(returnPath)) return null;
+  return {
+    artifactId: optionalString(source.artifactId),
+    fileName: optionalString(source.fileName),
+    returnPath,
+    sampleId: optionalString(source.sampleId),
+    sampleName: optionalString(source.sampleName),
+    taskId: optionalString(source.taskId),
+  };
+};
+
 const removeExpired = (now = Date.now()) => {
   for (const [token, handoff] of pending) {
     if (now - handoff.createdAt > HANDOFF_TTL_MS) pending.delete(token);
@@ -63,6 +84,7 @@ export const stageSequencingEditorHandoff = (input) => {
     result: input.result,
     sequenceId: requiredString(input.sequenceId, "sequenceId"),
     sequenceVersion: input.sequenceVersion,
+    source: sanitizeSource(input.source),
   };
   if (
     !Number.isInteger(handoff.sequenceVersion) ||

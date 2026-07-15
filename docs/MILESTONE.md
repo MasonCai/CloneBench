@@ -85,6 +85,7 @@
   - 编辑器归位进展：T9 verdict 已转换为 OVE 可消费的 coverage/variant selection layers；PCR、digest、clone junction 与 sequencing 结果共用结果托盘，可在圆图与右侧序列层定位、隐藏、恢复和清除。测序证据面板可收起，关闭时同步清理测序轨道；Chrome 已走通合成示例的覆盖、SNV 定位与生命周期。
   - AB1 语料进展：`scripts/corpus/generate-ab1-fixtures.py` 已确定性生成可公开提交的 clean/SNV/insertion/deletion/cross-origin-SNV/low-quality-mixed 六类合成色谱；`tests/sequencing/ab1SyntheticFixtures.test.mjs` 穿过真实 `ab1ToJson`、判定引擎与 chromatogram QC，并用 Biopython 做第二解析器兼容检查。Node 侧原生 Buffer 的 byteOffset/byteLength 丢失问题已在解析适配器修复。合成文件明确标注“not instrument output”，仍不能替代授权真实仪器 AB1/Plasmidsaurus 样例。
   - 峰图联动进展：AB1 文件名、`chromatogramData` 与 QC 已从解析器穿过判定层进入编辑器 read alignment track，导入后自动打开峰图层；反向 read 会同步翻转样本顺序并交换 A/T、C/G 通道，环状跨原点 read 按参考显示顺序重排，避免峰图与右侧碱基错位。验证面板把“比对与峰图证据”提前到判定头部下方，逐 read 显示平均 Q、低质量与混峰状态；浏览器合成示例首屏可见 2 条峰图（clean=清晰、SNV mixed=警告），并与 coverage 1–600/801–1300、SNV 1051 的图谱结果轨道一致。示例峰图明确只用于 UI 演示，不冒充仪器证据。
+  - 持久任务归位进展：新任务证据冻结样本实际使用的资产与 read 顺序；Tasks 可将单条 Sanger read 或共识序列按冻结参考重新运行确定性比对后送入编辑器，并显示来源任务/样本/文件与返回入口。资产 checksum、参考版本/拓扑、任务证据拓扑或引擎版本任一不一致均阻断；raw NGS、多序列及旧任务缺映射不伪造编辑器轨道。任务重跑创建 `rerun_of` 新记录，旧记录不覆盖；应用以进程锁避免第二实例误收口活跃任务。
 
 **v0.2 总验收**：语料库中已知正确/错误样例判定与 golden 一致，含跨原点用例；回归集错判率为 0；主体验在编辑器轨道内完成，而不是依赖独立验证页。
   - 进展：合成回归语料已落地——`tests/corpus/sequencing-verdicts.json`（12 场景：PASS 全覆盖/双读段含反向互补/跨原点/线性；FAIL SNV/插入/缺失/多变异/原点处 SNV/反向互补链 SNV；WARN 部分覆盖/off-target）+ `tests/corpus/sequencingVerdict.test.mjs`，按构造已知判定，**回归错判率 0**（12/12）。缺口：真实 Plasmidsaurus/Sanger 样例（带真错误谱，`clone-pass-001`/`clone-fail-*`，见 MANIFEST）授权后放入 `fixtures/` 扩展同一断言。
@@ -97,6 +98,7 @@
 
 - [ ] **C2 最小克隆闭环**
   - 验收：限制酶克隆、overlap assembly、Golden Gate / MoClo、定点突变至少各有一个 happy path 和关键 failure path；产物序列、junction、步骤、失败原因可追溯；所有生物学结论来自确定性引擎和 golden fixture。
+  - UI 闭环进展：非定向限制酶克隆的每个确定性产物均可分别打开或保存，并使用自身 junction 证据；限制酶、Gibson、Golden Gate 统一展示 `planClone` 的步骤、junction、警告与失败原因。保存后的 `clonebenchConstruction` 在序列库重开时显示来源版本、记录时间、步骤、连接边界、警告和假设。未修改生物学引擎，现有克隆 golden 全部通过；多代 genealogy 与从序列库选择其他 insert/part 仍属后续。
 
 - [ ] **C3 引物与 UI 薄接入**
   - 验收：只实现有 golden 支撑的 overlap/mutagenesis primer；编辑器侧只做薄面板/动作入口，不让 AI 或 UI 直接生成未验证结论。

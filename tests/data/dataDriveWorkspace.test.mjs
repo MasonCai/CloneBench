@@ -134,5 +134,7 @@ test("managed sequencing analysis freezes exact inputs and stores sample-scoped 
   assert.match(workspace, /dataDriveClient\.createArtifact/);
   assert.match(workspace, /sampleId: managedBatch \? sample\.sampleId : null/);
   assert.match(workspace, /buildVerificationEvidence\(sample\.result\)/);
+  assert.match(workspace, /selectedAssetIds: sample\.readIndexes\.flatMap/);
+  assert.match(workspace, /managedReadAssetIds\[index\]/);
   assert.match(workspace, /rerunOf: managedTaskId/);
 });

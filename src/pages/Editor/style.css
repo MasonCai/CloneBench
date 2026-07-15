@@ -128,6 +128,17 @@
   padding-left: 18px;
 }
 
+.ibf-editor__construction-grid ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.ibf-editor__construction-review {
+  grid-column: 1 / -1;
+  border-left: 3px solid #d69e2e;
+  padding-left: 10px;
+}
+
 .ibf-editor__document-tablist {
   display: flex;
   align-items: stretch;

@@ -1,7 +1,13 @@
 import "./style.css";
 
 import { Button, Icon, InputGroup, Tag } from "@blueprintjs/core";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import SideRail from "@/components/SideRail";
 import {
@@ -99,6 +105,12 @@ const Tasks = ({ history, location }: TasksProps) => {
   );
   const [recordLoading, setRecordLoading] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
+
+  const replaceManagedTask = useCallback((task: AnalysisTaskRecord) => {
+    setManagedTasks((current) =>
+      current.map((item) => (item.id === task.id ? task : item)),
+    );
+  }, []);
 
   useEffect(() => {
     if (initialTaskId) setActiveMode("managed");
@@ -322,6 +334,7 @@ const Tasks = ({ history, location }: TasksProps) => {
             )
             .finally(() => setManagedLoadingMore(false));
         }}
+        onTaskChanged={replaceManagedTask}
         tasks={managedTasks}
       />,
     );

@@ -96,6 +96,7 @@ import SequencingTaskResults, {
   type SampleRun,
 } from "./SequencingTaskResults";
 import SequencingTaskSetup from "./SequencingTaskSetup";
+import { orderFrozenAssetInputs } from "./taskRerunContract.js";
 import WorkspaceOverview from "./WorkspaceOverview";
 
 export type SequencingSurface = "data" | "task";
@@ -250,6 +251,10 @@ const SequencingResults = ({
   const [managedAnalysisAssetIds, setManagedAnalysisAssetIds] = useState<
     string[]
   >([]);
+  // Parallel to `reads`: unlike managedAnalysisAssetIds this intentionally
+  // excludes the optional reference asset, so a sample run can freeze the
+  // exact managed source files that produced its durable artifact.
+  const [managedReadAssetIds, setManagedReadAssetIds] = useState<string[]>([]);
   const [managedLoading, setManagedLoading] = useState(false);
   const [managedTaskId, setManagedTaskId] = useState<string | null>(null);
   const groupingFingerprint = useRef(
@@ -414,6 +419,12 @@ const SequencingResults = ({
     stageSequencingDraftSession(sequencingDraft);
   }, [sequencingDraft]);
   const running = status === "running";
+  useEffect(
+    () => () => {
+      runGuard.invalidate();
+    },
+    [runGuard],
+  );
   const resetAnalysis = useCallback(() => {
     // Invalidate any parser/alignment promise that still belongs to the old
     // inputs. UI disabling is useful feedback, but this token is the actual
@@ -439,6 +450,13 @@ const SequencingResults = ({
         : null,
     [location?.search, surface],
   );
+  const rerunTaskId = useMemo(
+    () =>
+      surface === "task"
+        ? new URLSearchParams(location?.search ?? "").get("rerunTaskId")
+        : null,
+    [location?.search, surface],
+  );
 
   useEffect(() => {
     if (!desktopRuntime || !managedBatchId || surface !== "task")
@@ -448,24 +466,80 @@ const SequencingResults = ({
     setError(null);
     void (async () => {
       try {
-        const [batchRows, assetRows, sampleRows] = await Promise.all([
-          dataDriveClient.listBatches({ query: managedBatchId, limit: 200 }),
-          dataDriveClient.listAssets(managedBatchId),
-          dataDriveClient.listSamples(managedBatchId),
-        ]);
+        const [batchRows, assetRows, sampleRows, rerunDetail] =
+          await Promise.all([
+            dataDriveClient.listBatches({ query: managedBatchId, limit: 200 }),
+            dataDriveClient.listAssets(managedBatchId),
+            dataDriveClient.listSamples(managedBatchId),
+            rerunTaskId
+              ? dataDriveClient.getTask(rerunTaskId)
+              : Promise.resolve(null),
+          ]);
         const batch = batchRows.find((row) => row.id === managedBatchId);
         if (!batch) throw new Error(langFormat("dataDrive.task.batchMissing"));
-        const referenceAsset = assetRows.find(
-          (asset) => asset.kind === "reference",
+        if (rerunDetail && rerunDetail.sourceBatchId !== managedBatchId) {
+          throw new Error(
+            langFormat("sequencingResults.error.rerunUnavailable"),
+          );
+        }
+        const assetById = new Map(assetRows.map((asset) => [asset.id, asset]));
+        const frozenAssetInputs =
+          rerunDetail?.inputs.filter((input) => input.sourceKind === "asset") ??
+          [];
+        let orderedFrozenInputs: ReturnType<typeof orderFrozenAssetInputs> = [];
+        try {
+          orderedFrozenInputs = rerunDetail
+            ? orderFrozenAssetInputs(frozenAssetInputs)
+            : [];
+        } catch {
+          throw new Error(
+            langFormat("sequencingResults.error.rerunUnavailable"),
+          );
+        }
+        const frozenAssets = orderedFrozenInputs.map(({ input, readIndex }) => {
+          const asset = assetById.get(input.sourceId);
+          if (!asset || asset.checksum !== input.checksum) {
+            throw new Error(
+              langFormat("sequencingResults.error.rerunUnavailable"),
+            );
+          }
+          return { asset, input, readIndex };
+        });
+        const sequenceReferenceInput = rerunDetail?.inputs.find(
+          (input) =>
+            input.sourceKind === "sequence" && input.role === "reference",
         );
-        const analysisAssets = assetRows.filter(
-          (asset) =>
-            asset.kind !== "attachment" &&
-            asset.kind !== "reference" &&
-            (batch.method === "sanger" || asset.kind === "consensus"),
-        );
+        if (sequenceReferenceInput) {
+          const record = await libraryClient.get(
+            sequenceReferenceInput.sourceId,
+          );
+          if (
+            record.version !== sequenceReferenceInput.sourceVersion ||
+            record.checksum !== sequenceReferenceInput.checksum
+          ) {
+            throw new Error(
+              langFormat("sequencingResults.error.rerunUnavailable"),
+            );
+          }
+        }
+        const referenceAsset = rerunDetail
+          ? frozenAssets.find(({ input }) => input.role === "reference")?.asset
+          : assetRows.find((asset) => asset.kind === "reference");
+        const analysisAssets = rerunDetail
+          ? frozenAssets
+              .filter(({ input }) => input.role === "read")
+              .sort(
+                (left, right) => (left.readIndex ?? 0) - (right.readIndex ?? 0),
+              )
+              .map(({ asset }) => asset)
+          : assetRows.filter(
+              (asset) =>
+                asset.kind !== "attachment" &&
+                asset.kind !== "reference" &&
+                (batch.method === "sanger" || asset.kind === "consensus"),
+            );
         const plannedRawAssets =
-          analysisAssets.length === 0
+          !rerunDetail && analysisAssets.length === 0
             ? assetRows.filter((asset) => asset.kind === "raw_read")
             : [];
         const analysisInputAssets = [...analysisAssets, ...plannedRawAssets];
@@ -486,24 +560,65 @@ const SequencingResults = ({
           ),
         ];
         if (cancelled) return;
+        let rerunParams: Record<string, unknown> = {};
+        if (rerunDetail) {
+          try {
+            const parsed = JSON.parse(rerunDetail.task.paramsJson) as unknown;
+            if (
+              parsed &&
+              typeof parsed === "object" &&
+              !Array.isArray(parsed)
+            ) {
+              rerunParams = parsed as Record<string, unknown>;
+            }
+          } catch {
+            throw new Error(
+              langFormat("sequencingResults.error.rerunUnavailable"),
+            );
+          }
+        }
+        const frozenGrouping =
+          rerunParams.grouping &&
+          typeof rerunParams.grouping === "object" &&
+          !Array.isArray(rerunParams.grouping)
+            ? (rerunParams.grouping as GroupingReview)
+            : null;
         resetAnalysis();
         setManagedBatch(batch);
-        setManagedAssets(assetRows);
+        setManagedAssets(
+          rerunDetail ? frozenAssets.map(({ asset }) => asset) : assetRows,
+        );
         setManagedAnalysisAssetIds([
           ...(referenceAsset ? [referenceAsset.id] : []),
           ...analysisAssets.map((asset) => asset.id),
           ...plannedRawAssets.map((asset) => asset.id),
         ]);
-        setManagedTaskId(null);
+        setManagedReadAssetIds([
+          ...analysisAssets.map((asset) => asset.id),
+          ...plannedRawAssets.map((asset) => asset.id),
+        ]);
+        setManagedTaskId(rerunDetail?.task.id ?? null);
         setReference(nextReference);
-        setRefSource(nextReference ? "file" : "library");
-        setLibraryRefId("");
+        setRefSource(
+          sequenceReferenceInput
+            ? "library"
+            : nextReference
+              ? "file"
+              : "library",
+        );
+        setLibraryRefId(sequenceReferenceInput?.sourceId ?? "");
         setReads(nextReads);
-        setManualMethod(batch.method === "unknown" ? "" : batch.method);
-        const persistedGrouping = buildPersistedSampleGroupingReview(
-          sampleRows,
-          analysisInputAssets,
-        ) as GroupingReview | null;
+        const method = rerunDetail?.task.method ?? batch.method;
+        setManualMethod(method === "unknown" ? "" : method);
+        if (typeof rerunParams.circular === "boolean") {
+          setCircular(rerunParams.circular);
+        }
+        const persistedGrouping =
+          frozenGrouping ??
+          (buildPersistedSampleGroupingReview(
+            sampleRows,
+            analysisInputAssets,
+          ) as GroupingReview | null);
         setGroupingReview(persistedGrouping);
         groupingFingerprint.current = persistedGrouping
           ? JSON.stringify(persistedGrouping)
@@ -513,6 +628,8 @@ const SequencingResults = ({
           setManagedBatch(null);
           setManagedAssets([]);
           setManagedAnalysisAssetIds([]);
+          setManagedReadAssetIds([]);
+          setManagedTaskId(null);
           setError(cause instanceof Error ? cause.message : String(cause));
         }
       } finally {
@@ -522,7 +639,7 @@ const SequencingResults = ({
     return () => {
       cancelled = true;
     };
-  }, [desktopRuntime, managedBatchId, resetAnalysis, surface]);
+  }, [desktopRuntime, managedBatchId, rerunTaskId, resetAnalysis, surface]);
 
   const handleGroupingReviewChange = useCallback(
     (next: GroupingReview) => {
@@ -745,6 +862,10 @@ const SequencingResults = ({
     setTrimSelections([]);
     setTrimEditing(false);
     let durableTaskId: string | null = null;
+    const cancelDurableTask = async () => {
+      if (!durableTaskId) return;
+      await dataDriveClient.cancelTask(durableTaskId).catch(() => undefined);
+    };
     try {
       let nextRefContext: typeof refContext = null;
       let libraryRecord: SequenceRecord | null = null;
@@ -768,16 +889,19 @@ const SequencingResults = ({
 
       if (managedBatch && managedAssets.length > 0) {
         const analysisAssetIds = new Set(managedAnalysisAssetIds);
+        let readIndex = 0;
         const assetInputs = managedAssets
           .filter((asset) => analysisAssetIds.has(asset.id))
-          .map((asset) => ({
+          .map((asset, inputIndex) => ({
             checksum: asset.checksum,
             role: asset.kind === "reference" ? "reference" : "read",
             snapshotJson: JSON.stringify({
               byteSize: asset.byteSize,
               format: asset.format,
+              inputIndex,
               kind: asset.kind,
               name: asset.originalName,
+              readIndex: asset.kind === "reference" ? null : readIndex++,
             }),
             sourceId: asset.id,
             sourceKind: "asset" as const,
@@ -849,7 +973,10 @@ const SequencingResults = ({
           } as SampleRun;
         }),
       );
-      if (!runGuard.isCurrent(generation)) return;
+      if (!runGuard.isCurrent(generation)) {
+        await cancelDurableTask();
+        return;
+      }
       const first = nextSampleRuns[0];
       if (!first) throw new Error("No sample analysis plan was produced");
       setRefContext(nextRefContext);
@@ -868,6 +995,11 @@ const SequencingResults = ({
               summaryJson: JSON.stringify({
                 sampleKey: sample.sampleId,
                 sampleName: sample.sampleName,
+                selectedAssetIds: sample.readIndexes.flatMap((index) =>
+                  managedReadAssetIds[index]
+                    ? [managedReadAssetIds[index]]
+                    : [],
+                ),
                 verdict: normalizeVerificationVerdict(sample.result),
                 warningCodes: sample.warningCodes,
                 consequences: sample.consequences,
@@ -884,7 +1016,10 @@ const SequencingResults = ({
       setResultView("overview");
       setTaskView("results");
     } catch (e) {
-      if (!runGuard.isCurrent(generation)) return;
+      if (!runGuard.isCurrent(generation)) {
+        await cancelDurableTask();
+        return;
+      }
       if (durableTaskId) {
         await dataDriveClient
           .updateTaskStatus(durableTaskId, "failed", "analysis_failed")
@@ -1069,6 +1204,16 @@ const SequencingResults = ({
         result: editorResult,
         sequenceId: refContext.sequenceId,
         sequenceVersion: refContext.version,
+        source: managedTaskId
+          ? {
+              artifactId: null,
+              fileName: sourceFile?.name ?? String(editorResult.reads[0].id),
+              returnPath: `/tasks?taskId=${encodeURIComponent(managedTaskId)}`,
+              sampleId: activeSampleRun?.sampleId ?? null,
+              sampleName: activeSampleRun?.sampleName ?? null,
+              taskId: managedTaskId,
+            }
+          : null,
       });
       history.push(
         `/editor/${encodeURIComponent(refContext.sequenceId)}?panel=verify&sequencingHandoff=${encodeURIComponent(token)}`,

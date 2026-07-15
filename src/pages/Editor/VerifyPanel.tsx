@@ -91,19 +91,30 @@ const useContainerWidth = () => {
   return { ref, width };
 };
 
+type SourceTask = {
+  fileName: string | null;
+  returnPath: string;
+  sampleName: string | null;
+  taskId: string | null;
+};
+
 const VerifyPanel = ({
   alignmentId,
   contextStatus,
   height,
   onHeightChange,
+  onReturnToSource,
   result,
+  sourceTask,
   onClose,
 }: {
   alignmentId: string;
   contextStatus: ArtifactContextStatus;
   height: number;
   onHeightChange: (height: number) => void;
+  onReturnToSource: (path: string) => void;
   result: VerifyResult;
+  sourceTask: SourceTask | null;
   onClose: () => void;
 }) => {
   const { ref, width } = useContainerWidth();
@@ -224,8 +235,31 @@ const VerifyPanel = ({
                 })}`
               : ""}
           </span>
+          {sourceTask ? (
+            <span className="ibf-verify-panel__bar-source">
+              {langFormat("verify.panel.sourceTask")}
+              {sourceTask.taskId ? ` ${sourceTask.taskId.slice(0, 8)}` : ""}
+              {" · "}
+              {langFormat("verify.panel.sourceTaskMeta", {
+                file: sourceTask.fileName ?? "—",
+                sample: sourceTask.sampleName ?? "—",
+              })}
+            </span>
+          ) : null}
         </div>
         <span className="ibf-verify-panel__spacer" />
+        {sourceTask ? (
+          <Button
+            minimal
+            small
+            icon="arrow-left"
+            onClick={() => onReturnToSource(sourceTask.returnPath)}
+            aria-label={langFormat("verify.panel.backToTask")}
+            title={langFormat("verify.panel.backToTask")}
+          >
+            {langFormat("verify.panel.backToTask")}
+          </Button>
+        ) : null}
         {unreadWarningCount > 0 ? (
           <Button
             minimal

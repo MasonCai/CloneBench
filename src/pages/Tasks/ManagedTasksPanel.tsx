@@ -1,7 +1,18 @@
 import { Button, Icon, InputGroup, Spinner, Tag } from "@blueprintjs/core";
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  singleReadResultForEditor,
+  stageSequencingEditorHandoff,
+} from "@/features/sequencing/editorHandoff.js";
+import {
+  parseReadsAndVerify,
+  referenceFromLibrary,
+} from "@/features/sequencing/parseSequencingFiles.js";
+import { resolveTaskArtifactTopology } from "@/features/sequencing/taskArtifactReplay.js";
 import { formatPercent } from "@/features/sequencing/ui/evidenceDisplay.js";
+import type { VerifyResult } from "@/features/sequencing/ui/types";
+import { sequenceChecksum } from "@/features/tools/resultArtifactContext.js";
 import { langFormat } from "@/lang";
 import {
   type AnalysisArtifactRecord,
@@ -10,6 +21,9 @@ import {
   dataDriveClient,
   type TaskInputRecord,
 } from "@/services/tauri/dataDriveClient";
+import { libraryClient } from "@/services/tauri/libraryClient";
+
+import { orderFrozenAssetInputs } from "../SequencingResults/taskRerunContract.js";
 
 type ManagedTasksPanelProps = {
   history: { push: (path: string) => void };
@@ -18,10 +32,16 @@ type ManagedTasksPanelProps = {
   loading: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  onTaskChanged: (task: AnalysisTaskRecord) => void;
   tasks: AnalysisTaskRecord[];
 };
 
 type JsonObject = Record<string, unknown>;
+
+type ArtifactEditorCandidate = {
+  input: TaskInputRecord;
+  name: string;
+};
 
 const objectFromJson = (value: string): JsonObject => {
   try {
@@ -39,6 +59,13 @@ const stringValue = (value: unknown): string | null =>
 
 const numberValue = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const stringArray = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter(
+        (item): item is string => typeof item === "string" && Boolean(item),
+      )
+    : [];
 
 const formatWhen = (value: string | null): string =>
   value ? value.replace("T", " ").slice(0, 16) : "—";
@@ -88,6 +115,44 @@ const taskTitle = (task: AnalysisTaskRecord): string =>
     ? langFormat("tasksPage.managed.type.sequencing")
     : task.taskType);
 
+const taskErrorLabel = (errorCode: string | null): string | null => {
+  if (!errorCode) return null;
+  if (errorCode === "app_interrupted") {
+    return langFormat("tasksPage.managed.error.appInterrupted");
+  }
+  if (errorCode === "analysis_failed") {
+    return langFormat("tasksPage.managed.error.analysisFailed");
+  }
+  return langFormat("tasksPage.managed.error.unknown", { code: errorCode });
+};
+
+const editorCandidates = (
+  task: AnalysisTaskRecord,
+  inputs: TaskInputRecord[],
+  artifact: AnalysisArtifactRecord,
+): ArtifactEditorCandidate[] => {
+  const summary = objectFromJson(artifact.summaryJson);
+  const selected = new Set(stringArray(summary.selectedAssetIds));
+  if (!selected.size) return [];
+  return inputs.flatMap((input) => {
+    if (input.sourceKind !== "asset" || !selected.has(input.sourceId)) {
+      return [];
+    }
+    const snapshot = objectFromJson(input.snapshotJson);
+    const kind = stringValue(snapshot.kind);
+    // The current deterministic editor projection supports one Sanger read or
+    // one consensus sequence. Raw short/long-read datasets stay in Tasks/Data;
+    // they must never be loaded wholesale into OVE.
+    if (task.method !== "sanger" && kind !== "consensus") return [];
+    return [
+      {
+        input,
+        name: stringValue(snapshot.name) ?? input.sourceId,
+      },
+    ];
+  });
+};
+
 const InputRow = ({ input }: { input: TaskInputRecord }) => {
   const snapshot = objectFromJson(input.snapshotJson);
   const name = stringValue(snapshot.name) ?? input.sourceId;
@@ -116,10 +181,19 @@ const InputRow = ({ input }: { input: TaskInputRecord }) => {
 
 const ArtifactCard = ({
   artifact,
+  candidates,
   index,
+  openingSourceId,
+  onOpenInEditor,
 }: {
   artifact: AnalysisArtifactRecord;
+  candidates: ArtifactEditorCandidate[];
   index: number;
+  openingSourceId: string | null;
+  onOpenInEditor: (
+    artifact: AnalysisArtifactRecord,
+    candidate: ArtifactEditorCandidate,
+  ) => void;
 }) => {
   const summary = objectFromJson(artifact.summaryJson);
   const evidence = objectFromJson(artifact.evidenceJson);
@@ -135,6 +209,7 @@ const ArtifactCard = ({
   const warningCount = Array.isArray(summary.warningCodes)
     ? summary.warningCodes.length
     : 0;
+  const capturedSources = stringArray(summary.selectedAssetIds);
   return (
     <article className="ibf-tasks__artifact-card">
       <header>
@@ -167,6 +242,33 @@ const ArtifactCard = ({
           <dd>{warningCount}</dd>
         </div>
       </dl>
+      {candidates.length > 0 ? (
+        <div className="ibf-tasks__artifact-actions">
+          <span>{langFormat("tasksPage.managed.editor.choose")}</span>
+          {candidates.map((candidate) => (
+            <Button
+              key={candidate.input.sourceId}
+              minimal
+              small
+              icon="comparison"
+              loading={openingSourceId === candidate.input.sourceId}
+              disabled={openingSourceId !== null}
+              title={candidate.name}
+              onClick={() => onOpenInEditor(artifact, candidate)}
+            >
+              {candidate.name}
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <p className="ibf-tasks__artifact-editor-note">
+          {langFormat(
+            capturedSources.length > 0
+              ? "tasksPage.managed.editor.rawUnsupported"
+              : "tasksPage.managed.editor.legacy",
+          )}
+        </p>
+      )}
       <small>{formatWhen(artifact.createdAt)}</small>
     </article>
   );
@@ -179,6 +281,7 @@ const ManagedTasksPanel = ({
   loading,
   loadingMore,
   onLoadMore,
+  onTaskChanged,
   tasks,
 }: ManagedTasksPanelProps) => {
   const [query, setQuery] = useState("");
@@ -188,6 +291,45 @@ const ManagedTasksPanel = ({
   const [detail, setDetail] = useState<AnalysisTaskDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [openingSourceId, setOpeningSourceId] = useState<string | null>(null);
+  const [actionPending, setActionPending] = useState(false);
+
+  const cancelQueuedTask = async () => {
+    if (!detail || detail.task.status !== "queued" || actionPending) return;
+    setActionPending(true);
+    try {
+      await dataDriveClient.cancelTask(detail.task.id);
+      const next = await dataDriveClient.getTask(detail.task.id);
+      setDetail(next);
+      onTaskChanged(next.task);
+      window.toastr?.success?.(langFormat("tasksPage.managed.cancelledNotice"));
+    } catch {
+      window.toastr?.error?.(langFormat("tasksPage.managed.actionFailed"));
+    } finally {
+      setActionPending(false);
+    }
+  };
+
+  const rerunTask = () => {
+    if (!detail?.sourceBatchId || actionPending) return;
+    const query = new URLSearchParams({
+      batchId: detail.sourceBatchId,
+      rerunTaskId: detail.task.id,
+    });
+    history.push(`/tasks/new/sequencing?${query.toString()}`);
+  };
+
+  const exactRerunAvailable = (() => {
+    if (!detail?.sourceBatchId) return false;
+    try {
+      orderFrozenAssetInputs(
+        detail.inputs.filter((input) => input.sourceKind === "asset"),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  })();
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -241,6 +383,129 @@ const ManagedTasksPanel = ({
       cancelled = true;
     };
   }, [selectedId]);
+
+  const openArtifactInEditor = async (
+    artifact: AnalysisArtifactRecord,
+    candidate: ArtifactEditorCandidate,
+  ) => {
+    if (!detail || openingSourceId) return;
+    const referenceInput = detail.inputs.find(
+      (input) => input.sourceKind === "sequence" && input.role === "reference",
+    );
+    if (!referenceInput || referenceInput.sourceVersion == null) {
+      window.toastr?.error?.(
+        langFormat("tasksPage.managed.editor.referenceUnavailable"),
+      );
+      return;
+    }
+
+    setOpeningSourceId(candidate.input.sourceId);
+    try {
+      const [reference, managedFile] = await Promise.all([
+        libraryClient.get(referenceInput.sourceId),
+        dataDriveClient.readAsset(candidate.input.sourceId),
+      ]);
+      const referenceSnapshot = objectFromJson(referenceInput.snapshotJson);
+      if (
+        reference.version !== referenceInput.sourceVersion ||
+        reference.checksum !== referenceInput.checksum ||
+        (typeof referenceSnapshot.circular === "boolean" &&
+          reference.circular !== referenceSnapshot.circular)
+      ) {
+        throw new Error(langFormat("tasksPage.managed.editor.referenceStale"));
+      }
+      if (
+        managedFile.asset.id !== candidate.input.sourceId ||
+        managedFile.asset.checksum !== candidate.input.checksum
+      ) {
+        throw new Error(langFormat("tasksPage.managed.editor.sourceChanged"));
+      }
+      const replayTopology = resolveTaskArtifactTopology({
+        currentCircular: reference.circular,
+        evidenceJson: artifact.evidenceJson,
+        taskParamsJson: detail.task.paramsJson,
+      });
+      if (!replayTopology.ok) {
+        throw new Error(
+          langFormat(
+            replayTopology.reason === "editor_topology_mismatch"
+              ? "tasksPage.managed.editor.topologyMismatch"
+              : replayTopology.reason === "engine_version_mismatch"
+                ? "tasksPage.managed.editor.engineMismatch"
+                : "tasksPage.managed.editor.topologyUnavailable",
+          ),
+        );
+      }
+
+      const file = {
+        content: new File(
+          [Uint8Array.from(managedFile.bytes)],
+          managedFile.asset.originalName,
+        ),
+        name: managedFile.asset.originalName,
+      };
+      const replay = (await parseReadsAndVerify(
+        referenceFromLibrary({
+          circular: replayTopology.circular,
+          name: reference.name,
+          sequence: reference.sequence,
+        }),
+        [file],
+        { circular: replayTopology.circular },
+      )) as VerifyResult;
+      if (replay.importReport.blocked) {
+        throw new Error(langFormat("tasksPage.managed.editor.sourceBlocked"));
+      }
+      if (replay.reads.length !== 1) {
+        throw new Error(
+          langFormat("tasksPage.managed.editor.multipleSequences"),
+        );
+      }
+      if (replay.reads[0]?.aligned !== true) {
+        throw new Error(langFormat("tasksPage.managed.editor.unaligned"));
+      }
+
+      const projected = singleReadResultForEditor(replay, 0);
+      const summary = objectFromJson(artifact.summaryJson);
+      const sampleName =
+        stringValue(summary.sampleName) ?? stringValue(summary.sampleKey);
+      const returnPath = `/tasks?taskId=${encodeURIComponent(detail.task.id)}`;
+      const token = stageSequencingEditorHandoff({
+        inputFiles: [
+          {
+            bytes: managedFile.asset.byteSize,
+            name: managedFile.asset.originalName,
+            role: "read",
+          },
+        ],
+        referenceChecksum: sequenceChecksum(reference.sequence),
+        referenceCircular: replayTopology.circular,
+        referenceSequence: reference.sequence,
+        result: projected,
+        sequenceId: reference.id,
+        sequenceVersion: reference.version,
+        source: {
+          artifactId: artifact.id,
+          fileName: managedFile.asset.originalName,
+          returnPath,
+          sampleId: artifact.sampleId,
+          sampleName,
+          taskId: detail.task.id,
+        },
+      });
+      history.push(
+        `/editor/${encodeURIComponent(reference.id)}?panel=verify&sequencingHandoff=${encodeURIComponent(token)}`,
+      );
+    } catch (error) {
+      window.toastr?.error?.(
+        error instanceof Error
+          ? error.message
+          : langFormat("tasksPage.managed.editor.openFailed"),
+      );
+    } finally {
+      setOpeningSourceId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -395,20 +660,64 @@ const ManagedTasksPanel = ({
                 <h2>{taskTitle(detail.task)}</h2>
                 <span>{detail.task.id}</span>
               </div>
-              {detail.sourceBatchId ? (
-                <Button
-                  small
-                  icon="folder-open"
-                  onClick={() =>
-                    history.push(
-                      `/data/sequencing?batchId=${encodeURIComponent(detail.sourceBatchId ?? "")}`,
-                    )
-                  }
-                >
-                  {langFormat("tasksPage.managed.openBatch")}
-                </Button>
-              ) : null}
+              <div className="ibf-tasks__detail-actions">
+                {detail.task.status === "queued" ? (
+                  <Button
+                    small
+                    icon="stop"
+                    loading={actionPending}
+                    onClick={() => void cancelQueuedTask()}
+                  >
+                    {langFormat("tasksPage.managed.cancel")}
+                  </Button>
+                ) : null}
+                {detail.sourceBatchId &&
+                ["done", "failed", "cancelled"].includes(detail.task.status) ? (
+                  <Button
+                    small
+                    intent={
+                      detail.task.status === "failed" ? "primary" : "none"
+                    }
+                    icon="repeat"
+                    disabled={!exactRerunAvailable}
+                    title={
+                      exactRerunAvailable
+                        ? undefined
+                        : langFormat("tasksPage.managed.rerunUnavailableLegacy")
+                    }
+                    onClick={rerunTask}
+                  >
+                    {langFormat("tasksPage.managed.rerun")}
+                  </Button>
+                ) : null}
+                {detail.sourceBatchId ? (
+                  <Button
+                    small
+                    icon="folder-open"
+                    onClick={() =>
+                      history.push(
+                        `/data/sequencing?batchId=${encodeURIComponent(detail.sourceBatchId ?? "")}`,
+                      )
+                    }
+                  >
+                    {langFormat("tasksPage.managed.openBatch")}
+                  </Button>
+                ) : null}
+              </div>
             </div>
+            {taskErrorLabel(detail.task.errorCode) ? (
+              <div className="ibf-tasks__record-state is-error">
+                <Icon icon="warning-sign" />
+                {taskErrorLabel(detail.task.errorCode)}
+              </div>
+            ) : null}
+            {detail.sourceBatchId &&
+            ["done", "failed", "cancelled"].includes(detail.task.status) &&
+            !exactRerunAvailable ? (
+              <p className="ibf-tasks__managed-rerun">
+                {langFormat("tasksPage.managed.rerunUnavailableLegacy")}
+              </p>
+            ) : null}
             <dl className="ibf-tasks__managed-facts">
               <div>
                 <dt>{langFormat("tasksPage.managed.status")}</dt>
@@ -449,8 +758,17 @@ const ManagedTasksPanel = ({
               {detail.artifacts.map((artifact, index) => (
                 <ArtifactCard
                   artifact={artifact}
+                  candidates={editorCandidates(
+                    detail.task,
+                    detail.inputs,
+                    artifact,
+                  )}
                   index={index}
                   key={artifact.id}
+                  openingSourceId={openingSourceId}
+                  onOpenInEditor={(selectedArtifact, candidate) =>
+                    void openArtifactInEditor(selectedArtifact, candidate)
+                  }
                 />
               ))}
               {!detail.artifacts.length ? (

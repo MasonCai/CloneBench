@@ -21,6 +21,15 @@ const payload = () => ({
   result: { evidence: { referenceLength: 8 }, reads: [], variants: [] },
   sequenceId: "design-1",
   sequenceVersion: 3,
+  source: {
+    artifactId: "artifact-1",
+    fileName: "read.ab1",
+    privateSequence: "must-not-cross",
+    returnPath: "/tasks?taskId=task-1",
+    sampleId: "sample-1",
+    sampleName: "A01",
+    taskId: "task-1",
+  },
 });
 
 test("sequencing handoff is one-shot and scoped to the exact design", () => {
@@ -46,6 +55,24 @@ test("handoff keeps sanitized metadata instead of raw file content", () => {
     { bytes: 1200, name: "read.ab1", role: "read" },
   ]);
   assert.equal("content" in handoff.inputFiles[0], false);
+  assert.deepEqual(handoff.source, {
+    artifactId: "artifact-1",
+    fileName: "read.ab1",
+    returnPath: "/tasks?taskId=task-1",
+    sampleId: "sample-1",
+    sampleName: "A01",
+    taskId: "task-1",
+  });
+  assert.equal("privateSequence" in handoff.source, false);
+});
+
+test("handoff rejects non-task return routes from source metadata", () => {
+  clearSequencingEditorHandoffs();
+  const token = stageSequencingEditorHandoff({
+    ...payload(),
+    source: { returnPath: "/taskspoof?taskId=task-1", taskId: "task-1" },
+  });
+  assert.equal(consumeSequencingEditorHandoff(token, "design-1")?.source, null);
 });
 
 test("handoff rejects an unversioned or sequence-less reference", () => {

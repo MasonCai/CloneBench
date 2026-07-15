@@ -702,12 +702,52 @@ const langs = {
   "tasksPage.managed.loadingDetail": "Opening task record…",
   "tasksPage.managed.loadFailed": "This managed task could not be read.",
   "tasksPage.managed.openBatch": "Open source batch",
+  "tasksPage.managed.cancel": "Cancel queued run",
+  "tasksPage.managed.rerun": "Review and run again",
+  "tasksPage.managed.rerunUnavailableLegacy":
+    "This older record did not store deterministic input order, so an exact rerun is unavailable. Start a new run from the source batch.",
+  "tasksPage.managed.cancelledNotice": "The queued run was cancelled.",
+  "tasksPage.managed.actionFailed": "The task action could not be completed.",
+  "tasksPage.managed.error.appInterrupted":
+    "The app closed before this run finished. The task was finalized without claiming a result.",
+  "tasksPage.managed.error.analysisFailed":
+    "The deterministic analysis did not complete. Review the frozen inputs and run it again.",
+  "tasksPage.managed.error.unknown": "The run stopped with error code: {code}",
   "tasksPage.managed.inputs": "Inputs",
   "tasksPage.managed.outputs": "Outputs",
   "tasksPage.managed.rerunOf": "Rerun of",
   "tasksPage.managed.inputSnapshots": "Frozen input snapshots",
   "tasksPage.managed.artifacts": "Result artifacts",
-  "tasksPage.managed.noArtifacts": "This task has no stored result artifacts yet.",
+  "tasksPage.managed.noArtifacts":
+    "This task has no stored result artifacts yet.",
+  "tasksPage.managed.editor.choose": "Compare one sequence in the editor",
+  "tasksPage.managed.editor.legacy":
+    "This older artifact did not freeze its sample source mapping. Run the task again before opening evidence in the editor.",
+  "tasksPage.managed.editor.rawUnsupported":
+    "Raw short/long-read datasets stay in the task workspace. Only one Sanger read or consensus sequence can be opened in the editor.",
+  "tasksPage.managed.editor.referenceUnavailable":
+    "This task has no exact library reference to open in the editor.",
+  "tasksPage.managed.editor.referenceStale":
+    "The library reference version or topology changed. Run this task again against the current reference.",
+  "tasksPage.managed.editor.sourceChanged":
+    "The managed source no longer matches the task's frozen checksum.",
+  "tasksPage.managed.editor.topologyMismatch":
+    "This task used a different reference topology than the current editor document. Open is blocked to avoid changing the historical alignment.",
+  "tasksPage.managed.editor.topologyUnavailable":
+    "The reference topology stored with this historical result cannot be verified, so it cannot be opened safely in the editor.",
+  "tasksPage.managed.editor.engineMismatch":
+    "This result was created by a different analysis-engine version. Rerun it before opening evidence in the editor.",
+  "tasksPage.managed.editor.sourceBlocked":
+    "This sequence could not be parsed safely, so no editor track was created.",
+  "tasksPage.managed.editor.multipleSequences":
+    "This file contains multiple sequences. Choose or create one consensus sequence before opening it in the editor.",
+  "tasksPage.managed.editor.unaligned":
+    "This sequence did not align to the frozen reference, so no editor track was created.",
+  "tasksPage.managed.editor.openFailed":
+    "This task result could not be opened safely in the editor.",
+  "verify.panel.sourceTask": "Source task",
+  "verify.panel.sourceTaskMeta": "{sample} · {file}",
+  "verify.panel.backToTask": "Back to source task",
   "tasksPage.managed.sample": "Sample {index}",
   "tasksPage.managed.warnings": "Warnings",
   "tasksPage.managed.role.reference": "Reference",
@@ -746,7 +786,8 @@ const langs = {
   "tasksPage.detail.reads": "Aligned {aligned}/{total}",
   "tasksPage.history.title": "Run history",
   "tasksPage.openEditor": "Open in editor",
-  "tasksPage.select.hint": "Select a sequence on the left to see its run history",
+  "tasksPage.select.hint":
+    "Select a sequence on the left to see its run history",
   "tasksPage.record.loading": "Opening evidence record…",
   "tasksPage.record.loadFailed": "This evidence record could not be read.",
   "tasksPage.record.title": "Evidence details",
@@ -1279,6 +1320,7 @@ const langs = {
   "cloneTools.warnings": "Warnings",
   "cloneTools.noProduct": "No product from the current inputs.",
   "cloneTools.product": "Product",
+  "cloneTools.productOption": "{title} {index}",
   "cloneTools.openProductMap": "Open product as a new map",
   "cloneTools.saveProductToLibrary": "Save to Library",
   "cloneTools.productSaved": "Saved {name} to Library",
@@ -1306,6 +1348,10 @@ const langs = {
   "cloneTools.col.id": "ID",
   "cloneTools.col.strategy": "Strategy",
   "cloneTools.col.note": "Note",
+  "cloneTools.col.actions": "Actions",
+  "cloneTools.col.junction": "Junction",
+  "cloneTools.col.boundaryIndex": "Boundary index",
+  "cloneTools.col.ends": "Joined ends",
   "cloneTools.yes": "Yes",
   "cloneTools.no": "No",
   "cloneTools.strategy": "Strategy",
@@ -1333,6 +1379,13 @@ const langs = {
   "editor.construction.inputs": "Recorded design inputs",
   "editor.construction.summary":
     "Enzymes: {enzymes} · Primers: {primers} · Steps: {steps}",
+  "editor.construction.recordedAt": "recorded {timestamp}",
+  "editor.construction.steps": "Recorded steps",
+  "editor.construction.step": "Step {index}",
+  "editor.construction.junctions": "Recorded junctions",
+  "editor.construction.junction":
+    "Junction {index}: boundary {position} · {left} → {right}",
+  "editor.construction.review": "Warnings and model assumptions",
   "cloneTools.goldenVerified": "Deterministic, golden-tested method",
   "cloneTools.unverifiedUnavailable":
     "Methods without golden fixtures are not exposed as runnable workflows.",
@@ -1394,6 +1447,45 @@ const langs = {
   "cloneTools.workflow.noValidProduct": "No valid product",
   "cloneTools.workflow.product": "Product",
   "cloneTools.workflow.failed": "Workflow failed",
+  "cloneTools.workflow.digest-vector": "Digest vector",
+  "cloneTools.workflow.digest-insert": "Digest insert",
+  "cloneTools.workflow.find-terminal-overlaps": "Find terminal overlaps",
+  "cloneTools.workflow.assemble-overlaps": "Assemble overlaps",
+  "cloneTools.workflow.type-iis-digest": "Digest Type IIS parts",
+  "cloneTools.workflow.overhang-order": "Resolve overhang order",
+  "cloneTools.workflow.scarless-ligate": "Ligate scarless product",
+  "cloneTools.workflow.validate-mutation": "Validate mutation",
+  "cloneTools.workflow.design-mutagenic-primers": "Design mutagenic primers",
+  "cloneTools.workflow.assemble-edited-template": "Assemble edited template",
+  "cloneTools.workflow.review-qc-warnings": "Review QC warnings",
+  "cloneTools.workflow.validateMutation": "Validate mutation",
+  "cloneTools.workflow.designMutagenicPrimers": "Design mutagenic primers",
+  "cloneTools.workflow.assembleEditedTemplate": "Assemble edited template",
+  "cloneTools.workflow.reviewQcWarnings": "Review QC warnings",
+  "cloneTools.stepNote.digest-vector":
+    "Digest the vector with the selected restriction enzyme(s).",
+  "cloneTools.stepNote.digest-insert":
+    "Digest the insert with the selected restriction enzyme(s).",
+  "cloneTools.stepNote.ligate":
+    "Ligate compatible vector and insert ends into a circular construct.",
+  "cloneTools.stepNote.find-terminal-overlaps":
+    "Find exact terminal homology overlaps between oriented fragments.",
+  "cloneTools.stepNote.assemble-overlaps":
+    "Assemble the uniquely ordered product.",
+  "cloneTools.stepNote.type-iis-digest":
+    "Digest each part and retain one scarless insert.",
+  "cloneTools.stepNote.overhang-order":
+    "Order inserts by compatible Type IIS overhangs.",
+  "cloneTools.stepNote.scarless-ligate":
+    "Ligate the unique product and reject retained recognition sites.",
+  "cloneTools.stepNote.validate-mutation":
+    "Check mutation coordinates and the reference allele.",
+  "cloneTools.stepNote.design-mutagenic-primers":
+    "Design the deterministic mutagenic primer pair.",
+  "cloneTools.stepNote.assemble-edited-template":
+    "Build the expected edited sequence product.",
+  "cloneTools.stepNote.review-qc-warnings":
+    "Review primer and mutation warnings before wet-lab use.",
   "cloneTools.warning.taNonDirectional":
     "A/T overhang cloning is non-directional; multiple insert orientations were produced.",
   "cloneTools.warning.forwardHairpin": "Forward primer may form a hairpin.",
@@ -2119,8 +2211,7 @@ const langs = {
   "sequencingResults.suggestions.cancelEdit": "Cancel",
   "sequencingResults.suggestions.blocked":
     "Resolve the blocking name or role conflict before accepting this group.",
-  "sequencingResults.suggestions.conflictCount":
-    "{count} item(s) need review",
+  "sequencingResults.suggestions.conflictCount": "{count} item(s) need review",
   "sequencingResults.suggestions.basis":
     "Shared filename pattern · {confidence} confidence",
   "sequencingResults.suggestions.confidence.high": "High",
@@ -2210,6 +2301,8 @@ const langs = {
   "sequencingResults.error.needFiles":
     "Choose a reference and at least one result file.",
   "sequencingResults.error.run": "Result comparison failed",
+  "sequencingResults.error.rerunUnavailable":
+    "The frozen inputs can no longer be reopened exactly. Restore the original files or reference version before rerunning.",
 
   // Calculators surface (consumes src/features/calculators/solutionCalculators.js)
   "calc.title": "Calculators",
@@ -2759,7 +2852,8 @@ const langs = {
     "The destination has {available} available, but this backup needs about {required}.",
   "dataDrive.backup.progress": "Backing up {current}/{total}",
   "dataDrive.backup.success": "Full data backup saved to {path}.",
-  "dataDrive.backup.restoreProgress": "Verifying and restoring {current}/{total}",
+  "dataDrive.backup.restoreProgress":
+    "Verifying and restoring {current}/{total}",
   "dataDrive.backup.restoreConfirm":
     "Restore this full data backup? The current local database and managed files will be replaced. A complete recovery snapshot is created first.",
   "dataDrive.backup.restoreSuccess":

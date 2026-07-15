@@ -23,12 +23,12 @@ test("clone dialog exposes an optional save-product callback", () => {
   );
   assert.match(source, /onSaveProduct\?: CloneProductSaveHandler;/);
   assert.match(source, /cloneTools\.saveProductToLibrary/);
-  assert.match(source, /onSaveProduct\(\{/);
+  assert.match(source, /onSaveProduct\(payload\)/);
 });
 
 test("save action blocks duplicate clicks while an async save is pending", () => {
   assert.match(source, /if \(!onSaveProduct \|\| savingRef\.current\) return;/);
-  assert.match(source, /await onSaveProduct\(\{/);
+  assert.match(source, /await onSaveProduct\(payload\)/);
   assert.match(source, /disabled=\{saveBusy\}/);
   assert.match(source, /aria-busy=\{saveBusy\}/);
   assert.match(source, /\{saveBusy \? "…" : ""\}/);
@@ -60,9 +60,19 @@ test("failed or missing products return before product actions render", () => {
   const engineResultStart = source.indexOf("const EngineResultView =");
   const productCard = source.slice(productCardStart, engineResultStart);
   const noProductGuard = productCard.indexOf("if (!product || length == null)");
-  const saveAction = productCard.indexOf("cloneTools.saveProductToLibrary");
+  const productActions = productCard.indexOf("<ProductActions");
   assert.ok(noProductGuard >= 0);
-  assert.ok(saveAction > noProductGuard);
+  assert.ok(productActions > noProductGuard);
+});
+
+test("every ambiguous product can be opened or saved with its own junction evidence", () => {
+  assert.match(source, /products\.map\(\(entry, index\) =>/);
+  assert.match(source, /product=\{entry\.product\}/);
+  assert.match(source, /title=\{langFormat\("cloneTools\.productOption"/);
+  assert.match(
+    source,
+    /junctions: \(product\.junctions \?\?[\s\S]*resultDetails\.junctions/,
+  );
 });
 
 test("editor persists the provenance-rich clone product through the library client", () => {
@@ -81,4 +91,22 @@ test("editor persists the provenance-rich clone product through the library clie
     ).length,
     2,
   );
+});
+
+test("saved construction evidence is parsed and rendered again after reopen", async () => {
+  const panelSource = await readFile(
+    new URL(
+      "../../src/pages/Editor/ConstructionHistoryPanel.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(editorSource, /construction\.junctions/);
+  assert.match(editorSource, /construction\.warnings/);
+  assert.match(editorSource, /construction\.createdAt/);
+  assert.match(editorSource, /<ConstructionHistoryPanel/);
+  assert.match(panelSource, /construction\.steps\.map/);
+  assert.match(panelSource, /construction\.junctions\.map/);
+  assert.match(panelSource, /construction\.warnings\.map/);
+  assert.match(panelSource, /construction\.assumptions\.map/);
 });

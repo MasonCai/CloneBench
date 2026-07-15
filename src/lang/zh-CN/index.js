@@ -698,12 +698,50 @@ const langs = {
   "tasksPage.managed.loadingDetail": "正在打开任务记录…",
   "tasksPage.managed.loadFailed": "无法读取这条托管任务。",
   "tasksPage.managed.openBatch": "打开来源批次",
+  "tasksPage.managed.cancel": "取消排队",
+  "tasksPage.managed.rerun": "检查并重新运行",
+  "tasksPage.managed.rerunUnavailableLegacy":
+    "这条旧记录没有保存确定性的输入顺序，无法精确重跑。请从来源批次发起新任务。",
+  "tasksPage.managed.cancelledNotice": "已取消等待运行的任务。",
+  "tasksPage.managed.actionFailed": "无法完成此任务操作。",
+  "tasksPage.managed.error.appInterrupted":
+    "应用在任务完成前退出。任务已如实结束，不会被误报为分析结果。",
+  "tasksPage.managed.error.analysisFailed":
+    "确定性分析未能完成。请检查冻结输入后重新运行。",
+  "tasksPage.managed.error.unknown": "任务因错误代码停止：{code}",
   "tasksPage.managed.inputs": "输入",
   "tasksPage.managed.outputs": "结果",
   "tasksPage.managed.rerunOf": "重跑自",
   "tasksPage.managed.inputSnapshots": "冻结的输入快照",
   "tasksPage.managed.artifacts": "结果证据",
   "tasksPage.managed.noArtifacts": "这条任务还没有保存结果证据。",
+  "tasksPage.managed.editor.choose": "选择一条序列进入编辑器比对",
+  "tasksPage.managed.editor.legacy":
+    "这条旧证据没有冻结样本来源映射。请重新运行任务后再在编辑器查看。",
+  "tasksPage.managed.editor.rawUnsupported":
+    "二代/三代原始数据继续留在任务工作区；编辑器只接收一条 Sanger read 或一条共识序列。",
+  "tasksPage.managed.editor.referenceUnavailable":
+    "这条任务没有可供编辑器打开的精确序列库参考。",
+  "tasksPage.managed.editor.referenceStale":
+    "序列库参考的版本或拓扑已改变，请基于当前参考重新运行任务。",
+  "tasksPage.managed.editor.sourceChanged":
+    "托管源文件已无法匹配任务冻结的校验和。",
+  "tasksPage.managed.editor.topologyMismatch":
+    "此任务使用的参考拓扑与当前编辑器图谱不同。为避免改变历史比对结果，已阻止打开。",
+  "tasksPage.managed.editor.topologyUnavailable":
+    "无法核验此历史结果保存的参考拓扑，因此不能安全地在编辑器中打开。",
+  "tasksPage.managed.editor.engineMismatch":
+    "此结果由不同版本的分析引擎生成。请重新运行任务后再在编辑器查看证据。",
+  "tasksPage.managed.editor.sourceBlocked":
+    "无法安全解析这条序列，因此没有创建编辑器轨道。",
+  "tasksPage.managed.editor.multipleSequences":
+    "这个文件包含多条序列。请先选择或生成一条共识序列，再进入编辑器。",
+  "tasksPage.managed.editor.unaligned":
+    "这条序列未能与冻结参考比对，因此没有创建编辑器轨道。",
+  "tasksPage.managed.editor.openFailed": "无法安全地在编辑器打开这条任务结果。",
+  "verify.panel.sourceTask": "来源任务",
+  "verify.panel.sourceTaskMeta": "{sample} · {file}",
+  "verify.panel.backToTask": "返回来源任务",
   "tasksPage.managed.sample": "样本 {index}",
   "tasksPage.managed.warnings": "警告",
   "tasksPage.managed.role.reference": "参考",
@@ -1249,6 +1287,7 @@ const langs = {
   "cloneTools.warnings": "提示",
   "cloneTools.noProduct": "当前输入没有得到产物。",
   "cloneTools.product": "产物",
+  "cloneTools.productOption": "{title} {index}",
   "cloneTools.openProductMap": "作为新图谱打开产物",
   "cloneTools.saveProductToLibrary": "保存到序列库",
   "cloneTools.productSaved": "已将 {name} 保存到序列库",
@@ -1276,6 +1315,10 @@ const langs = {
   "cloneTools.col.id": "ID",
   "cloneTools.col.strategy": "策略",
   "cloneTools.col.note": "备注",
+  "cloneTools.col.actions": "操作",
+  "cloneTools.col.junction": "连接位点",
+  "cloneTools.col.boundaryIndex": "边界索引",
+  "cloneTools.col.ends": "连接末端",
   "cloneTools.yes": "是",
   "cloneTools.no": "否",
   "cloneTools.strategy": "策略",
@@ -1303,6 +1346,13 @@ const langs = {
   "editor.construction.inputs": "已记录的设计输入",
   "editor.construction.summary":
     "酶：{enzymes} · 引物：{primers} · 步骤：{steps}",
+  "editor.construction.recordedAt": "记录于 {timestamp}",
+  "editor.construction.steps": "已记录步骤",
+  "editor.construction.step": "步骤 {index}",
+  "editor.construction.junctions": "已记录连接位点",
+  "editor.construction.junction":
+    "连接位点 {index}：边界 {position} · {left} → {right}",
+  "editor.construction.review": "警告与模型假设",
   "cloneTools.goldenVerified": "确定性且已通过 golden 测试的方法",
   "cloneTools.unverifiedUnavailable":
     "没有 golden fixture 的方法不会作为可运行工作流开放。",
@@ -1364,6 +1414,37 @@ const langs = {
   "cloneTools.workflow.noValidProduct": "无有效产物",
   "cloneTools.workflow.product": "产物",
   "cloneTools.workflow.failed": "工作流失败",
+  "cloneTools.workflow.digest-vector": "酶切载体",
+  "cloneTools.workflow.digest-insert": "酶切插入片段",
+  "cloneTools.workflow.find-terminal-overlaps": "查找末端重叠",
+  "cloneTools.workflow.assemble-overlaps": "拼接重叠片段",
+  "cloneTools.workflow.type-iis-digest": "酶切 IIS 型部件",
+  "cloneTools.workflow.overhang-order": "解析突出端顺序",
+  "cloneTools.workflow.scarless-ligate": "连接无痕产物",
+  "cloneTools.workflow.validate-mutation": "校验突变",
+  "cloneTools.workflow.design-mutagenic-primers": "设计诱变引物",
+  "cloneTools.workflow.assemble-edited-template": "构建编辑后模板",
+  "cloneTools.workflow.review-qc-warnings": "检查质控提示",
+  "cloneTools.workflow.validateMutation": "校验突变",
+  "cloneTools.workflow.designMutagenicPrimers": "设计诱变引物",
+  "cloneTools.workflow.assembleEditedTemplate": "构建编辑后模板",
+  "cloneTools.workflow.reviewQcWarnings": "检查质控提示",
+  "cloneTools.stepNote.digest-vector": "使用所选限制酶酶切载体。",
+  "cloneTools.stepNote.digest-insert": "使用所选限制酶酶切插入片段。",
+  "cloneTools.stepNote.ligate": "连接兼容的载体与插入片段末端，形成环状构建。",
+  "cloneTools.stepNote.find-terminal-overlaps":
+    "查找定向片段之间精确的末端同源重叠。",
+  "cloneTools.stepNote.assemble-overlaps": "拼接唯一排序的产物。",
+  "cloneTools.stepNote.type-iis-digest":
+    "酶切每个部件并保留一个无识别位点的插入片段。",
+  "cloneTools.stepNote.overhang-order": "按兼容的 IIS 型突出端排列插入片段。",
+  "cloneTools.stepNote.scarless-ligate":
+    "连接唯一产物，并拒绝仍保留识别位点的结果。",
+  "cloneTools.stepNote.validate-mutation": "核对突变坐标与参考等位碱基。",
+  "cloneTools.stepNote.design-mutagenic-primers": "设计确定性的诱变引物对。",
+  "cloneTools.stepNote.assemble-edited-template": "构建预期的编辑后序列产物。",
+  "cloneTools.stepNote.review-qc-warnings":
+    "用于湿实验前检查引物与突变质控提示。",
   "cloneTools.warning.taNonDirectional":
     "A/T 突出端克隆不定向；已生成多个插入方向。",
   "cloneTools.warning.forwardHairpin": "正向引物可能形成发卡结构。",
@@ -1829,8 +1910,7 @@ const langs = {
 
   // 测序结果工作区：管理当前真实支持的 Sanger 与共识序列
   "sequencingResults.title": "测序",
-  "sequencingResults.subtitle":
-    "管理本地测序数据、运行参考比对并复核分析证据",
+  "sequencingResults.subtitle": "管理本地测序数据、运行参考比对并复核分析证据",
   "sequencingResults.dataPage.title": "测序数据",
   "sequencingResults.dataPage.subtitle":
     "整理当前会话的参考、结果文件和样本分组，再创建独立分析任务",
@@ -1986,7 +2066,8 @@ const langs = {
   "sequencingResults.batch.col.size": "大小",
   "sequencingResults.batch.col.status": "状态",
   "sequencingResults.batch.empty": "当前批次还没有文件",
-  "sequencingResults.batch.emptyHint": "从左侧选择参考和结果文件，或一次导入一组文件。",
+  "sequencingResults.batch.emptyHint":
+    "从左侧选择参考和结果文件，或一次导入一组文件。",
   "sequencingResults.batch.noMatch": "没有匹配的文件",
   "sequencingResults.batch.noMatchHint": "尝试清除搜索词或切换筛选条件。",
   "sequencingResults.batch.referenceMissing": "尚未绑定参考设计",
@@ -2007,13 +2088,16 @@ const langs = {
   "sequencingResults.fileState.difference": "存在差异",
   "sequencingResults.fileState.review": "需复核",
   "sequencingResults.nextStep.title": "下一步",
-  "sequencingResults.nextStep.import": "导入一组文件，或分别选择参考和结果序列。",
+  "sequencingResults.nextStep.import":
+    "导入一组文件，或分别选择参考和结果序列。",
   "sequencingResults.nextStep.bind": "为当前结果文件选择参考设计。",
-  "sequencingResults.nextStep.addReads": "添加 AB1 峰图、FASTA 或 GenBank 结果序列。",
+  "sequencingResults.nextStep.addReads":
+    "添加 AB1 峰图、FASTA 或 GenBank 结果序列。",
   "sequencingResults.nextStep.run": "确认参考拓扑，然后创建一条独立分析任务。",
   "sequencingResults.nextStep.running": "正在本机分析当前批次，请稍候。",
   "sequencingResults.nextStep.fix": "检查参考文件和拓扑设置后重新分析。",
-  "sequencingResults.nextStep.reviewDifferences": "查看差异位点和逐 read 证据。",
+  "sequencingResults.nextStep.reviewDifferences":
+    "查看差异位点和逐 read 证据。",
   "sequencingResults.nextStep.review": "检查未比对 read、覆盖范围和导入警告。",
   "sequencingResults.nextStep.saveOrOpen":
     "保存分析记录，或选择一条已比对序列进入编辑器。",
@@ -2043,9 +2127,11 @@ const langs = {
   "sequencingResults.suggestions.reject": "不采用",
   "sequencingResults.suggestions.saveEdit": "应用修改",
   "sequencingResults.suggestions.cancelEdit": "取消",
-  "sequencingResults.suggestions.blocked": "请先解决样本名或角色冲突，再采用该分组。",
+  "sequencingResults.suggestions.blocked":
+    "请先解决样本名或角色冲突，再采用该分组。",
   "sequencingResults.suggestions.conflictCount": "有 {count} 项需要复核",
-  "sequencingResults.suggestions.basis": "依据：相同文件名模式 · {confidence} 置信度",
+  "sequencingResults.suggestions.basis":
+    "依据：相同文件名模式 · {confidence} 置信度",
   "sequencingResults.suggestions.confidence.high": "高",
   "sequencingResults.suggestions.confidence.medium": "中",
   "sequencingResults.suggestions.confidence.low": "低",
@@ -2069,9 +2155,11 @@ const langs = {
   "sequencingResults.sanger.startBase": "首个保留碱基",
   "sequencingResults.sanger.endBase": "末个保留碱基",
   "sequencingResults.sanger.retainedCount": "保留 {count} bp",
-  "sequencingResults.sanger.invalidRange": "请输入至少保留 {count} bp 的有效区间。",
+  "sequencingResults.sanger.invalidRange":
+    "请输入至少保留 {count} bp 的有效区间。",
   "sequencingResults.sanger.riskCount": "该区间仍保留 {count} 个风险位点。",
-  "sequencingResults.sanger.acknowledge": "我已复核风险位点或对建议区间的修改。",
+  "sequencingResults.sanger.acknowledge":
+    "我已复核风险位点或对建议区间的修改。",
   "sequencingResults.sanger.restoreSuggested": "恢复建议区间",
   "sequencingResults.sanger.restoreOriginal": "恢复原始 read",
   "sequencingResults.sanger.cancelEdit": "取消",
@@ -2127,6 +2215,8 @@ const langs = {
   "sequencingResults.empty": "尚无结果。",
   "sequencingResults.error.needFiles": "请选择参考设计和至少一个结果文件。",
   "sequencingResults.error.run": "结果比对失败",
+  "sequencingResults.error.rerunUnavailable":
+    "无法按原样重新打开冻结输入。请先恢复原始文件或参考序列版本，再重新运行。",
 
   // 工具中文名（英文名来自 toolCatalog.js 目录，toolLabel() 缺键时回退英文）
   "tools.label.analyze.sequence-stats": "序列总览",
@@ -2684,7 +2774,8 @@ const langs = {
   "common.cancel": "取消",
   "common.save": "保存",
   "dataDrive.title": "测序数据",
-  "dataDrive.subtitle": "管理本地批次、reads、厂商交付、参考和可绑定分析的数据资产。",
+  "dataDrive.subtitle":
+    "管理本地批次、reads、厂商交付、参考和可绑定分析的数据资产。",
   "dataDrive.sessionImport": "会话工作区",
   "dataDrive.desktop.title": "持久数据需要桌面版",
   "dataDrive.desktop.description":
@@ -2718,7 +2809,8 @@ const langs = {
   "dataDrive.restore": "恢复",
   "dataDrive.delete": "移入回收站",
   "dataDrive.purge": "永久删除",
-  "dataDrive.purge.confirm": "永久删除所选批次？被任务引用保护的源文件将拒绝删除。",
+  "dataDrive.purge.confirm":
+    "永久删除所选批次？被任务引用保护的源文件将拒绝删除。",
   "dataDrive.selectAll": "选择当前全部批次",
   "dataDrive.selectBatch": "选择 {name}",
   "dataDrive.column.batch": "批次",
@@ -2754,7 +2846,8 @@ const langs = {
   "dataDrive.detail.assetTitle": "托管文件",
   "dataDrive.detail.assetEmpty": "这个批次还没有托管文件。",
   "dataDrive.detail.emptyTitle": "选择一个批次",
-  "dataDrive.detail.emptyDescription": "将在这里查看托管文件、标签和可用分析动作。",
+  "dataDrive.detail.emptyDescription":
+    "将在这里查看托管文件、标签和可用分析动作。",
   "dataDrive.samples.title": "样本分组",
   "dataDrive.samples.description":
     "将 read 明确归入生物样本；分析会按已确认样本分别生成结果。",
@@ -2800,8 +2893,10 @@ const langs = {
     "删除文件夹“{name}”？序列和批次会保留在本机并移到数据根目录。",
   "dataDrive.import.chooseFiles": "选择文件并导入",
   "dataDrive.import.fileFilter": "测序及辅助文件",
-  "dataDrive.import.success": "已导入 {imported} 个文件；复用 {reused} 个已有对象。",
-  "dataDrive.import.partial": "已导入 {imported} 个文件；{failed} 个文件需要处理。",
+  "dataDrive.import.success":
+    "已导入 {imported} 个文件；复用 {reused} 个已有对象。",
+  "dataDrive.import.partial":
+    "已导入 {imported} 个文件；{failed} 个文件需要处理。",
   "dataDrive.import.cancelRunning": "取消导入",
   "dataDrive.import.progress": "正在导入 {current}/{total}",
   "dataDrive.import.cancelled":
