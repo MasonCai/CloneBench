@@ -19,8 +19,20 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let app_data = app.path().app_data_dir().expect("resolve app data dir");
+            // Acquire the process-lifetime lock before opening the database or
+            // recovering tasks. A second instance must not mark work owned by
+            // the first process as interrupted.
+            let process_lock = safety::acquire_process_lock(&app_data).map_err(|error| {
+                format!(
+                    "another CloneBench instance is already using {}: {error}",
+                    app_data.display()
+                )
+            })?;
             let db_path = app_data.join("library.sqlite");
-            let conn = db::open(&db_path).expect("open library database");
+            let mut conn = db::open(&db_path).expect("open library database");
+            if let Err(error) = db::tasks::recover_interrupted_tasks(&mut conn) {
+                eprintln!("analysis task recovery error: {error}");
+            }
             // Startup integrity probe — logged, never blocks launch.
             match db::healthcheck(&conn) {
                 Ok(r) if r != "ok" => eprintln!("library integrity_check: {r}"),
@@ -43,6 +55,7 @@ fn main() {
                 eprintln!("metadata backup error: {error}");
             }
             app.manage(commands::AppState {
+                _process_lock: process_lock,
                 conn: Mutex::new(conn),
                 cancelled_imports: Mutex::new(HashSet::new()),
             });

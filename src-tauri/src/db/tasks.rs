@@ -233,7 +233,7 @@ pub fn get_task_detail(conn: &Connection, id: &str) -> DbResult<Option<AnalysisT
     let mut input_stmt = conn.prepare(
         "SELECT id, task_id, source_kind, source_id, source_version, checksum,
                 role, snapshot_json, created_at
-         FROM task_inputs WHERE task_id = ?1 ORDER BY created_at, id",
+         FROM task_inputs WHERE task_id = ?1 ORDER BY rowid",
     )?;
     let inputs = input_stmt
         .query_map([id], |row| {
@@ -346,6 +346,45 @@ pub fn update_task_status(
         )));
     }
     Ok(())
+}
+
+/// Finalize tasks that belonged to a previous application process.
+///
+/// Analysis currently runs inside the desktop webview rather than in a durable
+/// worker. Once the process restarts, neither a queued nor a running task can
+/// still make progress. Keeping either state would therefore be misleading.
+/// The existing `failed` state plus a stable error code records that fact
+/// without expanding the approved storage schema.
+pub fn recover_interrupted_tasks(conn: &mut Connection) -> DbResult<usize> {
+    let timestamp = now();
+    let tx = conn.transaction()?;
+    let mut stmt = tx.prepare(
+        "SELECT id FROM analysis_tasks
+         WHERE deleted_at IS NULL AND status IN ('queued', 'running')
+         ORDER BY created_at, id",
+    )?;
+    let ids = stmt
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    drop(stmt);
+
+    for id in &ids {
+        tx.execute(
+            "UPDATE analysis_tasks
+             SET status = 'failed', finished_at = ?2, error_code = 'app_interrupted'
+             WHERE id = ?1 AND deleted_at IS NULL AND status IN ('queued', 'running')",
+            params![id, timestamp],
+        )?;
+        insert_event(
+            &tx,
+            "analysis_task",
+            id,
+            "interrupt",
+            r#"{"errorCode":"app_interrupted"}"#,
+        )?;
+    }
+    tx.commit()?;
+    Ok(ids.len())
 }
 
 pub fn create_artifact(
@@ -556,5 +595,186 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(error, DbError::Conflict(_)));
+    }
+
+    #[test]
+    fn startup_recovery_finalizes_only_incomplete_tasks() {
+        let mut conn = open_in_memory().unwrap();
+        let batch = assets::create_batch(
+            &mut conn,
+            CreateDataBatchInput {
+                name: "Interrupted run".into(),
+                method: "sanger".into(),
+                folder_id: None,
+                note: None,
+            },
+        )
+        .unwrap();
+        let asset = assets::register_asset(
+            &mut conn,
+            RegisterDataAssetInput {
+                batch_id: batch.id,
+                kind: "raw_read".into(),
+                format: "ab1".into(),
+                original_name: "read.ab1".into(),
+                byte_size: 4,
+                checksum: "d".repeat(64),
+                object_path: "sha256/dd/object.blob".into(),
+                source_path: None,
+            },
+        )
+        .unwrap();
+        let draft = || CreateAnalysisTaskInput {
+            task_type: "sequencing_verify".into(),
+            method: "sanger".into(),
+            params_json: "{}".into(),
+            rerun_of: None,
+            bound_sequence_id: None,
+            inputs: vec![TaskInputDraft {
+                source_kind: "asset".into(),
+                source_id: asset.id.clone(),
+                source_version: None,
+                checksum: asset.checksum.clone(),
+                role: "read".into(),
+                snapshot_json: "{}".into(),
+            }],
+        };
+        let queued = create_task(&mut conn, draft()).unwrap();
+        let running = create_task(&mut conn, draft()).unwrap();
+        update_task_status(&conn, &running.id, "running", None).unwrap();
+        let done = create_task(&mut conn, draft()).unwrap();
+        update_task_status(&conn, &done.id, "running", None).unwrap();
+        update_task_status(&conn, &done.id, "done", None).unwrap();
+
+        assert_eq!(recover_interrupted_tasks(&mut conn).unwrap(), 2);
+        for id in [&queued.id, &running.id] {
+            let recovered = get_task(&conn, id).unwrap().unwrap();
+            assert_eq!(recovered.status, "failed");
+            assert_eq!(recovered.error_code.as_deref(), Some("app_interrupted"));
+            assert!(recovered.finished_at.is_some());
+        }
+        assert_eq!(get_task(&conn, &done.id).unwrap().unwrap().status, "done");
+        assert_eq!(recover_interrupted_tasks(&mut conn).unwrap(), 0);
+    }
+
+    #[test]
+    fn queued_task_can_be_cancelled_without_touching_frozen_inputs() {
+        let mut conn = open_in_memory().unwrap();
+        let batch = assets::create_batch(
+            &mut conn,
+            CreateDataBatchInput {
+                name: "Queued run".into(),
+                method: "sanger".into(),
+                folder_id: None,
+                note: None,
+            },
+        )
+        .unwrap();
+        let asset = assets::register_asset(
+            &mut conn,
+            RegisterDataAssetInput {
+                batch_id: batch.id,
+                kind: "raw_read".into(),
+                format: "ab1".into(),
+                original_name: "read.ab1".into(),
+                byte_size: 4,
+                checksum: "e".repeat(64),
+                object_path: "sha256/ee/object.blob".into(),
+                source_path: None,
+            },
+        )
+        .unwrap();
+        let task = create_task(
+            &mut conn,
+            CreateAnalysisTaskInput {
+                task_type: "sequencing_verify".into(),
+                method: "sanger".into(),
+                params_json: "{}".into(),
+                rerun_of: None,
+                bound_sequence_id: None,
+                inputs: vec![TaskInputDraft {
+                    source_kind: "asset".into(),
+                    source_id: asset.id,
+                    source_version: None,
+                    checksum: asset.checksum,
+                    role: "read".into(),
+                    snapshot_json: "{}".into(),
+                }],
+            },
+        )
+        .unwrap();
+        let input_count_before: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_inputs WHERE task_id = ?1",
+                [&task.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        update_task_status(&conn, &task.id, "cancelled", None).unwrap();
+        let cancelled = get_task(&conn, &task.id).unwrap().unwrap();
+        assert_eq!(cancelled.status, "cancelled");
+        assert!(cancelled.finished_at.is_some());
+        let input_count_after: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_inputs WHERE task_id = ?1",
+                [&task.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(input_count_before, input_count_after);
+    }
+
+    #[test]
+    fn frozen_inputs_are_read_back_in_creation_order() {
+        let mut conn = open_in_memory().unwrap();
+        let batch = assets::create_batch(
+            &mut conn,
+            CreateDataBatchInput {
+                name: "Ordered inputs".into(),
+                method: "sanger".into(),
+                folder_id: None,
+                note: None,
+            },
+        )
+        .unwrap();
+        let asset = assets::register_asset(
+            &mut conn,
+            RegisterDataAssetInput {
+                batch_id: batch.id,
+                kind: "raw_read".into(),
+                format: "ab1".into(),
+                original_name: "read.ab1".into(),
+                byte_size: 4,
+                checksum: "f".repeat(64),
+                object_path: "sha256/ff/object.blob".into(),
+                source_path: None,
+            },
+        )
+        .unwrap();
+        let input = |index| TaskInputDraft {
+            source_kind: "asset".into(),
+            source_id: asset.id.clone(),
+            source_version: None,
+            checksum: asset.checksum.clone(),
+            role: "read".into(),
+            snapshot_json: format!(r#"{{"index":{index}}}"#),
+        };
+        let task = create_task(
+            &mut conn,
+            CreateAnalysisTaskInput {
+                task_type: "sequencing_verify".into(),
+                method: "sanger".into(),
+                params_json: "{}".into(),
+                rerun_of: None,
+                bound_sequence_id: None,
+                inputs: vec![input(1), input(2)],
+            },
+        )
+        .unwrap();
+
+        let detail = get_task_detail(&conn, &task.id).unwrap().unwrap();
+        assert_eq!(detail.inputs[0].snapshot_json, r#"{"index":1}"#);
+        assert_eq!(detail.inputs[1].snapshot_json, r#"{"index":2}"#);
     }
 }

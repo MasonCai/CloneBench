@@ -1,4 +1,8 @@
 //! Data-safety helpers: consistent backups and full-library export.
+mod process_lock;
+
+pub use process_lock::acquire_process_lock;
+
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 

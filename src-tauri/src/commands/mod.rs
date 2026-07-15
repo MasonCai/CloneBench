@@ -6,6 +6,7 @@ pub mod data_import;
 pub mod data_package;
 
 use std::collections::HashSet;
+use std::fs::File;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -21,6 +22,9 @@ use crate::db::{self, DbError, DbResult};
 use crate::safety::{self, BackupSummary};
 
 pub struct AppState {
+    // Owns the OS-level app-data lock for the complete Tauri process lifetime.
+    // It is intentionally never read: dropping AppState releases the lock.
+    pub _process_lock: File,
     pub conn: Mutex<Connection>,
     pub cancelled_imports: Mutex<HashSet<String>>,
 }
