@@ -53,6 +53,7 @@ test("lists capability profiles with explicit unsupported and unverified states"
   assert.equal(byId.get("genbank").parseStatus, "supported");
   assert.equal(byId.get("genbank").exportStatus, "supported");
   assert.equal(byId.get("fasta").roundTrip, "lossy");
+  assert.equal(byId.get("ape").roundTrip, "lossy");
   assert.equal(byId.get("embl").parseStatus, "unsupported");
   assert.equal(byId.get("dna-binary").parseStatus, "unverified");
   assert.equal(byId.get("dna-binary").exportStatus, "unsupported");
@@ -65,6 +66,13 @@ test("detects formats by explicit id, extension, and content", () => {
   );
   assert.deepEqual(
     detectSequenceFormat("", { fileName: "sample.ape" }).format,
+    "ape",
+  );
+  assert.deepEqual(
+    detectSequenceFormat(
+      "LOCUS       x 4 bp DNA linear SYN\nORIGIN\n1 atgc\n//\n",
+      { fileName: "sample.ape" },
+    ).format,
     "ape",
   );
   assert.deepEqual(detectSequenceFormat(">a\nATGC\n").format, "fasta");
@@ -136,6 +144,29 @@ test("parses multi-record FASTA and surfaces lossy cleanup warnings", async () =
   assert.equal(parsed.lossy, true);
   assert.equal(
     parsed.warnings.some((warning) => /Invalid character/.test(warning)),
+    true,
+  );
+});
+
+test("ApE import warns that qualifier colors need visual review", async () => {
+  const ape = makeGenbank("atgc".repeat(8), { name: "ape_synthetic" }).replace(
+    '                     /label="rc_feature"',
+    [
+      '                     /label="rc_feature"',
+      "                     /ApEinfo_fwdcolor=#0000ff",
+      "                     /ApEinfo_revcolor=#ff0000",
+    ].join("\n"),
+  );
+  const parsed = await parseSequenceInput(ape, { fileName: "fixture.ape" });
+
+  assert.equal(parsed.ok, true, parsed.reason);
+  assert.equal(parsed.format, "ape");
+  assert.equal(parsed.lossy, true);
+  assert.equal(parsed.records[0].features[0].color, undefined);
+  assert.equal(
+    parsed.warnings.some((warning) =>
+      /not mapped to editor feature colors/.test(warning),
+    ),
     true,
   );
 });

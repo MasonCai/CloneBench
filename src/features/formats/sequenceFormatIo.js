@@ -94,12 +94,17 @@ const PROFILES = Object.freeze({
     aliases: ["ape", "ape-genbank"],
     parseStatus: "supported",
     exportStatus: "supported",
-    roundTrip: "lossless",
+    roundTrip: "lossy",
     fileExtension: "gb",
     mimeType: TEXT_MIME,
     parse: (input) => genbankToJson(input),
     export: (record, opts) => jsonToGenbank(record, opts),
-    notes: ["ApE color qualifiers remain raw notes, not feature.color."],
+    importMessages: [
+      "Warning: ApE feature colors are preserved as qualifiers but are not mapped to editor feature colors",
+    ],
+    notes: [
+      "ApE color qualifiers remain raw notes, not feature.color; visual colors require review.",
+    ],
   },
   fasta: {
     id: "fasta",
@@ -230,15 +235,23 @@ export const listSequenceFormatProfiles = () =>
 
 export const detectSequenceFormat = (input, { fileName, format } = {}) => {
   const explicit = normalizeFormat(format);
+  const extensionFormat = aliasToId.get(extensionOf(fileName)) || null;
+  // Some extensions identify a dialect that shares its container markers with
+  // a generic format. ApE files are GenBank text, so LOCUS alone cannot retain
+  // the ApE fidelity profile (including its color-qualifier warning).
+  const dialectExtension = extensionFormat === "ape" ? extensionFormat : null;
   // Content wins over the file-name extension. detectByContent only matches on
   // unambiguous markers (LOCUS, ">", "{"/"[", ID+SQ), so trusting it first is
-  // safe; the extension is a fallback for headerless/inconclusive content. The
-  // reverse order silently mis-parsed pasted GenBank whenever the (often
-  // placeholder) file name carried a .fa/.fasta extension. (U31)
+  // safe for generic formats; dialect extensions are retained first because
+  // their content markers are intentionally identical to their container. The
+  // extension otherwise remains a fallback for headerless/inconclusive input.
+  // The reverse generic order silently mis-parsed pasted GenBank whenever the
+  // (often placeholder) file name carried a .fa/.fasta extension. (U31)
   const detected =
     explicit ||
+    dialectExtension ||
     detectByContent(input) ||
-    aliasToId.get(extensionOf(fileName)) ||
+    extensionFormat ||
     null;
   if (!detected || !PROFILES[detected]) {
     return {
@@ -279,7 +292,10 @@ export const parseSequenceInput = async (input, { fileName, format } = {}) => {
       fileName: fileName || `sequence.${profile.fileExtension}`,
     }),
   );
-  const messages = results.flatMap((result) => result.messages);
+  const messages = [
+    ...results.flatMap((result) => result.messages),
+    ...asArray(profile.importMessages),
+  ];
   const failed = results.filter((result) => !result.success);
   const records = results
     .filter((result) => result.success)
