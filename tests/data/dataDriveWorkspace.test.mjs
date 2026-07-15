@@ -42,6 +42,12 @@ test("desktop data client exposes managed imports, tags, tasks, protection, and 
     "data_move_batches",
     "data_import_files",
     "data_cancel_import",
+    "data_create_sample",
+    "data_list_samples",
+    "data_rename_sample",
+    "data_delete_sample",
+    "data_assign_asset",
+    "data_unassign_asset",
     "data_set_batch_tags",
     "data_delete_batches",
     "data_restore_batches",
@@ -86,6 +92,9 @@ test("data-drive copy is complete in English and Chinese", async () => {
     "dataDrive.package.exportAction",
     "dataDrive.package.importAction",
     "dataDrive.package.exportConfirm",
+    "dataDrive.samples.title",
+    "dataDrive.samples.applySuggestions",
+    "dataDrive.samples.deleteConfirm",
   ]) {
     const pattern = new RegExp(`"${key.replaceAll(".", "\\.")}"`);
     assert.match(english, pattern);
@@ -123,6 +132,7 @@ test("managed sequencing analysis freezes exact inputs and stores sample-scoped 
   assert.match(workspace, /dataDriveClient\.readAsset/);
   assert.match(workspace, /dataDriveClient\.createTask/);
   assert.match(workspace, /dataDriveClient\.createArtifact/);
+  assert.match(workspace, /sampleId: managedBatch \? sample\.sampleId : null/);
   assert.match(workspace, /buildVerificationEvidence\(sample\.result\)/);
   assert.match(workspace, /rerunOf: managedTaskId/);
 });

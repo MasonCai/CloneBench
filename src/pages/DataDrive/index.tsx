@@ -14,10 +14,12 @@ import {
   dataDriveClient,
   type DataHealthReport,
   type DataImportProgress,
+  type DataSampleRecord,
   type DataTag,
   type FullBackupProgress,
   type ListDataBatchesQuery,
   type ObjectStoreStats,
+  type SampleAssetBindingRecord,
   type SequencingMethod,
 } from "@/services/tauri/dataDriveClient";
 import {
@@ -27,6 +29,7 @@ import {
 } from "@/services/tauri/libraryClient";
 
 import BatchDetail from "./BatchDetail";
+import type { SampleSuggestion } from "./BatchSamples";
 import BatchTable from "./BatchTable";
 import BatchTagDialog from "./BatchTagDialog";
 import DataDriveHeader, { formatBytes } from "./DataDriveHeader";
@@ -83,6 +86,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   const desktop = isTauri();
   const [batches, setBatches] = useState<DataBatchSummary[]>([]);
   const [assets, setAssets] = useState<DataAssetRecord[]>([]);
+  const [samples, setSamples] = useState<DataSampleRecord[]>([]);
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [tags, setTags] = useState<DataTag[]>([]);
   const [stats, setStats] = useState<ObjectStoreStats | null>(null);
@@ -101,6 +105,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(desktop);
   const [loadingAssets, setLoadingAssets] = useState(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -318,14 +323,19 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   useEffect(() => {
     if (!desktop || !selectedId) {
       setAssets([]);
+      setSamples([]);
       return;
     }
     let cancelled = false;
     setLoadingAssets(true);
-    void dataDriveClient
-      .listAssets(selectedId)
-      .then((rows) => {
-        if (!cancelled) setAssets(rows);
+    void Promise.all([
+      dataDriveClient.listAssets(selectedId),
+      dataDriveClient.listSamples(selectedId),
+    ])
+      .then(([assetRows, sampleRows]) => {
+        if (cancelled) return;
+        setAssets(assetRows);
+        setSamples(sampleRows);
       })
       .catch((cause) => {
         if (!cancelled) setError(errorMessage(cause));
@@ -337,6 +347,14 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       cancelled = true;
     };
   }, [desktop, selectedId]);
+
+  const refreshSamples = useCallback(async () => {
+    if (!selectedId) {
+      setSamples([]);
+      return;
+    }
+    setSamples(await dataDriveClient.listSamples(selectedId));
+  }, [selectedId]);
 
   const selectedBatch =
     batches.find((batch) => batch.id === selectedId) ?? null;
@@ -570,6 +588,126 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       );
     } catch (cause) {
       setError(errorMessage(cause));
+    }
+  };
+
+  const createSample = async (name: string) => {
+    if (!selectedId) return;
+    setSampleBusy(true);
+    try {
+      await dataDriveClient.createSample(selectedId, name);
+      await Promise.all([refreshSamples(), loadBatches(false)]);
+    } catch (cause) {
+      setError(errorMessage(cause));
+      throw cause;
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
+  const renameSample = async (sample: DataSampleRecord, name: string) => {
+    setSampleBusy(true);
+    try {
+      await dataDriveClient.renameSample(sample.id, name);
+      await refreshSamples();
+    } catch (cause) {
+      setError(errorMessage(cause));
+      throw cause;
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
+  const deleteSample = async (sample: DataSampleRecord) => {
+    if (
+      !window.confirm(
+        langFormat("dataDrive.samples.deleteConfirm", { name: sample.name }),
+      )
+    ) {
+      return;
+    }
+    setSampleBusy(true);
+    try {
+      await dataDriveClient.deleteSample(sample.id);
+      await Promise.all([refreshSamples(), loadBatches(false)]);
+    } catch (cause) {
+      setError(errorMessage(cause));
+      throw cause;
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
+  const assignSampleAsset = async (
+    sampleId: string,
+    assetId: string,
+    role: SampleAssetBindingRecord["role"],
+  ) => {
+    setSampleBusy(true);
+    try {
+      await dataDriveClient.assignAsset(sampleId, assetId, role);
+      await refreshSamples();
+    } catch (cause) {
+      setError(errorMessage(cause));
+      throw cause;
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
+  const unassignSampleAsset = async (
+    sampleId: string,
+    binding: SampleAssetBindingRecord,
+  ) => {
+    setSampleBusy(true);
+    try {
+      await dataDriveClient.unassignAsset(
+        sampleId,
+        binding.assetId,
+        binding.role,
+      );
+      await refreshSamples();
+    } catch (cause) {
+      setError(errorMessage(cause));
+      throw cause;
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
+  const applySampleSuggestions = async (suggestions: SampleSuggestion[]) => {
+    if (!selectedId || !suggestions.length) return;
+    setSampleBusy(true);
+    try {
+      for (const suggestion of suggestions) {
+        const existing = samples.find(
+          (sample) =>
+            sample.name.trim().toLocaleLowerCase() ===
+            suggestion.name.trim().toLocaleLowerCase(),
+        );
+        const sample =
+          existing ??
+          (await dataDriveClient.createSample(selectedId, suggestion.name));
+        for (const binding of suggestion.bindings) {
+          await dataDriveClient.assignAsset(
+            sample.id,
+            binding.assetId,
+            binding.role,
+          );
+        }
+      }
+      await Promise.all([refreshSamples(), loadBatches(false)]);
+      window.toastr?.success?.(
+        langFormat("dataDrive.samples.suggestionsApplied", {
+          count: suggestions.length,
+        }),
+      );
+    } catch (cause) {
+      await refreshSamples().catch(() => undefined);
+      setError(errorMessage(cause));
+      throw cause;
+    } finally {
+      setSampleBusy(false);
     }
   };
 
@@ -913,6 +1051,8 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
             batch={selectedBatch}
             loading={loadingAssets}
             recycleBin={recycleBin}
+            sampleBusy={sampleBusy}
+            samples={samples}
             verifyingId={verifyingId}
             onAddFiles={() => void addFiles()}
             onAnalyze={() =>
@@ -923,6 +1063,10 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
                 : undefined
             }
             onMethodChange={(value) => void changeBatchMethod(value)}
+            onApplySampleSuggestions={applySampleSuggestions}
+            onAssignSampleAsset={assignSampleAsset}
+            onCreateSample={createSample}
+            onDeleteSample={deleteSample}
             onOpenTask={() =>
               selectedBatch?.latestTaskId
                 ? history.push(
@@ -931,7 +1075,9 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
                 : undefined
             }
             onRename={renameBatch}
+            onRenameSample={renameSample}
             onEditTags={() => setTagOpen(true)}
+            onUnassignSampleAsset={unassignSampleAsset}
             onVerify={(id) => void verifyAsset(id)}
           />
         </div>

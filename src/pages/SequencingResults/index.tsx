@@ -28,6 +28,7 @@ import {
   parseSequencingFiles,
   referenceFromLibrary,
 } from "@/features/sequencing/parseSequencingFiles";
+import { buildPersistedSampleGroupingReview } from "@/features/sequencing/persistedSampleGrouping.js";
 import {
   createSequencingRunGuard,
   referenceStateForImportedSet,
@@ -447,9 +448,10 @@ const SequencingResults = ({
     setError(null);
     void (async () => {
       try {
-        const [batchRows, assetRows] = await Promise.all([
+        const [batchRows, assetRows, sampleRows] = await Promise.all([
           dataDriveClient.listBatches({ query: managedBatchId, limit: 200 }),
           dataDriveClient.listAssets(managedBatchId),
+          dataDriveClient.listSamples(managedBatchId),
         ]);
         const batch = batchRows.find((row) => row.id === managedBatchId);
         if (!batch) throw new Error(langFormat("dataDrive.task.batchMissing"));
@@ -466,6 +468,7 @@ const SequencingResults = ({
           analysisAssets.length === 0
             ? assetRows.filter((asset) => asset.kind === "raw_read")
             : [];
+        const analysisInputAssets = [...analysisAssets, ...plannedRawAssets];
         const load = async (asset: DataAssetRecord): Promise<PickedFile> => {
           const content = await dataDriveClient.readAsset(asset.id);
           return asPickedFile(
@@ -497,8 +500,14 @@ const SequencingResults = ({
         setLibraryRefId("");
         setReads(nextReads);
         setManualMethod(batch.method === "unknown" ? "" : batch.method);
-        setGroupingReview(null);
-        groupingFingerprint.current = "";
+        const persistedGrouping = buildPersistedSampleGroupingReview(
+          sampleRows,
+          analysisInputAssets,
+        ) as GroupingReview | null;
+        setGroupingReview(persistedGrouping);
+        groupingFingerprint.current = persistedGrouping
+          ? JSON.stringify(persistedGrouping)
+          : "";
       } catch (cause) {
         if (!cancelled) {
           setManagedBatch(null);
@@ -854,6 +863,7 @@ const SequencingResults = ({
           nextSampleRuns.map((sample) =>
             dataDriveClient.createArtifact({
               taskId: completedTaskId,
+              sampleId: managedBatch ? sample.sampleId : null,
               kind: "sequencing_verification",
               summaryJson: JSON.stringify({
                 sampleKey: sample.sampleId,

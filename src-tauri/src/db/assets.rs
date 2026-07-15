@@ -6,7 +6,8 @@ use rusqlite::{params, params_from_iter, Connection, OptionalExtension, ToSql};
 
 use super::models::{
     CreateDataBatchInput, DataAssetRecord, DataBatchSummary, ListDataBatchesQuery,
-    RegisterDataAssetInput, SampleRecord, TagRecord, UpdateDataBatchPatch,
+    RegisterDataAssetInput, SampleAssetBindingRecord, SampleRecord, TagRecord,
+    UpdateDataBatchPatch,
 };
 use super::{insert_event, new_id, now, DbError, DbResult};
 
@@ -466,7 +467,116 @@ pub fn create_sample(conn: &Connection, batch_id: &str, name: &str) -> DbResult<
         name,
         state: "pending".into(),
         created_at: timestamp,
+        bindings: Vec::new(),
     })
+}
+
+pub fn list_samples(conn: &Connection, batch_id: &str) -> DbResult<Vec<SampleRecord>> {
+    let batch_exists = conn
+        .query_row(
+            "SELECT 1 FROM data_batches WHERE id = ?1 AND deleted_at IS NULL",
+            [batch_id],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some();
+    if !batch_exists {
+        return Err(DbError::NotFound(format!("batch {batch_id}")));
+    }
+
+    let mut stmt = conn.prepare(
+        "SELECT id, batch_id, name, state, created_at
+         FROM samples
+         WHERE batch_id = ?1 AND deleted_at IS NULL
+         ORDER BY name COLLATE NOCASE ASC, id ASC",
+    )?;
+    let rows = stmt.query_map([batch_id], |row| {
+        Ok(SampleRecord {
+            id: row.get("id")?,
+            batch_id: row.get("batch_id")?,
+            name: row.get("name")?,
+            state: row.get("state")?,
+            created_at: row.get("created_at")?,
+            bindings: Vec::new(),
+        })
+    })?;
+    let mut samples = rows.collect::<Result<Vec<_>, _>>()?;
+    drop(stmt);
+
+    let sample_indexes = samples
+        .iter()
+        .enumerate()
+        .map(|(index, sample)| (sample.id.clone(), index))
+        .collect::<std::collections::HashMap<_, _>>();
+    let mut binding_stmt = conn.prepare(
+        "SELECT sa.sample_id, sa.asset_id, sa.role, sa.source, sa.confirmed_at
+         FROM sample_assets sa
+         JOIN samples s ON s.id = sa.sample_id
+         JOIN data_assets a ON a.id = sa.asset_id
+         WHERE s.batch_id = ?1 AND s.deleted_at IS NULL AND a.deleted_at IS NULL
+         ORDER BY s.name COLLATE NOCASE ASC, a.original_name COLLATE NOCASE ASC, sa.role ASC",
+    )?;
+    let bindings = binding_stmt.query_map([batch_id], |row| {
+        Ok((
+            row.get::<_, String>("sample_id")?,
+            SampleAssetBindingRecord {
+                asset_id: row.get("asset_id")?,
+                role: row.get("role")?,
+                source: row.get("source")?,
+                confirmed_at: row.get("confirmed_at")?,
+            },
+        ))
+    })?;
+    for binding in bindings {
+        let (sample_id, binding) = binding?;
+        if let Some(index) = sample_indexes.get(&sample_id) {
+            samples[*index].bindings.push(binding);
+        }
+    }
+    Ok(samples)
+}
+
+pub fn rename_sample(conn: &Connection, id: &str, name: &str) -> DbResult<SampleRecord> {
+    let name = required_label(name, "sample name")?;
+    let changed = conn.execute(
+        "UPDATE samples SET name = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+        params![id, name],
+    )?;
+    if changed == 0 {
+        return Err(DbError::NotFound(format!("sample {id}")));
+    }
+    let batch_id: String =
+        conn.query_row("SELECT batch_id FROM samples WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })?;
+    list_samples(conn, &batch_id)?
+        .into_iter()
+        .find(|sample| sample.id == id)
+        .ok_or_else(|| DbError::NotFound(format!("sample {id}")))
+}
+
+pub fn delete_sample(conn: &Connection, id: &str) -> DbResult<()> {
+    let changed = conn.execute(
+        "UPDATE samples SET deleted_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+        params![id, now()],
+    )?;
+    if changed == 0 {
+        return Err(DbError::NotFound(format!("sample {id}")));
+    }
+    Ok(())
+}
+
+fn refresh_sample_state(conn: &Connection, sample_id: &str) -> DbResult<()> {
+    conn.execute(
+        "UPDATE samples
+         SET state = CASE WHEN EXISTS (
+           SELECT 1 FROM sample_assets
+           WHERE sample_id = ?1 AND confirmed_at IS NOT NULL AND role != 'reference'
+         ) THEN 'ready' ELSE 'pending' END
+         WHERE id = ?1 AND deleted_at IS NULL",
+        [sample_id],
+    )?;
+    Ok(())
 }
 
 pub fn assign_asset(
@@ -479,7 +589,15 @@ pub fn assign_asset(
 ) -> DbResult<()> {
     allowed(
         role,
-        &["forward", "reverse", "read", "consensus", "reference"],
+        &[
+            "forward",
+            "reverse",
+            "read",
+            "consensus",
+            "reference",
+            "illumina_r1",
+            "illumina_r2",
+        ],
         "sample asset role",
     )?;
     allowed(
@@ -500,6 +618,38 @@ pub fn assign_asset(
             "sample and asset must belong to the same active batch".into(),
         ));
     }
+    let existing_role: Option<String> = conn
+        .query_row(
+            "SELECT role FROM sample_assets
+             WHERE sample_id = ?1 AND asset_id = ?2 AND role != ?3
+             LIMIT 1",
+            params![sample_id, asset_id, role],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if let Some(existing_role) = existing_role {
+        return Err(DbError::Conflict(format!(
+            "asset {asset_id} is already assigned as {existing_role} in sample {sample_id}"
+        )));
+    }
+    if role != "reference" {
+        let existing_sample: Option<String> = conn
+            .query_row(
+                "SELECT sa.sample_id FROM sample_assets sa
+                 JOIN samples s ON s.id = sa.sample_id
+                 WHERE sa.asset_id = ?1 AND sa.role != 'reference'
+                   AND sa.sample_id != ?2 AND s.deleted_at IS NULL
+                 LIMIT 1",
+                params![asset_id, sample_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(existing_sample) = existing_sample {
+            return Err(DbError::Conflict(format!(
+                "asset {asset_id} is already assigned to sample {existing_sample}"
+            )));
+        }
+    }
     let confirmed_at = confirmed.then(now);
     conn.execute(
         "INSERT INTO sample_assets(sample_id, asset_id, role, source, confirmed_at)
@@ -508,6 +658,27 @@ pub fn assign_asset(
            source = excluded.source, confirmed_at = excluded.confirmed_at",
         params![sample_id, asset_id, role, source, confirmed_at],
     )?;
+    refresh_sample_state(conn, sample_id)?;
+    Ok(())
+}
+
+pub fn unassign_asset(
+    conn: &Connection,
+    sample_id: &str,
+    asset_id: &str,
+    role: &str,
+) -> DbResult<()> {
+    let changed = conn.execute(
+        "DELETE FROM sample_assets
+         WHERE sample_id = ?1 AND asset_id = ?2 AND role = ?3",
+        params![sample_id, asset_id, role],
+    )?;
+    if changed == 0 {
+        return Err(DbError::NotFound(format!(
+            "binding {sample_id}/{asset_id}/{role}"
+        )));
+    }
+    refresh_sample_state(conn, sample_id)?;
     Ok(())
 }
 
@@ -776,6 +947,11 @@ mod tests {
         let asset = register_asset(&mut conn, asset_input(&batch.id, "A01.ab1")).unwrap();
         let sample = create_sample(&conn, &batch.id, "A01").unwrap();
         assign_asset(&conn, &sample.id, &asset.id, "forward", "user", true).unwrap();
+        let samples = list_samples(&conn, &batch.id).unwrap();
+        assert_eq!(samples.len(), 1);
+        assert_eq!(samples[0].state, "ready");
+        assert_eq!(samples[0].bindings.len(), 1);
+        assert_eq!(samples[0].bindings[0].asset_id, asset.id);
         let tag = create_tag(&conn, "priority", Some("#3355AA")).unwrap();
         set_batch_tags(&mut conn, std::slice::from_ref(&batch.id), &[tag.id]).unwrap();
 
@@ -800,6 +976,41 @@ mod tests {
         assert_eq!(deleted.len(), 1);
         restore_batches(&mut conn, &[batch.id]).unwrap();
         assert_eq!(list_assets(&conn, &listed[0].id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn sample_bindings_are_explicit_unique_and_reversible() {
+        let mut conn = open_in_memory().unwrap();
+        let batch = create_batch(&mut conn, batch_input("Plate 02")).unwrap();
+        let asset = register_asset(&mut conn, asset_input(&batch.id, "A01.ab1")).unwrap();
+        let first = create_sample(&conn, &batch.id, "A01").unwrap();
+        let second = create_sample(&conn, &batch.id, "A02").unwrap();
+
+        assign_asset(&conn, &first.id, &asset.id, "forward", "user", true).unwrap();
+        let conflict =
+            assign_asset(&conn, &second.id, &asset.id, "read", "user", true).unwrap_err();
+        assert!(matches!(conflict, DbError::Conflict(_)));
+
+        unassign_asset(&conn, &first.id, &asset.id, "forward").unwrap();
+        assert_eq!(list_samples(&conn, &batch.id).unwrap()[0].state, "pending");
+        assign_asset(&conn, &second.id, &asset.id, "illumina_r1", "user", true).unwrap();
+        rename_sample(&conn, &second.id, "B02").unwrap();
+        delete_sample(&conn, &first.id).unwrap();
+        let deleted_at: Option<String> = conn
+            .query_row(
+                "SELECT deleted_at FROM samples WHERE id = ?1",
+                [&first.id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(
+            deleted_at.is_some(),
+            "sample deletion must preserve provenance"
+        );
+        let samples = list_samples(&conn, &batch.id).unwrap();
+        assert_eq!(samples.len(), 1);
+        assert_eq!(samples[0].name, "B02");
+        assert_eq!(samples[0].bindings[0].role, "illumina_r1");
     }
 
     #[test]

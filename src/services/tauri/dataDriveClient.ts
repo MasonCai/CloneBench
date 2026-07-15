@@ -41,6 +41,29 @@ export type DataAssetRecord = {
   deletedAt: string | null;
 };
 
+export type SampleAssetBindingRecord = {
+  assetId: string;
+  role:
+    | "forward"
+    | "reverse"
+    | "read"
+    | "consensus"
+    | "reference"
+    | "illumina_r1"
+    | "illumina_r2";
+  source: "filename_suggestion" | "user";
+  confirmedAt: string | null;
+};
+
+export type DataSampleRecord = {
+  id: string;
+  batchId: string;
+  name: string;
+  state: "pending" | "ready";
+  createdAt: string;
+  bindings: SampleAssetBindingRecord[];
+};
+
 export type DataTag = {
   id: string;
   name: string;
@@ -242,6 +265,32 @@ export const dataDriveClient = {
     invoke<void>("data_move_batches", { ids, folderId }),
   listAssets: (batchId: string) =>
     invoke<DataAssetRecord[]>("data_list_assets", { batchId }),
+  createSample: (batchId: string, name: string) =>
+    invoke<DataSampleRecord>("data_create_sample", { batchId, name }),
+  listSamples: (batchId: string) =>
+    invoke<DataSampleRecord[]>("data_list_samples", { batchId }),
+  renameSample: (id: string, name: string) =>
+    invoke<DataSampleRecord>("data_rename_sample", { id, name }),
+  deleteSample: (id: string) => invoke<void>("data_delete_sample", { id }),
+  assignAsset: (
+    sampleId: string,
+    assetId: string,
+    role: SampleAssetBindingRecord["role"],
+    source: SampleAssetBindingRecord["source"] = "user",
+    confirmed = true,
+  ) =>
+    invoke<void>("data_assign_asset", {
+      sampleId,
+      assetId,
+      role,
+      source,
+      confirmed,
+    }),
+  unassignAsset: (
+    sampleId: string,
+    assetId: string,
+    role: SampleAssetBindingRecord["role"],
+  ) => invoke<void>("data_unassign_asset", { sampleId, assetId, role }),
   importFiles: (
     batchId: string,
     files: Array<{ sourcePath: string; kind?: DataAssetRecord["kind"] }>,

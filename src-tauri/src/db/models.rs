@@ -278,12 +278,22 @@ pub struct RegisterDataAssetInput {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SampleAssetBindingRecord {
+    pub asset_id: String,
+    pub role: String,
+    pub source: String,
+    pub confirmed_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SampleRecord {
     pub id: String,
     pub batch_id: String,
     pub name: String,
     pub state: String,
     pub created_at: String,
+    pub bindings: Vec<SampleAssetBindingRecord>,
 }
 
 #[derive(Debug, Clone, Serialize)]

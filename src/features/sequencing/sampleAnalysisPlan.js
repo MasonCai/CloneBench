@@ -77,7 +77,7 @@ export const buildSampleAnalysisPlan = (review, inputFiles) => {
   }
 
   const groups = review.groups;
-  if (groups.length < 2) {
+  if (groups.length < 2 && review.origin !== "managed") {
     return batchPlan(
       files,
       groups.length === 0 ? ["no_sample_groups"] : ["single_sample_group"],

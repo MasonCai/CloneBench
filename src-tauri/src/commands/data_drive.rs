@@ -69,6 +69,31 @@ pub fn data_create_sample(
 }
 
 #[tauri::command]
+pub fn data_list_samples(
+    state: State<'_, AppState>,
+    batch_id: String,
+) -> DbResult<Vec<SampleRecord>> {
+    let conn = state.lock()?;
+    db::assets::list_samples(&conn, &batch_id)
+}
+
+#[tauri::command]
+pub fn data_rename_sample(
+    state: State<'_, AppState>,
+    id: String,
+    name: String,
+) -> DbResult<SampleRecord> {
+    let conn = state.lock()?;
+    db::assets::rename_sample(&conn, &id, &name)
+}
+
+#[tauri::command]
+pub fn data_delete_sample(state: State<'_, AppState>, id: String) -> DbResult<()> {
+    let conn = state.lock()?;
+    db::assets::delete_sample(&conn, &id)
+}
+
+#[tauri::command]
 pub fn data_assign_asset(
     state: State<'_, AppState>,
     sample_id: String,
@@ -79,6 +104,17 @@ pub fn data_assign_asset(
 ) -> DbResult<()> {
     let conn = state.lock()?;
     db::assets::assign_asset(&conn, &sample_id, &asset_id, &role, &source, confirmed)
+}
+
+#[tauri::command]
+pub fn data_unassign_asset(
+    state: State<'_, AppState>,
+    sample_id: String,
+    asset_id: String,
+    role: String,
+) -> DbResult<()> {
+    let conn = state.lock()?;
+    db::assets::unassign_asset(&conn, &sample_id, &asset_id, &role)
 }
 
 #[tauri::command]

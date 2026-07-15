@@ -5,13 +5,19 @@ import { langFormat } from "@/lang";
 import type {
   DataAssetRecord,
   DataBatchSummary,
+  DataSampleRecord,
+  SampleAssetBindingRecord,
 } from "@/services/tauri/dataDriveClient";
+
+import BatchSamples, { type SampleSuggestion } from "./BatchSamples";
 
 type BatchDetailProps = {
   assets: DataAssetRecord[];
   batch: DataBatchSummary | null;
   loading: boolean;
   recycleBin: boolean;
+  sampleBusy: boolean;
+  samples: DataSampleRecord[];
   verifyingId: string | null;
   onAddFiles: () => void;
   onAnalyze: () => void;
@@ -19,6 +25,19 @@ type BatchDetailProps = {
   onMethodChange: (method: DataBatchSummary["method"]) => void;
   onOpenTask: () => void;
   onRename: (name: string) => Promise<void>;
+  onApplySampleSuggestions: (suggestions: SampleSuggestion[]) => Promise<void>;
+  onAssignSampleAsset: (
+    sampleId: string,
+    assetId: string,
+    role: SampleAssetBindingRecord["role"],
+  ) => Promise<void>;
+  onCreateSample: (name: string) => Promise<void>;
+  onDeleteSample: (sample: DataSampleRecord) => Promise<void>;
+  onRenameSample: (sample: DataSampleRecord, name: string) => Promise<void>;
+  onUnassignSampleAsset: (
+    sampleId: string,
+    binding: SampleAssetBindingRecord,
+  ) => Promise<void>;
   onVerify: (id: string) => void;
 };
 
@@ -27,6 +46,8 @@ const BatchDetail = ({
   batch,
   loading,
   recycleBin,
+  sampleBusy,
+  samples,
   verifyingId,
   onAddFiles,
   onAnalyze,
@@ -34,16 +55,29 @@ const BatchDetail = ({
   onMethodChange,
   onOpenTask,
   onRename,
+  onApplySampleSuggestions,
+  onAssignSampleAsset,
+  onCreateSample,
+  onDeleteSample,
+  onRenameSample,
+  onUnassignSampleAsset,
   onVerify,
 }: BatchDetailProps) => {
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState(batch?.name ?? "");
   const [renameBusy, setRenameBusy] = useState(false);
+  const [activeSection, setActiveSection] = useState<"files" | "samples">(
+    "files",
+  );
 
   useEffect(() => {
     setNameDraft(batch?.name ?? "");
     setRenaming(false);
   }, [batch?.id, batch?.name]);
+
+  useEffect(() => {
+    setActiveSection("files");
+  }, [batch?.id]);
 
   const saveName = async () => {
     const name = nameDraft.trim();
@@ -186,44 +220,77 @@ const BatchDetail = ({
               </>
             ) : null}
           </div>
-          <section className="ibf-data-drive__asset-list">
-            <h3>{langFormat("dataDrive.detail.assetTitle")}</h3>
-            {assets.map((asset) => (
-              <div key={asset.id} className="ibf-data-drive__asset-row">
-                <span className="ibf-data-drive__asset-icon">
-                  <Icon
-                    icon={
-                      asset.kind === "raw_read" ? "timeline-events" : "document"
-                    }
-                    size={15}
-                  />
-                </span>
+          <div className="ibf-data-drive__detail-tabs" role="tablist">
+            {(["files", "samples"] as const).map((section) => (
+              <button
+                aria-selected={activeSection === section}
+                className={activeSection === section ? "is-active" : ""}
+                key={section}
+                role="tab"
+                type="button"
+                onClick={() => setActiveSection(section)}
+              >
+                {langFormat(`dataDrive.detail.tab.${section}`)}
                 <span>
-                  <strong title={asset.originalName}>
-                    {asset.originalName}
-                  </strong>
-                  <small>
-                    {asset.format.toUpperCase()} ·{" "}
-                    {langFormat(`dataDrive.kind.${asset.kind}`)}
-                  </small>
+                  {section === "files" ? assets.length : samples.length}
                 </span>
-                <Button
-                  minimal
-                  small
-                  icon="confirm"
-                  loading={verifyingId === asset.id}
-                  title={langFormat("dataDrive.verifyObject")}
-                  aria-label={langFormat("dataDrive.verifyObject")}
-                  onClick={() => onVerify(asset.id)}
-                />
-              </div>
+              </button>
             ))}
-            {!assets.length && !loading ? (
-              <p className="ibf-data-drive__asset-empty">
-                {langFormat("dataDrive.detail.assetEmpty")}
-              </p>
-            ) : null}
-          </section>
+          </div>
+          {activeSection === "files" ? (
+            <section className="ibf-data-drive__asset-list">
+              {assets.map((asset) => (
+                <div key={asset.id} className="ibf-data-drive__asset-row">
+                  <span className="ibf-data-drive__asset-icon">
+                    <Icon
+                      icon={
+                        asset.kind === "raw_read"
+                          ? "timeline-events"
+                          : "document"
+                      }
+                      size={15}
+                    />
+                  </span>
+                  <span>
+                    <strong title={asset.originalName}>
+                      {asset.originalName}
+                    </strong>
+                    <small>
+                      {asset.format.toUpperCase()} ·{" "}
+                      {langFormat(`dataDrive.kind.${asset.kind}`)}
+                    </small>
+                  </span>
+                  <Button
+                    minimal
+                    small
+                    icon="confirm"
+                    loading={verifyingId === asset.id}
+                    title={langFormat("dataDrive.verifyObject")}
+                    aria-label={langFormat("dataDrive.verifyObject")}
+                    onClick={() => onVerify(asset.id)}
+                  />
+                </div>
+              ))}
+              {!assets.length && !loading ? (
+                <p className="ibf-data-drive__asset-empty">
+                  {langFormat("dataDrive.detail.assetEmpty")}
+                </p>
+              ) : null}
+            </section>
+          ) : (
+            <BatchSamples
+              assets={assets}
+              batch={batch}
+              busy={sampleBusy}
+              samples={samples}
+              onApplySuggestions={onApplySampleSuggestions}
+              onAssign={onAssignSampleAsset}
+              onCreate={onCreateSample}
+              onDelete={onDeleteSample}
+              onRename={onRenameSample}
+              onUnassign={onUnassignSampleAsset}
+            />
+          )}
         </>
       ) : (
         <div className="ibf-data-drive__detail-empty">

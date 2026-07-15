@@ -62,6 +62,7 @@ export type GroupingReview = {
   }>;
   freshness: { reasonCodes: string[]; status: string };
   groups: ReviewGroup[];
+  origin?: "managed";
   schemaVersion: number;
 };
 type GroupEditor = {
