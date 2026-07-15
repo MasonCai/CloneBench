@@ -2,6 +2,7 @@ import { Button, Icon } from "@blueprintjs/core";
 
 import { langFormat } from "@/lang";
 import type {
+  BatchPackageProgress,
   DataTag,
   ListDataBatchesQuery,
   SequencingMethod,
@@ -12,6 +13,9 @@ type DataDriveToolbarProps = {
   actionCount: number;
   folders: FolderRecord[];
   method: SequencingMethod | "all";
+  packageBusy: boolean;
+  packageLocked: boolean;
+  packageProgress: BatchPackageProgress | null;
   query: string;
   recycleBin: boolean;
   sort: ListDataBatchesQuery["sort"];
@@ -19,6 +23,7 @@ type DataDriveToolbarProps = {
   tags: DataTag[];
   onDeleteOrRestore: () => void;
   onEditTags: () => void;
+  onExport: () => void;
   onMethodChange: (value: SequencingMethod | "all") => void;
   onMove: (folderId: string | null) => void;
   onPurge: () => void;
@@ -32,6 +37,9 @@ const DataDriveToolbar = ({
   actionCount,
   folders,
   method,
+  packageBusy,
+  packageLocked,
+  packageProgress,
   query,
   recycleBin,
   sort,
@@ -39,6 +47,7 @@ const DataDriveToolbar = ({
   tags,
   onDeleteOrRestore,
   onEditTags,
+  onExport,
   onMethodChange,
   onMove,
   onPurge,
@@ -138,6 +147,20 @@ const DataDriveToolbar = ({
             </select>
             <Button small icon="tag" onClick={onEditTags}>
               {langFormat("dataDrive.tags.action")}
+            </Button>
+            <Button
+              small
+              icon="export"
+              loading={packageBusy}
+              disabled={packageLocked && !packageBusy}
+              onClick={onExport}
+            >
+              {packageBusy && packageProgress
+                ? langFormat("dataDrive.package.progress", {
+                    current: packageProgress.copiedObjects,
+                    total: packageProgress.totalObjects,
+                  })
+                : langFormat("dataDrive.package.exportAction")}
             </Button>
           </>
         ) : null}

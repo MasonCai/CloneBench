@@ -182,6 +182,31 @@ export type FullBackupReport = {
   objectBytes: number;
 };
 
+export type BatchPackageProgress = {
+  copiedObjects: number;
+  totalObjects: number;
+  copiedBytes: number;
+  totalBytes: number;
+};
+
+export type BatchPackageExportReport = {
+  path: string;
+  batchCount: number;
+  assetCount: number;
+  taskCount: number;
+  objectCount: number;
+  objectBytes: number;
+};
+
+export type BatchPackageImportReport = {
+  batchIds: string[];
+  batchCount: number;
+  assetCount: number;
+  taskCount: number;
+  copiedObjects: number;
+  reusedObjects: number;
+};
+
 export type DataHealthReport = {
   referencedObjects: number;
   missingObjects: number;
@@ -277,5 +302,14 @@ export const dataDriveClient = {
     }),
   exportFullBackup: (targetPath: string) =>
     invoke<FullBackupReport>("data_export_full_backup", { targetPath }),
+  exportBatchPackage: (batchIds: string[], targetPath: string) =>
+    invoke<BatchPackageExportReport>("data_export_batch_package", {
+      batchIds,
+      targetPath,
+    }),
+  importBatchPackage: (packagePath: string) =>
+    invoke<BatchPackageImportReport>("data_import_batch_package", {
+      packagePath,
+    }),
   healthcheck: () => invoke<DataHealthReport>("data_healthcheck"),
 };

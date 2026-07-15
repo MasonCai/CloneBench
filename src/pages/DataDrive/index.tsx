@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SideRail from "@/components/SideRail";
 import { langFormat } from "@/lang";
 import {
+  type BatchPackageProgress,
   type DataAssetRecord,
   type DataBatchSummary,
   dataDriveClient,
@@ -96,6 +97,11 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   const [backingUp, setBackingUp] = useState(false);
   const [backupProgress, setBackupProgress] =
     useState<FullBackupProgress | null>(null);
+  const [packageOperation, setPackageOperation] = useState<
+    "export" | "import" | null
+  >(null);
+  const [packageProgress, setPackageProgress] =
+    useState<BatchPackageProgress | null>(null);
   const openedBatchLink = useRef<string | null>(null);
 
   const filters = useMemo<ListDataBatchesQuery>(
@@ -168,6 +174,25 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     setFolders(nextFolders);
     setStats(nextStats);
     setHealth(nextHealth);
+  }, [desktop]);
+
+  useEffect(() => {
+    if (!desktop) return undefined;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void listen<BatchPackageProgress>(
+      "data-batch-package-progress",
+      (event) => {
+        if (!disposed) setPackageProgress(event.payload);
+      },
+    ).then((unlisten) => {
+      if (disposed) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
   }, [desktop]);
 
   useEffect(() => {
@@ -625,6 +650,77 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     }
   };
 
+  const exportBatchPackage = async () => {
+    if (!actionIds.length || recycleBin || packageOperation) return;
+    const chosen = await open({ directory: true, multiple: false });
+    if (!chosen || Array.isArray(chosen)) return;
+    if (
+      !window.confirm(
+        langFormat("dataDrive.package.exportConfirm", {
+          count: actionIds.length,
+        }),
+      )
+    ) {
+      return;
+    }
+    setPackageOperation("export");
+    setPackageProgress(null);
+    setError(null);
+    try {
+      const report = await dataDriveClient.exportBatchPackage(
+        actionIds,
+        chosen,
+      );
+      window.toastr?.success?.(
+        langFormat("dataDrive.package.exportSuccess", {
+          batches: report.batchCount,
+          path: report.path,
+          tasks: report.taskCount,
+        }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setPackageOperation(null);
+      setPackageProgress(null);
+    }
+  };
+
+  const importBatchPackage = async () => {
+    if (packageOperation) return;
+    const chosen = await open({ directory: true, multiple: false });
+    if (!chosen || Array.isArray(chosen)) return;
+    setPackageOperation("import");
+    setPackageProgress(null);
+    setError(null);
+    try {
+      const report = await dataDriveClient.importBatchPackage(chosen);
+      setRecycleBin(false);
+      setSmartView("all");
+      setFolderScope("all");
+      setMethod("all");
+      setQuery("");
+      setTag("");
+      setSort("recent");
+      setSelectedIds([]);
+      setSelectedId(report.batchIds[0] ?? null);
+      history.push("/data/sequencing");
+      await Promise.all([loadBatches(false), refreshReferenceData()]);
+      window.toastr?.success?.(
+        langFormat("dataDrive.package.importSuccess", {
+          batches: report.batchCount,
+          reused: report.reusedObjects,
+          tasks: report.taskCount,
+        }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setPackageOperation(null);
+      setPackageProgress(null);
+    }
+  };
+
   return (
     <div className="ibf-shell">
       <SideRail
@@ -675,16 +771,23 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
           health={health}
           importing={importing}
           importProgress={importProgress}
+          packageBusy={packageOperation === "import"}
+          packageLocked={packageOperation !== null}
+          packageProgress={packageProgress}
           stats={stats}
           onBackup={() => void exportFullBackup()}
           onCancelImport={() => void cancelImport()}
           onImport={() => setImportOpen(true)}
+          onImportPackage={() => void importBatchPackage()}
           onSessionImport={() => history.push("/data/sequencing/import")}
         />
 
         <DataDriveToolbar
           actionCount={actionIds.length}
           method={method}
+          packageBusy={packageOperation === "export"}
+          packageLocked={packageOperation !== null}
+          packageProgress={packageProgress}
           query={query}
           recycleBin={recycleBin}
           sort={sort}
@@ -693,6 +796,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
           folders={folders}
           onDeleteOrRestore={() => void changeRecycleState(recycleBin)}
           onEditTags={() => setTagOpen(true)}
+          onExport={() => void exportBatchPackage()}
           onMethodChange={setMethod}
           onMove={(folderId) => void moveBatches(folderId)}
           onPurge={() => void purge()}

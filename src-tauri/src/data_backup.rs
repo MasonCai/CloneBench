@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use rusqlite::Connection;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::db::{self, DbError, DbResult};
@@ -17,12 +17,12 @@ const COPY_BUFFER_BYTES: usize = 1024 * 1024;
 const STAGING_MAX_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 const METADATA_BACKUP_KEEP: usize = 10;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ObjectEntry {
-    object_path: String,
-    checksum: String,
-    byte_size: u64,
+pub(crate) struct ObjectEntry {
+    pub object_path: String,
+    pub checksum: String,
+    pub byte_size: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -105,7 +105,7 @@ fn database_bytes(conn: &Connection) -> DbResult<u64> {
     Ok((pages.max(0) as u64).saturating_mul(page_size.max(0) as u64))
 }
 
-fn validate_target(target: &Path) -> DbResult<()> {
+pub(crate) fn validate_target(target: &Path) -> DbResult<()> {
     if !target.is_absolute()
         || target
             .components()
@@ -215,7 +215,18 @@ pub fn complete_full_backup(
     result
 }
 
-fn copy_verified(source: &Path, destination: &Path, expected: &ObjectEntry) -> DbResult<()> {
+pub(crate) fn copy_verified(
+    source: &Path,
+    destination: &Path,
+    expected: &ObjectEntry,
+) -> DbResult<()> {
+    let source_metadata = fs::symlink_metadata(source)
+        .map_err(|error| DbError::Io(format!("read backup source: {error}")))?;
+    if source_metadata.file_type().is_symlink() || !source_metadata.is_file() {
+        return Err(DbError::Validation(
+            "backup source must be a regular file, not a symlink".into(),
+        ));
+    }
     let parent = destination
         .parent()
         .ok_or_else(|| DbError::Validation("invalid backup object path".into()))?;
@@ -406,7 +417,7 @@ fn cleanup_staging(app_data: &Path) -> DbResult<u64> {
     Ok(removed)
 }
 
-fn write_json_atomic(path: &Path, value: &impl Serialize) -> DbResult<()> {
+pub(crate) fn write_json_atomic(path: &Path, value: &impl Serialize) -> DbResult<()> {
     let tmp = path.with_extension("json.tmp");
     let bytes = serde_json::to_vec_pretty(value)?;
     let mut file = File::create(&tmp).map_err(|error| DbError::Io(error.to_string()))?;

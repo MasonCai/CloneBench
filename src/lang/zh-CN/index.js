@@ -2796,6 +2796,15 @@ const langs = {
     "目标位置仅剩 {available}，本次备份预计需要 {required}。",
   "dataDrive.backup.progress": "正在备份 {current}/{total}",
   "dataDrive.backup.success": "完整数据备份已保存到 {path}。",
+  "dataDrive.package.importAction": "导入数据包",
+  "dataDrive.package.exportAction": "导出所选",
+  "dataDrive.package.progress": "正在处理 {current}/{total}",
+  "dataDrive.package.exportConfirm":
+    "将所选 {count} 个批次导出为可移植数据包？数据包包含托管文件、标签、样本分组、完整分析证据及其精确参考版本，不包含原电脑文件路径。",
+  "dataDrive.package.exportSuccess":
+    "已将 {batches} 个批次和 {tasks} 条分析记录导出到 {path}。",
+  "dataDrive.package.importSuccess":
+    "已导入 {batches} 个批次和 {tasks} 条分析记录；复用 {reused} 个本地对象。",
   "dataDrive.health.title": "托管存储需要处理",
   "dataDrive.health.description":
     "发现 {missing} 个引用对象缺失、{orphaned} 个无引用对象；系统未自动删除任何原始证据。",

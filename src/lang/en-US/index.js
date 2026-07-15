@@ -2727,6 +2727,15 @@ const langs = {
     "The destination has {available} available, but this backup needs about {required}.",
   "dataDrive.backup.progress": "Backing up {current}/{total}",
   "dataDrive.backup.success": "Full data backup saved to {path}.",
+  "dataDrive.package.importAction": "Import package",
+  "dataDrive.package.exportAction": "Export selected",
+  "dataDrive.package.progress": "Processing {current}/{total}",
+  "dataDrive.package.exportConfirm":
+    "Export {count} selected batch(es) as a portable package? It includes managed files, tags, sample grouping, complete analysis evidence, and exact reference versions, but no original workstation paths.",
+  "dataDrive.package.exportSuccess":
+    "Exported {batches} batch(es) and {tasks} analysis record(s) to {path}.",
+  "dataDrive.package.importSuccess":
+    "Imported {batches} batch(es) and {tasks} analysis record(s); reused {reused} local object(s).",
   "dataDrive.health.title": "Managed storage needs attention",
   "dataDrive.health.description":
     "{missing} referenced object(s) are missing; {orphaned} unreferenced object(s) were found. No original evidence was deleted.",

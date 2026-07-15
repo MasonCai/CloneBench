@@ -19,6 +19,9 @@ test("Data route opens the persistent batch workspace and keeps session import s
   assert.match(workspace, /dataDriveClient\.storageStats/);
   assert.match(workspace, /dataDriveClient\.healthcheck/);
   assert.match(workspace, /dataDriveClient\.exportFullBackup/);
+  assert.match(workspace, /dataDriveClient\.exportBatchPackage/);
+  assert.match(workspace, /dataDriveClient\.importBatchPackage/);
+  assert.match(workspace, /data-batch-package-progress/);
   assert.match(workspace, /PAGE_SIZE = 100/);
   assert.match(workspace, /recycleBin/);
   assert.match(workspace, /<DataDriveNavigator/);
@@ -46,6 +49,8 @@ test("desktop data client exposes managed imports, tags, tasks, protection, and 
     "data_storage_stats",
     "data_estimate_full_backup",
     "data_export_full_backup",
+    "data_export_batch_package",
+    "data_import_batch_package",
     "data_healthcheck",
   ]) {
     assert.match(client, new RegExp(command));
@@ -70,6 +75,9 @@ test("data-drive copy is complete in English and Chinese", async () => {
     "dataDrive.navigator.views",
     "dataDrive.smart.differences",
     "dataDrive.folder.move",
+    "dataDrive.package.exportAction",
+    "dataDrive.package.importAction",
+    "dataDrive.package.exportConfirm",
   ]) {
     const pattern = new RegExp(`"${key.replaceAll(".", "\\.")}"`);
     assert.match(english, pattern);

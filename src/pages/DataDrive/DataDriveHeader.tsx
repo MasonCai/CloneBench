@@ -2,6 +2,7 @@ import { Button, Callout, Tag } from "@blueprintjs/core";
 
 import { langFormat } from "@/lang";
 import type {
+  BatchPackageProgress,
   DataHealthReport,
   DataImportProgress,
   FullBackupProgress,
@@ -18,10 +19,14 @@ type DataDriveHeaderProps = {
   health: DataHealthReport | null;
   importing: boolean;
   importProgress: DataImportProgress | null;
+  packageBusy: boolean;
+  packageLocked: boolean;
+  packageProgress: BatchPackageProgress | null;
   stats: ObjectStoreStats | null;
   onBackup: () => void;
   onCancelImport: () => void;
   onImport: () => void;
+  onImportPackage: () => void;
   onSessionImport: () => void;
 };
 
@@ -42,10 +47,14 @@ const DataDriveHeader = ({
   health,
   importing,
   importProgress,
+  packageBusy,
+  packageLocked,
+  packageProgress,
   stats,
   onBackup,
   onCancelImport,
   onImport,
+  onImportPackage,
   onSessionImport,
 }: DataDriveHeaderProps) => (
   <>
@@ -62,7 +71,7 @@ const DataDriveHeader = ({
           icon="archive"
           minimal
           loading={backingUp}
-          disabled={!desktop}
+          disabled={!desktop || packageLocked}
           onClick={onBackup}
         >
           {backupProgress
@@ -72,8 +81,32 @@ const DataDriveHeader = ({
               })
             : langFormat("dataDrive.backup.action")}
         </Button>
-        <Button icon="exchange" minimal onClick={onSessionImport}>
+        <Button
+          icon="exchange"
+          minimal
+          disabled={packageLocked}
+          onClick={onSessionImport}
+        >
           {langFormat("dataDrive.sessionImport")}
+        </Button>
+        <Button
+          icon="folder-open"
+          minimal
+          loading={packageBusy}
+          disabled={
+            !desktop ||
+            backingUp ||
+            importing ||
+            (packageLocked && !packageBusy)
+          }
+          onClick={onImportPackage}
+        >
+          {packageBusy && packageProgress
+            ? langFormat("dataDrive.package.progress", {
+                current: packageProgress.copiedObjects,
+                total: packageProgress.totalObjects,
+              })
+            : langFormat("dataDrive.package.importAction")}
         </Button>
         {importing && activeImportSession ? (
           <Button icon="stop" intent="warning" onClick={onCancelImport}>
@@ -88,7 +121,7 @@ const DataDriveHeader = ({
         <Button
           icon="import"
           intent="primary"
-          disabled={!desktop}
+          disabled={!desktop || packageLocked}
           onClick={onImport}
         >
           {langFormat("dataDrive.import.action")}

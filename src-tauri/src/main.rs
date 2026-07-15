@@ -1,6 +1,7 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod batch_package;
 mod commands;
 mod data_backup;
 mod db;
@@ -101,6 +102,8 @@ fn main() {
             commands::data_backup::data_estimate_full_backup,
             commands::data_backup::data_export_full_backup,
             commands::data_backup::data_healthcheck,
+            commands::data_package::data_export_batch_package,
+            commands::data_package::data_import_batch_package,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

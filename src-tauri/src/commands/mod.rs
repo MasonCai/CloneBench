@@ -3,6 +3,7 @@
 pub mod data_backup;
 pub mod data_drive;
 pub mod data_import;
+pub mod data_package;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
