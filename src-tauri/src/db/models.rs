@@ -195,12 +195,17 @@ pub struct DataBatchSummary {
     pub name: String,
     pub method: String,
     pub folder_id: Option<String>,
+    pub folder_name: Option<String>,
     pub state: String,
     pub note: Option<String>,
     pub asset_count: i64,
     pub sample_count: i64,
     pub total_bytes: i64,
     pub tags: Vec<String>,
+    pub has_reference: bool,
+    pub latest_task_id: Option<String>,
+    pub latest_task_status: Option<String>,
+    pub latest_verdict: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     pub deleted_at: Option<String>,
@@ -217,6 +222,15 @@ pub struct CreateDataBatchInput {
     pub note: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateDataBatchPatch {
+    pub name: Option<String>,
+    pub method: Option<String>,
+    pub folder_id: Option<Option<String>>,
+    pub note: Option<Option<String>>,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ListDataBatchesQuery {
@@ -224,6 +238,9 @@ pub struct ListDataBatchesQuery {
     pub method: Option<String>,
     pub state: Option<String>,
     pub folder_id: Option<String>,
+    pub root_only: Option<bool>,
+    pub asset_kind: Option<String>,
+    pub smart_view: Option<String>,
     pub tag: Option<String>,
     pub deleted: Option<bool>,
     pub limit: Option<i64>,

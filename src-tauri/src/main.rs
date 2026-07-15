@@ -77,6 +77,8 @@ fn main() {
             commands::library_export_all,
             commands::data_drive::data_create_batch,
             commands::data_drive::data_list_batches,
+            commands::data_drive::data_update_batch,
+            commands::data_drive::data_move_batches,
             commands::data_drive::data_list_assets,
             commands::data_import::data_import_files,
             commands::data_import::data_cancel_import,

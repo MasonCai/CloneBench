@@ -6,7 +6,7 @@ use super::AppState;
 use crate::db::models::{
     AnalysisArtifactRecord, AnalysisTaskRecord, CreateAnalysisArtifactInput,
     CreateAnalysisTaskInput, CreateDataBatchInput, DataAssetRecord, DataBatchSummary,
-    ListDataBatchesQuery, ManagedAssetContent, SampleRecord, TagRecord,
+    ListDataBatchesQuery, ManagedAssetContent, SampleRecord, TagRecord, UpdateDataBatchPatch,
 };
 use crate::db::{self, DbError, DbResult};
 use crate::object_store::{self, ObjectStoreStats};
@@ -27,6 +27,26 @@ pub fn data_list_batches(
 ) -> DbResult<Vec<DataBatchSummary>> {
     let conn = state.lock()?;
     db::assets::list_batches(&conn, query)
+}
+
+#[tauri::command]
+pub fn data_update_batch(
+    state: State<'_, AppState>,
+    id: String,
+    patch: UpdateDataBatchPatch,
+) -> DbResult<DataBatchSummary> {
+    let mut conn = state.lock()?;
+    db::assets::update_batch(&mut conn, &id, patch)
+}
+
+#[tauri::command]
+pub fn data_move_batches(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    folder_id: Option<String>,
+) -> DbResult<()> {
+    let mut conn = state.lock()?;
+    db::assets::move_batches(&mut conn, &ids, folder_id)
 }
 
 #[tauri::command]

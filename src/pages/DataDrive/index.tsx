@@ -29,13 +29,35 @@ import BatchDetail from "./BatchDetail";
 import BatchTable from "./BatchTable";
 import BatchTagDialog from "./BatchTagDialog";
 import DataDriveHeader, { formatBytes } from "./DataDriveHeader";
+import DataDriveNavigator, {
+  type DataFolderScope,
+  type DataSmartView,
+} from "./DataDriveNavigator";
 import DataDriveToolbar from "./DataDriveToolbar";
 import ImportBatchDialog from "./ImportBatchDialog";
 
-type DataDriveProps = { history: { push: (path: string) => void } };
+type DataDriveProps = {
+  history: { push: (path: string) => void };
+  location?: { search?: string };
+};
 const PAGE_SIZE = 100;
+const DATA_SMART_VIEWS = new Set<DataSmartView>([
+  "all",
+  "recent",
+  "needs_reference",
+  "analyzable",
+  "needs_review",
+  "incomplete",
+  "differences",
+  "attachments",
+]);
 
-const DataDrive = ({ history }: DataDriveProps) => {
+const smartViewFromSearch = (search = ""): DataSmartView => {
+  const value = new URLSearchParams(search).get("view") as DataSmartView | null;
+  return value && DATA_SMART_VIEWS.has(value) ? value : "all";
+};
+
+const DataDrive = ({ history, location }: DataDriveProps) => {
   const desktop = isTauri();
   const [batches, setBatches] = useState<DataBatchSummary[]>([]);
   const [assets, setAssets] = useState<DataAssetRecord[]>([]);
@@ -50,6 +72,10 @@ const DataDrive = ({ history }: DataDriveProps) => {
   const [tag, setTag] = useState("");
   const [sort, setSort] = useState<ListDataBatchesQuery["sort"]>("recent");
   const [recycleBin, setRecycleBin] = useState(false);
+  const [smartView, setSmartView] = useState<DataSmartView>(() =>
+    smartViewFromSearch(location?.search),
+  );
+  const [folderScope, setFolderScope] = useState<DataFolderScope>("all");
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(desktop);
   const [loadingAssets, setLoadingAssets] = useState(false);
@@ -71,14 +97,26 @@ const DataDrive = ({ history }: DataDriveProps) => {
   const filters = useMemo<ListDataBatchesQuery>(
     () => ({
       deleted: recycleBin,
+      folderId:
+        folderScope !== "all" && folderScope !== "root"
+          ? folderScope
+          : undefined,
       limit: PAGE_SIZE,
       method,
       query,
+      rootOnly: folderScope === "root",
+      smartView: recycleBin ? "all" : smartView,
       sort,
       tag,
     }),
-    [method, query, recycleBin, sort, tag],
+    [folderScope, method, query, recycleBin, smartView, sort, tag],
   );
+
+  useEffect(() => {
+    const next = smartViewFromSearch(location?.search);
+    setSmartView(next);
+    setRecycleBin(false);
+  }, [location?.search]);
 
   // Monotonic token so a slow in-flight list (e.g. FTS over a large library)
   // that resolves after a newer filter/search change cannot overwrite the
@@ -347,6 +385,93 @@ const DataDrive = ({ history }: DataDriveProps) => {
     }
   };
 
+  const createFolder = async (name: string) => {
+    try {
+      const created = await libraryClient.createFolder(name);
+      await refreshReferenceData();
+      setFolderScope(created.id);
+      window.toastr?.success?.(langFormat("library.folder.created"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      throw cause;
+    }
+  };
+
+  const renameFolder = async (folder: FolderRecord, name: string) => {
+    try {
+      await libraryClient.renameFolder(folder.id, name);
+      await refreshReferenceData();
+      window.toastr?.success?.(langFormat("library.folder.renamed"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      throw cause;
+    }
+  };
+
+  const deleteFolder = async (folder: FolderRecord) => {
+    if (
+      !window.confirm(
+        langFormat("dataDrive.folder.delete.confirm", { name: folder.name }),
+      )
+    ) {
+      return;
+    }
+    try {
+      await libraryClient.deleteFolder(folder.id);
+      if (folderScope === folder.id) setFolderScope("root");
+      await Promise.all([refreshReferenceData(), loadBatches(false)]);
+      window.toastr?.success?.(langFormat("library.folder.deleted"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      throw cause;
+    }
+  };
+
+  const moveBatches = async (folderId: string | null) => {
+    if (!actionIds.length) return;
+    try {
+      await dataDriveClient.moveBatches(actionIds, folderId);
+      setSelectedIds([]);
+      await loadBatches(false);
+      window.toastr?.success?.(
+        langFormat("dataDrive.folder.move.success", {
+          count: actionIds.length,
+        }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const renameBatch = async (name: string) => {
+    if (!selectedBatch) return;
+    try {
+      const updated = await dataDriveClient.updateBatch(selectedBatch.id, {
+        name,
+      });
+      setBatches((current) =>
+        current.map((batch) => (batch.id === updated.id ? updated : batch)),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      throw cause;
+    }
+  };
+
+  const changeBatchMethod = async (methodValue: SequencingMethod) => {
+    if (!selectedBatch) return;
+    try {
+      const updated = await dataDriveClient.updateBatch(selectedBatch.id, {
+        method: methodValue,
+      });
+      setBatches((current) =>
+        current.map((batch) => (batch.id === updated.id ? updated : batch)),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
   const changeRecycleState = async (restore: boolean) => {
     if (!actionIds.length) return;
     setLoading(true);
@@ -459,7 +584,43 @@ const DataDrive = ({ history }: DataDriveProps) => {
 
   return (
     <div className="ibf-shell">
-      <SideRail active="sequencing" history={history} />
+      <SideRail
+        active={
+          !recycleBin && smartView === "attachments"
+            ? "attachments"
+            : "sequencing"
+        }
+        history={history}
+      >
+        <DataDriveNavigator
+          desktop={desktop}
+          folderScope={folderScope}
+          folders={folders}
+          recycleBin={recycleBin}
+          smartView={smartView}
+          onCreateFolder={createFolder}
+          onDeleteFolder={deleteFolder}
+          onFolderScopeChange={(scope) => {
+            setFolderScope(scope);
+            setRecycleBin(false);
+          }}
+          onRecycleBinChange={(value) => {
+            setRecycleBin(value);
+            setSelectedIds([]);
+          }}
+          onRenameFolder={renameFolder}
+          onSmartViewChange={(view) => {
+            setSmartView(view);
+            setRecycleBin(false);
+            setSelectedIds([]);
+            history.push(
+              view === "all"
+                ? "/data/sequencing"
+                : `/data/sequencing?view=${encodeURIComponent(view)}`,
+            );
+          }}
+        />
+      </SideRail>
       <main className="ibf-shell__main ibf-data-drive">
         <DataDriveHeader
           activeImportSession={activeImportSession}
@@ -486,9 +647,11 @@ const DataDrive = ({ history }: DataDriveProps) => {
           sort={sort}
           tag={tag}
           tags={tags}
+          folders={folders}
           onDeleteOrRestore={() => void changeRecycleState(recycleBin)}
           onEditTags={() => setTagOpen(true)}
           onMethodChange={setMethod}
+          onMove={(folderId) => void moveBatches(folderId)}
           onPurge={() => void purge()}
           onQueryChange={setQuery}
           onRecycleBinChange={(value) => {
@@ -517,7 +680,11 @@ const DataDrive = ({ history }: DataDriveProps) => {
             />
           )}
           <BatchDetail
-            assets={assets}
+            assets={
+              smartView === "attachments"
+                ? assets.filter((asset) => asset.kind === "attachment")
+                : assets
+            }
             batch={selectedBatch}
             loading={loadingAssets}
             recycleBin={recycleBin}
@@ -530,6 +697,15 @@ const DataDrive = ({ history }: DataDriveProps) => {
                   )
                 : undefined
             }
+            onMethodChange={(value) => void changeBatchMethod(value)}
+            onOpenTask={() =>
+              selectedBatch?.latestTaskId
+                ? history.push(
+                    `/tasks?taskId=${encodeURIComponent(selectedBatch.latestTaskId)}`,
+                  )
+                : undefined
+            }
+            onRename={renameBatch}
             onEditTags={() => setTagOpen(true)}
             onVerify={(id) => void verifyAsset(id)}
           />

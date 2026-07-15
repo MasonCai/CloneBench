@@ -22,12 +22,17 @@ import { langFormat } from "@/lang";
 // `menuItems`). Pages render their own content in the right pane and may inject
 // a contextual section via `children` (e.g. the Library folder list).
 
-export type RailModule = "library" | "sequencing" | "tasks" | "tools";
+export type RailModule =
+  | "library"
+  | "sequencing"
+  | "attachments"
+  | "tasks"
+  | "tools";
 
 export const APP_NAME = "CloneBench";
 
 type NavLeaf = {
-  id: RailModule | "attachments";
+  id: RailModule;
   path: string;
   icon: IconName;
   labelKey: string;
@@ -46,8 +51,8 @@ type NavEntry = NavGroup | NavLeaf;
 
 const isGroup = (entry: NavEntry): entry is NavGroup => "children" in entry;
 
-// The Data umbrella groups the sequence library, sequencing data, and (pending
-// local storage) attachments; Tasks and Tools sit beside it as peers. See
+// The Data umbrella groups the sequence library, sequencing data, and managed
+// attachments; Tasks and Tools sit beside it as peers. See
 // docs/DATA_TASKS_TOOLS_IA.md §4. Sequencing assets now live under the physical
 // Data route; running and reviewing analyses live under Tasks.
 const NAV: NavEntry[] = [
@@ -70,11 +75,10 @@ const NAV: NavEntry[] = [
       },
       {
         id: "attachments",
-        path: "",
+        path: "/data/sequencing?view=attachments",
         icon: "paperclip",
         labelKey: "rail.attachments",
-        disabled: true,
-        hintKey: "rail.attachments.hint",
+        feature: true,
       },
     ],
   },

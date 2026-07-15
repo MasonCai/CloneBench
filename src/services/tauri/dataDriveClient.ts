@@ -11,12 +11,17 @@ export type DataBatchSummary = {
   name: string;
   method: SequencingMethod;
   folderId: string | null;
+  folderName: string | null;
   state: "ready" | "needs_review" | "incomplete";
   note: string | null;
   assetCount: number;
   sampleCount: number;
   totalBytes: number;
   tags: string[];
+  hasReference: boolean;
+  latestTaskId: string | null;
+  latestTaskStatus: AnalysisTaskRecord["status"] | null;
+  latestVerdict: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -49,6 +54,17 @@ export type ListDataBatchesQuery = {
   method?: SequencingMethod | "all";
   state?: DataBatchSummary["state"] | "all";
   folderId?: string;
+  rootOnly?: boolean;
+  assetKind?: DataAssetRecord["kind"];
+  smartView?:
+    | "all"
+    | "recent"
+    | "needs_reference"
+    | "analyzable"
+    | "needs_review"
+    | "incomplete"
+    | "differences"
+    | "attachments";
   tag?: string;
   deleted?: boolean;
   limit?: number;
@@ -158,6 +174,17 @@ export const dataDriveClient = {
   }) => invoke<DataBatchSummary>("data_create_batch", { input }),
   listBatches: (query: ListDataBatchesQuery = {}) =>
     invoke<DataBatchSummary[]>("data_list_batches", { query }),
+  updateBatch: (
+    id: string,
+    patch: {
+      name?: string;
+      method?: SequencingMethod;
+      folderId?: string | null;
+      note?: string | null;
+    },
+  ) => invoke<DataBatchSummary>("data_update_batch", { id, patch }),
+  moveBatches: (ids: string[], folderId: string | null) =>
+    invoke<void>("data_move_batches", { ids, folderId }),
   listAssets: (batchId: string) =>
     invoke<DataAssetRecord[]>("data_list_assets", { batchId }),
   importFiles: (

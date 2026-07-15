@@ -6,7 +6,7 @@ use rusqlite::{params, params_from_iter, Connection, OptionalExtension, ToSql};
 
 use super::models::{
     CreateDataBatchInput, DataAssetRecord, DataBatchSummary, ListDataBatchesQuery,
-    RegisterDataAssetInput, SampleRecord, TagRecord,
+    RegisterDataAssetInput, SampleRecord, TagRecord, UpdateDataBatchPatch,
 };
 use super::{insert_event, new_id, now, DbError, DbResult};
 
@@ -96,6 +96,74 @@ pub fn set_batch_state(conn: &Connection, id: &str, state: &str) -> DbResult<()>
     Ok(())
 }
 
+pub fn update_batch(
+    conn: &mut Connection,
+    id: &str,
+    patch: UpdateDataBatchPatch,
+) -> DbResult<DataBatchSummary> {
+    let existing = get_batch(conn, id)?.ok_or_else(|| DbError::NotFound(format!("batch {id}")))?;
+    if existing.deleted_at.is_some() {
+        return Err(DbError::Conflict(format!(
+            "batch {id} is in the recycle bin"
+        )));
+    }
+    let name = match patch.name {
+        Some(value) => required_label(&value, "batch name")?,
+        None => existing.name,
+    };
+    let method = patch.method.unwrap_or(existing.method);
+    allowed(&method, METHODS, "sequencing method")?;
+    let folder_id = patch.folder_id.unwrap_or(existing.folder_id);
+    ensure_folder(conn, folder_id.as_deref())?;
+    let note = patch.note.unwrap_or(existing.note);
+    let state = if method == "unknown" {
+        "needs_review"
+    } else if existing.state == "needs_review" {
+        "ready"
+    } else {
+        existing.state.as_str()
+    };
+    let tx = conn.transaction()?;
+    let changed = tx.execute(
+        "UPDATE data_batches
+         SET name = ?2, method = ?3, folder_id = ?4, note = ?5, state = ?6, updated_at = ?7
+         WHERE id = ?1 AND deleted_at IS NULL",
+        params![id, name, method, folder_id, note, state, now()],
+    )?;
+    if changed == 0 {
+        return Err(DbError::NotFound(format!("active batch {id}")));
+    }
+    insert_event(&tx, "data_batch", id, "update", "{}")?;
+    tx.commit()?;
+    get_batch(conn, id)?.ok_or_else(|| DbError::NotFound(format!("batch {id}")))
+}
+
+pub fn move_batches(
+    conn: &mut Connection,
+    ids: &[String],
+    folder_id: Option<String>,
+) -> DbResult<()> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    ensure_folder(conn, folder_id.as_deref())?;
+    let tx = conn.transaction()?;
+    let timestamp = now();
+    for id in ids {
+        let changed = tx.execute(
+            "UPDATE data_batches SET folder_id = ?2, updated_at = ?3
+             WHERE id = ?1 AND deleted_at IS NULL",
+            params![id, folder_id, timestamp],
+        )?;
+        if changed == 0 {
+            return Err(DbError::NotFound(format!("active batch {id}")));
+        }
+        insert_event(&tx, "data_batch", id, "move", "{}")?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 pub fn get_batch(conn: &Connection, id: &str) -> DbResult<Option<DataBatchSummary>> {
     let rows = list_batches(
         conn,
@@ -118,13 +186,38 @@ pub fn list_batches(
     let method = query.method.unwrap_or_else(|| "all".into());
     let state = query.state.unwrap_or_else(|| "all".into());
     let folder_id = query.folder_id.unwrap_or_default();
+    let root_only = query.root_only.unwrap_or(false);
     let tag = query.tag.unwrap_or_default();
     let deleted = query.deleted.unwrap_or(false);
+    let asset_kind = query.asset_kind.unwrap_or_default();
+    let smart_view = query.smart_view.unwrap_or_else(|| "all".into());
+    let recent_threshold = (time::OffsetDateTime::now_utc() - time::Duration::days(7))
+        .format(&time::format_description::well_known::Rfc3339)
+        .map_err(|error| DbError::Io(error.to_string()))?;
     if method != "all" {
         allowed(&method, METHODS, "sequencing method")?;
     }
     if state != "all" {
         allowed(&state, BATCH_STATES, "batch state")?;
+    }
+    if !asset_kind.is_empty() {
+        allowed(&asset_kind, ASSET_KINDS, "asset kind")?;
+    }
+    if ![
+        "all",
+        "recent",
+        "needs_reference",
+        "analyzable",
+        "needs_review",
+        "incomplete",
+        "differences",
+        "attachments",
+    ]
+    .contains(&smart_view.as_str())
+    {
+        return Err(DbError::Validation(format!(
+            "unsupported smart view: {smart_view}"
+        )));
     }
     let order = match query.sort.as_deref() {
         Some("name") => "b.name COLLATE NOCASE ASC, b.id ASC",
@@ -138,7 +231,7 @@ pub fn list_batches(
         }
     };
     let sql = format!(
-        "SELECT b.id, b.name, b.method, b.folder_id, b.state, b.note,
+        "SELECT b.id, b.name, b.method, b.folder_id, f.name AS folder_name, b.state, b.note,
                 (SELECT COUNT(*) FROM data_assets a
                  WHERE a.batch_id = b.id AND a.deleted_at IS NULL) AS asset_count,
                 (SELECT COUNT(*) FROM samples s
@@ -148,8 +241,27 @@ pub fn list_batches(
                 COALESCE((SELECT json_group_array(t.name)
                           FROM entity_tags et JOIN tags t ON t.id = et.tag_id
                           WHERE et.entity_type = 'data_batch' AND et.entity_id = b.id), '[]') AS tags_json,
+                EXISTS(SELECT 1 FROM data_assets ra
+                       WHERE ra.batch_id = b.id AND ra.kind = 'reference'
+                         AND ra.deleted_at IS NULL) AS has_reference,
+                (SELECT task.id FROM analysis_tasks task
+                 WHERE task.deleted_at IS NULL AND EXISTS (
+                   SELECT 1 FROM task_inputs ti JOIN data_assets ta ON ta.id = ti.source_id
+                   WHERE ti.task_id = task.id AND ti.source_kind = 'asset' AND ta.batch_id = b.id
+                 ) ORDER BY task.created_at DESC, task.id DESC LIMIT 1) AS latest_task_id,
+                (SELECT task.status FROM analysis_tasks task
+                 WHERE task.deleted_at IS NULL AND EXISTS (
+                   SELECT 1 FROM task_inputs ti JOIN data_assets ta ON ta.id = ti.source_id
+                   WHERE ti.task_id = task.id AND ti.source_kind = 'asset' AND ta.batch_id = b.id
+                 ) ORDER BY task.created_at DESC, task.id DESC LIMIT 1) AS latest_task_status,
+                (SELECT json_extract(ar.summary_json, '$.verdict')
+                 FROM analysis_artifacts ar JOIN analysis_tasks task ON task.id = ar.task_id
+                 WHERE ar.deleted_at IS NULL AND task.deleted_at IS NULL AND EXISTS (
+                   SELECT 1 FROM task_inputs ti JOIN data_assets ta ON ta.id = ti.source_id
+                   WHERE ti.task_id = task.id AND ti.source_kind = 'asset' AND ta.batch_id = b.id
+                 ) ORDER BY task.created_at DESC, ar.created_at DESC LIMIT 1) AS latest_verdict,
                 b.created_at, b.updated_at, b.deleted_at
-         FROM data_batches b
+         FROM data_batches b LEFT JOIN folders f ON f.id = b.folder_id
          WHERE (?1 = '' OR b.name LIKE '%' || ?1 || '%' COLLATE NOCASE OR b.id = ?1)
            AND (?2 = 'all' OR b.method = ?2)
            AND (?3 = 'all' OR b.state = ?3)
@@ -160,12 +272,58 @@ pub fn list_batches(
                AND ft.name = ?5 COLLATE NOCASE
            ))
            AND ((?6 = 1 AND b.deleted_at IS NOT NULL) OR (?6 = 0 AND b.deleted_at IS NULL))
+           AND (?7 = '' OR EXISTS (
+             SELECT 1 FROM data_assets ka WHERE ka.batch_id = b.id
+               AND ka.kind = ?7 AND ka.deleted_at IS NULL
+           ))
+           AND (?8 = 'all'
+             OR (?8 = 'recent' AND b.created_at >= ?9)
+             OR (?8 = 'needs_reference' AND b.state = 'ready'
+               AND EXISTS (
+                 SELECT 1 FROM data_assets nr WHERE nr.batch_id = b.id
+                   AND nr.kind IN ('raw_read', 'consensus') AND nr.deleted_at IS NULL
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM data_assets rr WHERE rr.batch_id = b.id
+                   AND rr.kind = 'reference' AND rr.deleted_at IS NULL
+               ))
+             OR (?8 = 'analyzable' AND b.state = 'ready' AND EXISTS (
+               SELECT 1 FROM data_assets aa WHERE aa.batch_id = b.id AND aa.deleted_at IS NULL
+                 AND (aa.kind = 'consensus' OR (b.method = 'sanger' AND aa.kind = 'raw_read'))
+             ))
+             OR (?8 = 'needs_review' AND b.state = 'needs_review')
+             OR (?8 = 'incomplete' AND b.state = 'incomplete')
+             OR (?8 = 'differences' AND EXISTS (
+               SELECT 1 FROM analysis_artifacts da
+               JOIN analysis_tasks dt ON dt.id = da.task_id
+               JOIN task_inputs di ON di.task_id = dt.id AND di.source_kind = 'asset'
+               JOIN data_assets dx ON dx.id = di.source_id AND dx.batch_id = b.id
+               WHERE da.deleted_at IS NULL AND json_extract(da.summary_json, '$.verdict') = 'FAIL'
+             ))
+             OR (?8 = 'attachments' AND EXISTS (
+               SELECT 1 FROM data_assets at WHERE at.batch_id = b.id
+                 AND at.kind = 'attachment' AND at.deleted_at IS NULL
+             )))
+           AND (?10 = 0 OR b.folder_id IS NULL)
          ORDER BY {order}
-         LIMIT ?7 OFFSET ?8"
+         LIMIT ?11 OFFSET ?12"
     );
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map(
-        params![search, method, state, folder_id, tag, deleted, limit, offset],
+        params![
+            search,
+            method,
+            state,
+            folder_id,
+            tag,
+            deleted,
+            asset_kind,
+            smart_view,
+            recent_threshold,
+            root_only,
+            limit,
+            offset
+        ],
         |row| {
             let tags_json: String = row.get("tags_json")?;
             Ok(DataBatchSummary {
@@ -173,12 +331,17 @@ pub fn list_batches(
                 name: row.get("name")?,
                 method: row.get("method")?,
                 folder_id: row.get("folder_id")?,
+                folder_name: row.get("folder_name")?,
                 state: row.get("state")?,
                 note: row.get("note")?,
                 asset_count: row.get("asset_count")?,
                 sample_count: row.get("sample_count")?,
                 total_bytes: row.get("total_bytes")?,
                 tags: serde_json::from_str(&tags_json).unwrap_or_default(),
+                has_reference: row.get::<_, i64>("has_reference")? != 0,
+                latest_task_id: row.get("latest_task_id")?,
+                latest_task_status: row.get("latest_task_status")?,
+                latest_verdict: row.get("latest_verdict")?,
                 created_at: row.get("created_at")?,
                 updated_at: row.get("updated_at")?,
                 deleted_at: row.get("deleted_at")?,
@@ -581,8 +744,8 @@ pub fn purge_batches(conn: &mut Connection, ids: &[String]) -> DbResult<Vec<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::models::{CreateAnalysisTaskInput, TaskInputDraft};
-    use crate::db::{open_in_memory, tasks};
+    use crate::db::models::{CreateAnalysisArtifactInput, CreateAnalysisTaskInput, TaskInputDraft};
+    use crate::db::{library, open_in_memory, tasks};
 
     fn batch_input(name: &str) -> CreateDataBatchInput {
         CreateDataBatchInput {
@@ -672,6 +835,145 @@ mod tests {
             purge_batches(&mut conn, &[batch.id]).unwrap_err(),
             DbError::Conflict(_)
         ));
+    }
+
+    #[test]
+    fn batches_can_be_renamed_reclassified_and_moved_in_bulk() {
+        let mut conn = open_in_memory().unwrap();
+        let folder = library::create_folder(&conn, "Project Atlas", None).unwrap();
+        let first = create_batch(&mut conn, batch_input("Run 01")).unwrap();
+        let second = create_batch(&mut conn, batch_input("Run 02")).unwrap();
+
+        let updated = update_batch(
+            &mut conn,
+            &first.id,
+            UpdateDataBatchPatch {
+                name: Some("Run 01 reviewed".into()),
+                method: Some("long_read".into()),
+                folder_id: Some(Some(folder.id.clone())),
+                note: Some(Some("Nanopore delivery".into())),
+            },
+        )
+        .unwrap();
+        assert_eq!(updated.name, "Run 01 reviewed");
+        assert_eq!(updated.method, "long_read");
+        assert_eq!(updated.folder_id.as_deref(), Some(folder.id.as_str()));
+        assert_eq!(updated.folder_name.as_deref(), Some("Project Atlas"));
+        assert_eq!(updated.note.as_deref(), Some("Nanopore delivery"));
+
+        move_batches(
+            &mut conn,
+            &[first.id.clone(), second.id.clone()],
+            Some(folder.id.clone()),
+        )
+        .unwrap();
+        let rows = list_batches(
+            &conn,
+            ListDataBatchesQuery {
+                folder_id: Some(folder.id),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 2);
+
+        move_batches(&mut conn, &[first.id, second.id], None).unwrap();
+        let root = list_batches(
+            &conn,
+            ListDataBatchesQuery {
+                root_only: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(root.len(), 2);
+    }
+
+    #[test]
+    fn smart_views_project_actionable_batch_state_and_latest_task() {
+        let mut conn = open_in_memory().unwrap();
+        let run = create_batch(&mut conn, batch_input("Sanger run")).unwrap();
+        let read = register_asset(&mut conn, asset_input(&run.id, "read.ab1")).unwrap();
+        let mut reference_input = asset_input(&run.id, "reference.gb");
+        reference_input.kind = "reference".into();
+        reference_input.format = "genbank".into();
+        reference_input.checksum = "b".repeat(64);
+        reference_input.object_path = "sha256/bb/object.blob".into();
+        register_asset(&mut conn, reference_input).unwrap();
+
+        let attachment_batch = create_batch(&mut conn, batch_input("Delivery note")).unwrap();
+        let mut attachment_input = asset_input(&attachment_batch.id, "manifest.pdf");
+        attachment_input.kind = "attachment".into();
+        attachment_input.format = "pdf".into();
+        attachment_input.checksum = "c".repeat(64);
+        attachment_input.object_path = "sha256/cc/object.blob".into();
+        register_asset(&mut conn, attachment_input).unwrap();
+
+        let unbound = create_batch(&mut conn, batch_input("Needs reference")).unwrap();
+        register_asset(&mut conn, asset_input(&unbound.id, "unbound.ab1")).unwrap();
+
+        let mut unknown_input = batch_input("Unknown instrument");
+        unknown_input.method = "unknown".into();
+        let unknown = create_batch(&mut conn, unknown_input).unwrap();
+        let incomplete = create_batch(&mut conn, batch_input("Interrupted import")).unwrap();
+        set_batch_state(&conn, &incomplete.id, "incomplete").unwrap();
+
+        let task = tasks::create_task(
+            &mut conn,
+            CreateAnalysisTaskInput {
+                task_type: "sequencing_verify".into(),
+                method: "sanger".into(),
+                params_json: "{}".into(),
+                rerun_of: None,
+                bound_sequence_id: None,
+                inputs: vec![TaskInputDraft {
+                    source_kind: "asset".into(),
+                    source_id: read.id.clone(),
+                    source_version: None,
+                    checksum: read.checksum,
+                    role: "read".into(),
+                    snapshot_json: "{}".into(),
+                }],
+            },
+        )
+        .unwrap();
+        tasks::update_task_status(&conn, &task.id, "running", None).unwrap();
+        tasks::create_artifact(
+            &conn,
+            CreateAnalysisArtifactInput {
+                task_id: task.id.clone(),
+                sample_id: None,
+                kind: "sequencing_verification".into(),
+                summary_json: r#"{"verdict":"FAIL","variantCount":1}"#.into(),
+                evidence_json: "{}".into(),
+            },
+        )
+        .unwrap();
+        tasks::update_task_status(&conn, &task.id, "done", None).unwrap();
+
+        let view = |smart_view: &str| {
+            list_batches(
+                &conn,
+                ListDataBatchesQuery {
+                    smart_view: Some(smart_view.into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        assert_eq!(view("attachments")[0].id, attachment_batch.id);
+        assert_eq!(view("needs_reference")[0].id, unbound.id);
+        assert_eq!(view("needs_review")[0].id, unknown.id);
+        assert_eq!(view("incomplete")[0].id, incomplete.id);
+        assert_eq!(view("differences")[0].id, run.id);
+        let analyzable = view("analyzable");
+        assert!(analyzable.iter().any(|batch| batch.id == run.id));
+
+        let projected = get_batch(&conn, &run.id).unwrap().unwrap();
+        assert!(projected.has_reference);
+        assert_eq!(projected.latest_task_id.as_deref(), Some(task.id.as_str()));
+        assert_eq!(projected.latest_task_status.as_deref(), Some("done"));
+        assert_eq!(projected.latest_verdict.as_deref(), Some("FAIL"));
     }
 
     #[test]

@@ -6,9 +6,11 @@ import type {
   ListDataBatchesQuery,
   SequencingMethod,
 } from "@/services/tauri/dataDriveClient";
+import type { FolderRecord } from "@/services/tauri/libraryClient";
 
 type DataDriveToolbarProps = {
   actionCount: number;
+  folders: FolderRecord[];
   method: SequencingMethod | "all";
   query: string;
   recycleBin: boolean;
@@ -18,6 +20,7 @@ type DataDriveToolbarProps = {
   onDeleteOrRestore: () => void;
   onEditTags: () => void;
   onMethodChange: (value: SequencingMethod | "all") => void;
+  onMove: (folderId: string | null) => void;
   onPurge: () => void;
   onQueryChange: (value: string) => void;
   onRecycleBinChange: (value: boolean) => void;
@@ -27,6 +30,7 @@ type DataDriveToolbarProps = {
 
 const DataDriveToolbar = ({
   actionCount,
+  folders,
   method,
   query,
   recycleBin,
@@ -36,6 +40,7 @@ const DataDriveToolbar = ({
   onDeleteOrRestore,
   onEditTags,
   onMethodChange,
+  onMove,
   onPurge,
   onQueryChange,
   onRecycleBinChange,
@@ -108,9 +113,33 @@ const DataDriveToolbar = ({
     {actionCount ? (
       <>
         {!recycleBin ? (
-          <Button small icon="tag" onClick={onEditTags}>
-            {langFormat("dataDrive.tags.action")}
-          </Button>
+          <>
+            <select
+              className="ibf-data-drive__move-select"
+              defaultValue=""
+              aria-label={langFormat("dataDrive.folder.move")}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (value) onMove(value === "__root__" ? null : value);
+                event.currentTarget.value = "";
+              }}
+            >
+              <option value="" disabled>
+                {langFormat("dataDrive.folder.move")}
+              </option>
+              <option value="__root__">
+                {langFormat("dataDrive.folder.root")}
+              </option>
+              {folders.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+            <Button small icon="tag" onClick={onEditTags}>
+              {langFormat("dataDrive.tags.action")}
+            </Button>
+          </>
         ) : null}
         <Button
           small

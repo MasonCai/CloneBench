@@ -21,6 +21,8 @@ test("Data route opens the persistent batch workspace and keeps session import s
   assert.match(workspace, /dataDriveClient\.exportFullBackup/);
   assert.match(workspace, /PAGE_SIZE = 100/);
   assert.match(workspace, /recycleBin/);
+  assert.match(workspace, /<DataDriveNavigator/);
+  assert.match(workspace, /smartView === "attachments"/);
 });
 
 test("desktop data client exposes managed imports, tags, tasks, protection, and checksum verification", async () => {
@@ -28,6 +30,8 @@ test("desktop data client exposes managed imports, tags, tasks, protection, and 
   for (const command of [
     "data_create_batch",
     "data_list_batches",
+    "data_update_batch",
+    "data_move_batches",
     "data_import_files",
     "data_cancel_import",
     "data_set_batch_tags",
@@ -62,11 +66,38 @@ test("data-drive copy is complete in English and Chinese", async () => {
     "dataDrive.backup.confirm",
     "dataDrive.import.cancelRunning",
     "dataDrive.task.sourceBatch",
+    "dataDrive.navigator.views",
+    "dataDrive.smart.differences",
+    "dataDrive.folder.move",
   ]) {
     const pattern = new RegExp(`"${key.replaceAll(".", "\\.")}"`);
     assert.match(english, pattern);
     assert.match(chinese, pattern);
   }
+});
+
+test("data navigation separates smart work queues from folder organization and enables attachments", async () => {
+  const [navigator, rail] = await Promise.all([
+    read("src/pages/DataDrive/DataDriveNavigator.tsx"),
+    read("src/components/SideRail/index.tsx"),
+  ]);
+  for (const smartView of [
+    "recent",
+    "needs_reference",
+    "analyzable",
+    "needs_review",
+    "incomplete",
+    "differences",
+    "attachments",
+  ]) {
+    assert.match(navigator, new RegExp(`id: "${smartView}"`));
+  }
+  assert.match(navigator, /onFolderScopeChange/);
+  assert.match(navigator, /onCreateFolder/);
+  assert.match(navigator, /onRenameFolder/);
+  assert.match(navigator, /onDeleteFolder/);
+  assert.match(rail, /path: "\/data\/sequencing\?view=attachments"/);
+  assert.doesNotMatch(rail, /id: "attachments"[\s\S]{0,180}disabled: true/);
 });
 
 test("managed sequencing analysis freezes exact inputs and stores sample-scoped evidence", async () => {
