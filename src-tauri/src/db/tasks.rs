@@ -5,8 +5,8 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
 use super::models::{
-    AnalysisArtifactRecord, AnalysisTaskRecord, CreateAnalysisArtifactInput,
-    CreateAnalysisTaskInput, TaskInputDraft,
+    AnalysisArtifactRecord, AnalysisTaskDetail, AnalysisTaskRecord, CreateAnalysisArtifactInput,
+    CreateAnalysisTaskInput, TaskInputDraft, TaskInputRecord,
 };
 use super::{insert_event, new_id, now, DbError, DbResult};
 
@@ -169,10 +169,24 @@ pub fn create_task(
 pub fn get_task(conn: &Connection, id: &str) -> DbResult<Option<AnalysisTaskRecord>> {
     conn.query_row(
         "SELECT t.id, t.type, t.method, t.status, t.params_json, t.rerun_of,
-                t.bound_sequence_id, COUNT(i.id) AS input_count, t.created_at,
+                t.bound_sequence_id, COUNT(DISTINCT i.id) AS input_count,
+                COUNT(DISTINCT a.id) AS artifact_count,
+                (SELECT b.id FROM task_inputs bi JOIN data_assets ba ON ba.id = bi.source_id
+                 JOIN data_batches b ON b.id = ba.batch_id
+                 WHERE bi.task_id = t.id AND bi.source_kind = 'asset'
+                 ORDER BY bi.created_at, bi.id LIMIT 1) AS source_batch_id,
+                (SELECT b.name FROM task_inputs bi JOIN data_assets ba ON ba.id = bi.source_id
+                 JOIN data_batches b ON b.id = ba.batch_id
+                 WHERE bi.task_id = t.id AND bi.source_kind = 'asset'
+                 ORDER BY bi.created_at, bi.id LIMIT 1) AS source_batch_name,
+                (SELECT json_extract(la.summary_json, '$.verdict')
+                 FROM analysis_artifacts la WHERE la.task_id = t.id AND la.deleted_at IS NULL
+                 ORDER BY la.created_at DESC, la.id DESC LIMIT 1) AS latest_verdict,
+                t.created_at,
                 t.started_at, t.finished_at, t.error_code
          FROM analysis_tasks t
          LEFT JOIN task_inputs i ON i.task_id = t.id
+         LEFT JOIN analysis_artifacts a ON a.task_id = t.id AND a.deleted_at IS NULL
          WHERE t.id = ?1 AND t.deleted_at IS NULL
          GROUP BY t.id",
         [id],
@@ -185,10 +199,24 @@ pub fn get_task(conn: &Connection, id: &str) -> DbResult<Option<AnalysisTaskReco
 pub fn list_tasks(conn: &Connection, limit: i64, offset: i64) -> DbResult<Vec<AnalysisTaskRecord>> {
     let mut stmt = conn.prepare(
         "SELECT t.id, t.type, t.method, t.status, t.params_json, t.rerun_of,
-                t.bound_sequence_id, COUNT(i.id) AS input_count, t.created_at,
+                t.bound_sequence_id, COUNT(DISTINCT i.id) AS input_count,
+                COUNT(DISTINCT a.id) AS artifact_count,
+                (SELECT b.id FROM task_inputs bi JOIN data_assets ba ON ba.id = bi.source_id
+                 JOIN data_batches b ON b.id = ba.batch_id
+                 WHERE bi.task_id = t.id AND bi.source_kind = 'asset'
+                 ORDER BY bi.created_at, bi.id LIMIT 1) AS source_batch_id,
+                (SELECT b.name FROM task_inputs bi JOIN data_assets ba ON ba.id = bi.source_id
+                 JOIN data_batches b ON b.id = ba.batch_id
+                 WHERE bi.task_id = t.id AND bi.source_kind = 'asset'
+                 ORDER BY bi.created_at, bi.id LIMIT 1) AS source_batch_name,
+                (SELECT json_extract(la.summary_json, '$.verdict')
+                 FROM analysis_artifacts la WHERE la.task_id = t.id AND la.deleted_at IS NULL
+                 ORDER BY la.created_at DESC, la.id DESC LIMIT 1) AS latest_verdict,
+                t.created_at,
                 t.started_at, t.finished_at, t.error_code
          FROM analysis_tasks t
          LEFT JOIN task_inputs i ON i.task_id = t.id
+         LEFT JOIN analysis_artifacts a ON a.task_id = t.id AND a.deleted_at IS NULL
          WHERE t.deleted_at IS NULL
          GROUP BY t.id
          ORDER BY t.created_at DESC, t.id
@@ -196,6 +224,73 @@ pub fn list_tasks(conn: &Connection, limit: i64, offset: i64) -> DbResult<Vec<An
     )?;
     let rows = stmt.query_map(params![limit.clamp(1, 200), offset.max(0)], map_task)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(DbError::from)
+}
+
+pub fn get_task_detail(conn: &Connection, id: &str) -> DbResult<Option<AnalysisTaskDetail>> {
+    let Some(task) = get_task(conn, id)? else {
+        return Ok(None);
+    };
+    let mut input_stmt = conn.prepare(
+        "SELECT id, task_id, source_kind, source_id, source_version, checksum,
+                role, snapshot_json, created_at
+         FROM task_inputs WHERE task_id = ?1 ORDER BY created_at, id",
+    )?;
+    let inputs = input_stmt
+        .query_map([id], |row| {
+            Ok(TaskInputRecord {
+                id: row.get("id")?,
+                task_id: row.get("task_id")?,
+                source_kind: row.get("source_kind")?,
+                source_id: row.get("source_id")?,
+                source_version: row.get("source_version")?,
+                checksum: row.get("checksum")?,
+                role: row.get("role")?,
+                snapshot_json: row.get("snapshot_json")?,
+                created_at: row.get("created_at")?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut artifact_stmt = conn.prepare(
+        "SELECT id, task_id, sample_id, kind, summary_json, evidence_json, created_at
+         FROM analysis_artifacts
+         WHERE task_id = ?1 AND deleted_at IS NULL
+         ORDER BY created_at, id",
+    )?;
+    let artifacts = artifact_stmt
+        .query_map([id], |row| {
+            Ok(AnalysisArtifactRecord {
+                id: row.get("id")?,
+                task_id: row.get("task_id")?,
+                sample_id: row.get("sample_id")?,
+                kind: row.get("kind")?,
+                summary_json: row.get("summary_json")?,
+                evidence_json: row.get("evidence_json")?,
+                created_at: row.get("created_at")?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    let source_batch = conn
+        .query_row(
+            "SELECT b.id, b.name
+             FROM task_inputs i JOIN data_assets a ON a.id = i.source_id
+             JOIN data_batches b ON b.id = a.batch_id
+             WHERE i.task_id = ?1 AND i.source_kind = 'asset'
+             ORDER BY i.created_at, i.id LIMIT 1",
+            [id],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+        )
+        .optional()?;
+    let (source_batch_id, source_batch_name) = source_batch
+        .map(|(batch_id, batch_name)| (Some(batch_id), Some(batch_name)))
+        .unwrap_or((None, None));
+    Ok(Some(AnalysisTaskDetail {
+        task,
+        inputs,
+        artifacts,
+        source_batch_id,
+        source_batch_name,
+    }))
 }
 
 fn map_task(row: &rusqlite::Row<'_>) -> rusqlite::Result<AnalysisTaskRecord> {
@@ -208,6 +303,10 @@ fn map_task(row: &rusqlite::Row<'_>) -> rusqlite::Result<AnalysisTaskRecord> {
         rerun_of: row.get("rerun_of")?,
         bound_sequence_id: row.get("bound_sequence_id")?,
         input_count: row.get("input_count")?,
+        artifact_count: row.get("artifact_count")?,
+        source_batch_id: row.get("source_batch_id")?,
+        source_batch_name: row.get("source_batch_name")?,
+        latest_verdict: row.get("latest_verdict")?,
         created_at: row.get("created_at")?,
         started_at: row.get("started_at")?,
         finished_at: row.get("finished_at")?,
@@ -335,7 +434,7 @@ mod tests {
         let asset = assets::register_asset(
             &mut conn,
             RegisterDataAssetInput {
-                batch_id: batch.id,
+                batch_id: batch.id.clone(),
                 kind: "raw_read".into(),
                 format: "ab1".into(),
                 original_name: "read.ab1".into(),
@@ -356,9 +455,9 @@ mod tests {
                 bound_sequence_id: None,
                 inputs: vec![TaskInputDraft {
                     source_kind: "asset".into(),
-                    source_id: asset.id,
+                    source_id: asset.id.clone(),
                     source_version: None,
-                    checksum: asset.checksum,
+                    checksum: asset.checksum.clone(),
                     role: "read".into(),
                     snapshot_json: "{\"name\":\"read.ab1\"}".into(),
                 }],
@@ -396,6 +495,18 @@ mod tests {
         assert_eq!(artifact_count, 1);
         update_task_status(&conn, &task.id, "done", None).unwrap();
         assert_eq!(get_task(&conn, &task.id).unwrap().unwrap().status, "done");
+        let detail = get_task_detail(&conn, &task.id).unwrap().unwrap();
+        assert_eq!(detail.task.status, "done");
+        assert_eq!(detail.inputs.len(), 1);
+        assert_eq!(detail.inputs[0].source_id, asset.id);
+        assert_eq!(detail.artifacts.len(), 1);
+        assert_eq!(detail.source_batch_id.as_deref(), Some(batch.id.as_str()));
+        assert_eq!(detail.source_batch_name.as_deref(), Some("Run"));
+        let listed = list_tasks(&conn, 200, 0).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].artifact_count, 1);
+        assert_eq!(listed[0].source_batch_name.as_deref(), Some("Run"));
+        assert_eq!(listed[0].latest_verdict.as_deref(), Some("PASS"));
     }
 
     #[test]

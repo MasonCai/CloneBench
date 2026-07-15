@@ -331,10 +331,38 @@ pub struct AnalysisTaskRecord {
     pub rerun_of: Option<String>,
     pub bound_sequence_id: Option<String>,
     pub input_count: i64,
+    pub artifact_count: i64,
+    pub source_batch_id: Option<String>,
+    pub source_batch_name: Option<String>,
+    pub latest_verdict: Option<String>,
     pub created_at: String,
     pub started_at: Option<String>,
     pub finished_at: Option<String>,
     pub error_code: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskInputRecord {
+    pub id: String,
+    pub task_id: String,
+    pub source_kind: String,
+    pub source_id: String,
+    pub source_version: Option<i64>,
+    pub checksum: String,
+    pub role: String,
+    pub snapshot_json: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisTaskDetail {
+    pub task: AnalysisTaskRecord,
+    pub inputs: Vec<TaskInputRecord>,
+    pub artifacts: Vec<AnalysisArtifactRecord>,
+    pub source_batch_id: Option<String>,
+    pub source_batch_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

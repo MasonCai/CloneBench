@@ -94,6 +94,7 @@ fn main() {
             commands::data_drive::data_read_asset,
             commands::data_drive::data_create_analysis_task,
             commands::data_drive::data_list_analysis_tasks,
+            commands::data_drive::data_get_analysis_task,
             commands::data_drive::data_update_analysis_task_status,
             commands::data_drive::data_create_analysis_artifact,
             commands::data_drive::data_storage_stats,

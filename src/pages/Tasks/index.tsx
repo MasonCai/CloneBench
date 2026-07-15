@@ -15,6 +15,10 @@ import {
 } from "@/features/sequencing/ui/evidenceDisplay.js";
 import { langFormat } from "@/lang";
 import {
+  type AnalysisTaskRecord,
+  dataDriveClient,
+} from "@/services/tauri/dataDriveClient";
+import {
   isTauri,
   type LatestVerificationStatus,
   libraryClient,
@@ -23,17 +27,19 @@ import {
   type VerificationRecordSummary,
 } from "@/services/tauri/libraryClient";
 
+import ManagedTasksPanel from "./ManagedTasksPanel";
 import VerificationRecordDetail from "./VerificationRecordDetail";
 
-// The Tasks workspace is the app-level home for analysis runs and their
-// evidence — today that means sequencing verification records, which already
-// persist bound to a sequence + version (see docs/DATA_TASKS_TOOLS_IA.md §6).
-// It aggregates what the library already stores (no new backend command): the
-// latest verification per sequence for the master list, then that sequence's
-// full run history on demand. Only the desktop runtime has a local library, so
-// the browser preview shows an honest desktop-only state instead of a mock.
+// The Tasks workspace separates durable managed runs (immutable asset/sequence
+// inputs plus sample-scoped artifacts) from older saved sequence evidence.
+// Both remain local and auditable; the second mode preserves the existing
+// sequence/version history contract from docs/DATA_TASKS_TOOLS_IA.md §6.
 
-type TasksProps = { history: { push: (path: string) => void } };
+type TasksProps = {
+  history: { push: (path: string) => void };
+  location?: { search?: string };
+};
+type TaskMode = "managed" | "saved";
 type VerdictFilter = "all" | "PASS" | "FAIL" | "WARN" | "BLOCKED";
 type TimeFilter = "all" | "day" | "week" | "month";
 type MethodFilter = "all" | "sanger" | "short_read" | "long_read" | "unknown";
@@ -67,8 +73,17 @@ const taskMethodKey = (method: string | null): string =>
 const formatWhen = (value: string | null): string =>
   value ? value.replace("T", " ").slice(0, 16) : "—";
 
-const Tasks = ({ history }: TasksProps) => {
+const Tasks = ({ history, location }: TasksProps) => {
   const desktopRuntime = isTauri();
+  const initialTaskId = useMemo(
+    () => new URLSearchParams(location?.search ?? "").get("taskId"),
+    [location?.search],
+  );
+  const [activeMode, setActiveMode] = useState<TaskMode>("managed");
+  const [managedTasks, setManagedTasks] = useState<AnalysisTaskRecord[]>([]);
+  const [managedLoading, setManagedLoading] = useState(desktopRuntime);
+  const [managedHasMore, setManagedHasMore] = useState(false);
+  const [managedLoadingMore, setManagedLoadingMore] = useState(false);
   const [loading, setLoading] = useState(desktopRuntime);
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [query, setQuery] = useState("");
@@ -84,6 +99,33 @@ const Tasks = ({ history }: TasksProps) => {
   );
   const [recordLoading, setRecordLoading] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialTaskId) setActiveMode("managed");
+  }, [initialTaskId]);
+
+  useEffect(() => {
+    if (!desktopRuntime) return undefined;
+    let cancelled = false;
+    setManagedLoading(true);
+    void dataDriveClient
+      .listTasks(200, 0)
+      .then((tasks) => {
+        if (!cancelled) {
+          setManagedTasks(tasks);
+          setManagedHasMore(tasks.length === 200);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setManagedTasks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setManagedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [desktopRuntime]);
 
   useEffect(() => {
     if (!desktopRuntime) return undefined;
@@ -215,6 +257,29 @@ const Tasks = ({ history }: TasksProps) => {
             {langFormat("sequencingResults.localOnly")}
           </Tag>
         </header>
+        <nav
+          className="ibf-tasks__mode-tabs"
+          aria-label={langFormat("tasksPage.mode.label")}
+        >
+          {(["managed", "saved"] as TaskMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={activeMode === mode ? "is-active" : ""}
+              aria-current={activeMode === mode ? "page" : undefined}
+              onClick={() => setActiveMode(mode)}
+            >
+              <Icon
+                icon={mode === "managed" ? "history" : "confirm"}
+                size={14}
+              />
+              <span>{langFormat(`tasksPage.mode.${mode}`)}</span>
+              <small>
+                {mode === "managed" ? managedTasks.length : rows.length}
+              </small>
+            </button>
+          ))}
+        </nav>
         {body}
       </div>
     </div>
@@ -231,6 +296,34 @@ const Tasks = ({ history }: TasksProps) => {
           <p>{langFormat("tasksPage.desktopOnly.body")}</p>
         </div>
       </div>,
+    );
+  }
+
+  if (activeMode === "managed") {
+    return shell(
+      <ManagedTasksPanel
+        history={history}
+        hasMore={managedHasMore}
+        initialTaskId={initialTaskId}
+        loading={managedLoading}
+        loadingMore={managedLoadingMore}
+        onLoadMore={() => {
+          setManagedLoadingMore(true);
+          void dataDriveClient
+            .listTasks(200, managedTasks.length)
+            .then((tasks) => {
+              setManagedTasks((current) => [...current, ...tasks]);
+              setManagedHasMore(tasks.length === 200);
+            })
+            .catch(() =>
+              window.toastr?.error?.(
+                langFormat("tasksPage.managed.loadFailed"),
+              ),
+            )
+            .finally(() => setManagedLoadingMore(false));
+        }}
+        tasks={managedTasks}
+      />,
     );
   }
 

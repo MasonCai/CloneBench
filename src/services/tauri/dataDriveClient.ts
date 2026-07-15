@@ -113,6 +113,10 @@ export type AnalysisTaskRecord = {
   rerunOf: string | null;
   boundSequenceId: string | null;
   inputCount: number;
+  artifactCount: number;
+  sourceBatchId: string | null;
+  sourceBatchName: string | null;
+  latestVerdict: string | null;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
@@ -127,6 +131,26 @@ export type AnalysisArtifactRecord = {
   summaryJson: string;
   evidenceJson: string;
   createdAt: string;
+};
+
+export type TaskInputRecord = {
+  id: string;
+  taskId: string;
+  sourceKind: "asset" | "sequence";
+  sourceId: string;
+  sourceVersion: number | null;
+  checksum: string;
+  role: string;
+  snapshotJson: string;
+  createdAt: string;
+};
+
+export type AnalysisTaskDetail = {
+  task: AnalysisTaskRecord;
+  inputs: TaskInputRecord[];
+  artifacts: AnalysisArtifactRecord[];
+  sourceBatchId: string | null;
+  sourceBatchName: string | null;
 };
 
 export type ObjectStoreStats = {
@@ -226,6 +250,8 @@ export const dataDriveClient = {
       limit,
       offset,
     }),
+  getTask: (id: string) =>
+    invoke<AnalysisTaskDetail>("data_get_analysis_task", { id }),
   updateTaskStatus: (
     id: string,
     status: AnalysisTaskRecord["status"],

@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager, State};
 
 use super::AppState;
 use crate::db::models::{
-    AnalysisArtifactRecord, AnalysisTaskRecord, CreateAnalysisArtifactInput,
+    AnalysisArtifactRecord, AnalysisTaskDetail, AnalysisTaskRecord, CreateAnalysisArtifactInput,
     CreateAnalysisTaskInput, CreateDataBatchInput, DataAssetRecord, DataBatchSummary,
     ListDataBatchesQuery, ManagedAssetContent, SampleRecord, TagRecord, UpdateDataBatchPatch,
 };
@@ -199,6 +199,15 @@ pub fn data_list_analysis_tasks(
 ) -> DbResult<Vec<AnalysisTaskRecord>> {
     let conn = state.lock()?;
     db::tasks::list_tasks(&conn, limit.unwrap_or(100), offset.unwrap_or(0))
+}
+
+#[tauri::command]
+pub fn data_get_analysis_task(
+    state: State<'_, AppState>,
+    id: String,
+) -> DbResult<AnalysisTaskDetail> {
+    let conn = state.lock()?;
+    db::tasks::get_task_detail(&conn, &id)?.ok_or_else(|| DbError::NotFound(format!("task {id}")))
 }
 
 #[tauri::command]

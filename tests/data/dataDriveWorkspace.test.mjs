@@ -40,6 +40,7 @@ test("desktop data client exposes managed imports, tags, tasks, protection, and 
     "data_purge_batches",
     "data_verify_asset",
     "data_create_analysis_task",
+    "data_get_analysis_task",
     "data_create_analysis_artifact",
     "data_read_asset",
     "data_storage_stats",

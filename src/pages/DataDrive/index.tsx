@@ -57,6 +57,9 @@ const smartViewFromSearch = (search = ""): DataSmartView => {
   return value && DATA_SMART_VIEWS.has(value) ? value : "all";
 };
 
+const batchIdFromSearch = (search = ""): string | null =>
+  new URLSearchParams(search).get("batchId");
+
 const DataDrive = ({ history, location }: DataDriveProps) => {
   const desktop = isTauri();
   const [batches, setBatches] = useState<DataBatchSummary[]>([]);
@@ -93,6 +96,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   const [backingUp, setBackingUp] = useState(false);
   const [backupProgress, setBackupProgress] =
     useState<FullBackupProgress | null>(null);
+  const openedBatchLink = useRef<string | null>(null);
 
   const filters = useMemo<ListDataBatchesQuery>(
     () => ({
@@ -116,6 +120,12 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     const next = smartViewFromSearch(location?.search);
     setSmartView(next);
     setRecycleBin(false);
+    if (batchIdFromSearch(location?.search)) {
+      setFolderScope("all");
+      setMethod("all");
+      setQuery("");
+      setTag("");
+    }
   }, [location?.search]);
 
   // Monotonic token so a slow in-flight list (e.g. FTS over a large library)
@@ -203,6 +213,39 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setError(cause instanceof Error ? cause.message : String(cause)),
     );
   }, [refreshReferenceData]);
+
+  useEffect(() => {
+    const requestedId = batchIdFromSearch(location?.search);
+    if (
+      !desktop ||
+      loading ||
+      !requestedId ||
+      openedBatchLink.current === requestedId
+    ) {
+      return undefined;
+    }
+    let cancelled = false;
+    void dataDriveClient
+      .listBatches({ limit: 1, query: requestedId })
+      .then((rows) => {
+        if (cancelled || !rows[0]) return;
+        const requested = rows[0];
+        openedBatchLink.current = requested.id;
+        setBatches((current) =>
+          current.some((batch) => batch.id === requested.id)
+            ? current
+            : [requested, ...current],
+        );
+        setSelectedId(requested.id);
+      })
+      .catch((cause) => {
+        if (!cancelled)
+          setError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [desktop, loading, location?.search]);
 
   useEffect(() => {
     if (!batches.some((batch) => batch.id === selectedId)) {

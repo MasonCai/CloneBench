@@ -46,6 +46,51 @@
   color: var(--ibf-muted);
 }
 
+.ibf-tasks__mode-tabs {
+  min-height: 42px;
+  display: flex;
+  align-items: end;
+  gap: 18px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ibf-border);
+  background: var(--ibf-surface);
+}
+
+.ibf-tasks__mode-tabs button {
+  min-height: 41px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ibf-muted);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.ibf-tasks__mode-tabs button:hover,
+.ibf-tasks__mode-tabs button.is-active {
+  color: var(--ibf-ink);
+}
+
+.ibf-tasks__mode-tabs button.is-active {
+  border-bottom-color: var(--ibf-accent);
+  font-weight: 650;
+}
+
+.ibf-tasks__mode-tabs small {
+  min-width: 19px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  color: var(--ibf-muted);
+  background: var(--ibf-canvas);
+  font-size: 9px;
+  text-align: center;
+}
+
 /* Empty / desktop-only / loading states share one centered column. */
 .ibf-tasks__empty {
   flex: 1 1 auto;
@@ -204,6 +249,24 @@
   font-weight: 550;
 }
 
+.ibf-tasks__managed-source {
+  min-width: 0;
+}
+
+.ibf-tasks__managed-source strong,
+.ibf-tasks__managed-source small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-tasks__managed-source small {
+  margin-top: 2px;
+  color: var(--ibf-muted);
+  font-size: 10px;
+}
+
 .ibf-tasks__type {
   flex: 0 0 auto;
   font-size: 10.5px;
@@ -291,6 +354,128 @@
   text-transform: uppercase;
   letter-spacing: 0.02em;
   color: var(--ibf-muted);
+}
+
+.ibf-tasks__managed-facts,
+.ibf-tasks__artifact-card dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+}
+
+.ibf-tasks__managed-facts > div,
+.ibf-tasks__artifact-card dl > div {
+  min-width: 0;
+  padding: 8px;
+  border-right: 1px solid var(--ibf-border);
+}
+
+.ibf-tasks__managed-facts > div:last-child,
+.ibf-tasks__artifact-card dl > div:last-child {
+  border-right: 0;
+}
+
+.ibf-tasks__managed-facts dt,
+.ibf-tasks__artifact-card dt {
+  color: var(--ibf-muted);
+  font-size: 9px;
+}
+
+.ibf-tasks__managed-facts dd,
+.ibf-tasks__artifact-card dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ibf-tasks__managed-rerun,
+.ibf-tasks__managed-privacy {
+  margin: 0;
+  color: var(--ibf-muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.ibf-tasks__managed-inputs,
+.ibf-tasks__artifact-list {
+  display: grid;
+  gap: 7px;
+}
+
+.ibf-tasks__managed-input {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-canvas);
+}
+
+.ibf-tasks__managed-file-icon {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
+}
+
+.ibf-tasks__managed-input strong,
+.ibf-tasks__managed-input small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-tasks__managed-input strong {
+  font-size: 11px;
+}
+
+.ibf-tasks__managed-input small,
+.ibf-tasks__managed-input code {
+  color: var(--ibf-muted);
+  font-size: 9px;
+}
+
+.ibf-tasks__artifact-card {
+  padding: 9px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-canvas);
+}
+
+.ibf-tasks__artifact-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.ibf-tasks__artifact-card > small {
+  display: block;
+  margin-top: 7px;
+  color: var(--ibf-muted);
+  font-size: 9px;
+}
+
+.ibf-tasks__managed-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ibf-canvas);
 }
 
 .ibf-tasks__history {

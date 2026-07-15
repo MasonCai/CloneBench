@@ -40,6 +40,26 @@ test("saved task detail uses redacted evidence payloads, not raw sequence fields
   assert.match(detail, /tasksPage\.record\.method/);
 });
 
+test("Tasks exposes managed runs, frozen inputs, artifacts, and deep links", async () => {
+  const [page, panel, client, dataPage] = await Promise.all([
+    read("../../src/pages/Tasks/index.tsx"),
+    read("../../src/pages/Tasks/ManagedTasksPanel.tsx"),
+    read("../../src/services/tauri/dataDriveClient.ts"),
+    read("../../src/pages/DataDrive/index.tsx"),
+  ]);
+  assert.match(page, /\.listTasks\(200, 0\)/);
+  assert.match(page, /\.listTasks\(200, managedTasks\.length\)/);
+  assert.match(page, /<ManagedTasksPanel/);
+  assert.match(page, /initialTaskId/);
+  assert.match(panel, /dataDriveClient[\s\S]*\.getTask\(selectedId\)/);
+  assert.match(panel, /detail\.inputs\.map/);
+  assert.match(panel, /detail\.artifacts\.map/);
+  assert.match(panel, /tasksPage\.managed\.privacy/);
+  assert.doesNotMatch(panel, /evidence\.(sequence|rawReads|alignment)/);
+  assert.match(client, /data_get_analysis_task/);
+  assert.match(dataPage, /batchIdFromSearch/);
+});
+
 test("saved task detail copy is bilingual", () => {
   const keys = [
     "tasksPage.record.loading",
@@ -69,6 +89,13 @@ test("saved task detail copy is bilingual", () => {
     "tasksPage.method.unknown",
     "tasksPage.displayCount",
     "tasksPage.record.method",
+    "tasksPage.mode.managed",
+    "tasksPage.mode.saved",
+    "tasksPage.managed.loadMore",
+    "tasksPage.managed.status.running",
+    "tasksPage.managed.inputSnapshots",
+    "tasksPage.managed.artifacts",
+    "tasksPage.managed.privacy",
   ];
 
   for (const key of keys) {
