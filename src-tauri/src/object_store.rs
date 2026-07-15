@@ -67,6 +67,16 @@ pub fn store_file_controlled(
     mut should_cancel: impl FnMut() -> bool,
     mut on_progress: impl FnMut(u64),
 ) -> DbResult<ManagedObject> {
+    store_file_controlled_inner(app_data, source, &mut should_cancel, &mut on_progress, None)
+}
+
+fn store_file_controlled_inner(
+    app_data: &Path,
+    source: &Path,
+    should_cancel: &mut impl FnMut() -> bool,
+    on_progress: &mut impl FnMut(u64),
+    write_failure_after: Option<u64>,
+) -> DbResult<ManagedObject> {
     let metadata = fs::symlink_metadata(source).map_err(|error| io_error("read source", error))?;
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Err(DbError::Validation(
@@ -87,8 +97,9 @@ pub fn store_file_controlled(
         source_file,
         staging_file,
         &staging_path,
-        &mut should_cancel,
-        &mut on_progress,
+        should_cancel,
+        on_progress,
+        write_failure_after,
     );
     let (checksum, byte_size) = match result {
         Ok(value) => value,
@@ -163,6 +174,7 @@ fn stream_to_staging(
     staging_path: &Path,
     should_cancel: &mut impl FnMut() -> bool,
     on_progress: &mut impl FnMut(u64),
+    write_failure_after: Option<u64>,
 ) -> DbResult<(String, i64)> {
     let mut reader = BufReader::with_capacity(BUFFER_BYTES, source);
     let mut writer = BufWriter::with_capacity(BUFFER_BYTES, staging);
@@ -179,13 +191,19 @@ fn stream_to_staging(
         if read == 0 {
             break;
         }
+        let next_total = total
+            .checked_add(read as u64)
+            .ok_or_else(|| DbError::Validation("file is too large".into()))?;
+        if write_failure_after.is_some_and(|limit| next_total > limit) {
+            return Err(DbError::Io(
+                "write staging: No space left on device (simulated)".into(),
+            ));
+        }
         writer
             .write_all(&buffer[..read])
             .map_err(|error| io_error("write staging", error))?;
         hasher.update(&buffer[..read]);
-        total = total
-            .checked_add(read as u64)
-            .ok_or_else(|| DbError::Validation("file is too large".into()))?;
+        total = next_total;
         on_progress(total);
     }
     writer
@@ -377,6 +395,27 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(error, DbError::Conflict(_)));
+        let store_stats = stats(&dir).unwrap();
+        assert_eq!(store_stats.object_count, 0);
+        assert_eq!(store_stats.staging_count, 0);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn storage_full_removes_staging_and_never_commits_an_object() {
+        let dir = temp_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("large.fastq");
+        fs::write(&source, vec![b'A'; BUFFER_BYTES * 3]).unwrap();
+        let error = store_file_controlled_inner(
+            &dir,
+            &source,
+            &mut || false,
+            &mut |_| {},
+            Some(BUFFER_BYTES as u64),
+        )
+        .unwrap_err();
+        assert!(matches!(error, DbError::Io(message) if message.contains("No space left")));
         let store_stats = stats(&dir).unwrap();
         assert_eq!(store_stats.object_count, 0);
         assert_eq!(store_stats.staging_count, 0);

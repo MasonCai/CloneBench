@@ -61,6 +61,24 @@ const smartViewFromSearch = (search = ""): DataSmartView => {
 const batchIdFromSearch = (search = ""): string | null =>
   new URLSearchParams(search).get("batchId");
 
+const errorMessage = (cause: unknown): string => {
+  if (cause instanceof Error) return cause.message;
+  if (
+    typeof cause === "object" &&
+    cause !== null &&
+    "message" in cause &&
+    typeof cause.message === "string"
+  ) {
+    return cause.message;
+  }
+  if (typeof cause === "string") return cause;
+  try {
+    return JSON.stringify(cause);
+  } catch {
+    return String(cause);
+  }
+};
+
 const DataDrive = ({ history, location }: DataDriveProps) => {
   const desktop = isTauri();
   const [batches, setBatches] = useState<DataBatchSummary[]>([]);
@@ -157,7 +175,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         setHasMore(rows.length === PAGE_SIZE);
       } catch (cause) {
         if (loadToken.current !== token) return;
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setError(errorMessage(cause));
       } finally {
         if (loadToken.current === token) setLoading(false);
       }
@@ -253,9 +271,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   }, [filters]);
 
   useEffect(() => {
-    void refreshReferenceData().catch((cause) =>
-      setError(cause instanceof Error ? cause.message : String(cause)),
-    );
+    void refreshReferenceData().catch((cause) => setError(errorMessage(cause)));
   }, [refreshReferenceData]);
 
   useEffect(() => {
@@ -283,8 +299,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         setSelectedId(requested.id);
       })
       .catch((cause) => {
-        if (!cancelled)
-          setError(cause instanceof Error ? cause.message : String(cause));
+        if (!cancelled) setError(errorMessage(cause));
       });
     return () => {
       cancelled = true;
@@ -313,8 +328,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         if (!cancelled) setAssets(rows);
       })
       .catch((cause) => {
-        if (!cancelled)
-          setError(cause instanceof Error ? cause.message : String(cause));
+        if (!cancelled) setError(errorMessage(cause));
       })
       .finally(() => {
         if (!cancelled) setLoadingAssets(false);
@@ -424,7 +438,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       await Promise.all([loadBatches(false), refreshReferenceData()]);
       setSelectedId(batch.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setImporting(false);
       setActiveImportSession(null);
@@ -455,7 +469,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setAssets(await dataDriveClient.listAssets(selectedId));
       await Promise.all([loadBatches(false), refreshReferenceData()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setImporting(false);
       setActiveImportSession(null);
@@ -468,7 +482,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     try {
       await dataDriveClient.cancelImport(activeImportSession);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     }
   };
 
@@ -479,7 +493,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setFolderScope(created.id);
       window.toastr?.success?.(langFormat("library.folder.created"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
       throw cause;
     }
   };
@@ -490,7 +504,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       await refreshReferenceData();
       window.toastr?.success?.(langFormat("library.folder.renamed"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
       throw cause;
     }
   };
@@ -509,7 +523,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       await Promise.all([refreshReferenceData(), loadBatches(false)]);
       window.toastr?.success?.(langFormat("library.folder.deleted"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
       throw cause;
     }
   };
@@ -526,7 +540,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         }),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     }
   };
 
@@ -540,7 +554,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         current.map((batch) => (batch.id === updated.id ? updated : batch)),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
       throw cause;
     }
   };
@@ -555,7 +569,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         current.map((batch) => (batch.id === updated.id ? updated : batch)),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     }
   };
 
@@ -568,7 +582,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setSelectedIds([]);
       await loadBatches(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setLoading(false);
     }
@@ -583,7 +597,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setSelectedIds([]);
       await Promise.all([loadBatches(false), refreshReferenceData()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setLoading(false);
     }
@@ -595,7 +609,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setTags((current) => [...current, created]);
       return created;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
       return null;
     }
   };
@@ -608,7 +622,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       setTagOpen(false);
       await loadBatches(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setSavingTags(false);
     }
@@ -620,7 +634,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
       await dataDriveClient.verifyAsset(id);
       window.toastr?.success?.(langFormat("dataDrive.verifyObject.success"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setVerifyingId(null);
     }
@@ -663,7 +677,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         langFormat("dataDrive.backup.success", { path: report.path }),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setBackingUp(false);
       setBackupProgress(null);
@@ -697,7 +711,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         }),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setRestoring(false);
       setRestoreProgress(null);
@@ -740,7 +754,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         }),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setPackageOperation(null);
       setPackageProgress(null);
@@ -775,7 +789,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         }),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setPackageOperation(null);
       setPackageProgress(null);

@@ -23,6 +23,10 @@ test("Data route opens the persistent batch workspace and keeps session import s
   assert.match(workspace, /dataDriveClient\.exportBatchPackage/);
   assert.match(workspace, /dataDriveClient\.importBatchPackage/);
   assert.match(workspace, /data-batch-package-progress/);
+  assert.match(
+    workspace,
+    /const errorMessage[\s\S]*"message" in cause[\s\S]*return cause\.message/,
+  );
   assert.match(workspace, /PAGE_SIZE = 100/);
   assert.match(workspace, /recycleBin/);
   assert.match(workspace, /<DataDriveNavigator/);

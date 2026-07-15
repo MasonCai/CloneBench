@@ -322,3 +322,40 @@ Notes:
 **DEFERRED / 操作边界**
 
 - 原生 UI 的有效备份 Restore 会覆盖当前隔离库并删除备份后创建的重复记录，属于需要操作时确认的破坏性动作，本轮未点击；同一恢复路径的 Rust 有效恢复测试已通过。
+
+### Run 2026-07-15 — Phase 3 isolated managed-data lifecycle smoke
+
+- Date: 2026-07-15
+- Commit: `260c12b` + 本次错误展示与存储耗尽回归修复
+- Platform: macOS (arm64)；isolated unsigned release `.app` + Computer Use
+- Tester: 自动化（Codex，隔离 Tauri bundle id + 原生窗口交互 + Rust 故障注入）
+- Result: **PASS**（托管导入、长文件取消、完整备份/恢复、恢复前快照、强杀重启持久化）
+
+**隔离边界**
+
+- 使用 bundle id `com.ibioflow.smokephase3` 与产品名 `CloneBench Phase 3 Smoke`；数据仅写入
+  `Application Support/com.ibioflow.smokephase3`，未读取或修改正式 `com.ibioflow.app` 用户库。
+- 输入为仓库合成 `clean.ab1` 和 2 GB 稀疏 FASTQ 取消夹具；没有使用用户序列。完整备份写入单独的
+  `Documents/CloneBench Phase 3 Backups` 目录。
+
+**PASS（已实测）**
+
+- 原生“导入批次”选择合成 AB1 后，数据页显示 1 个批次、1 个托管对象、6.7 KB 对象空间和 0 个
+  staging 文件；批次详情识别文件为 `AB1 · Raw read`。
+- 创建完整数据备份后，重复导入同一 AB1 形成第二个批次且复用既有对象；恢复备份后批次从 2 个回到
+  1 个，对象仍可读，并在隔离数据目录下生成包含数据库与对象的恢复前完整快照。
+- 终止应用进程并以相同 bundle id 重启；恢复后的批次、托管文件和对象统计保持不变。
+- 导入 2 GB 稀疏 FASTQ 时点击“取消导入”；结果批次标记为 `Incomplete`，0 文件、0 B，界面明确提示
+  已取消，存储统计保持 1 个对象且 staging 文件为 0。
+- 为避免故意填满用户仅剩约 20 GiB 的磁盘，磁盘满场景使用 Rust 受控 ENOSPC 故障注入：写入在首个
+  1 MiB 块后失败，断言返回 I/O 错误、staging 清零且对象目录没有新增提交。
+
+**发现并修复**
+
+- 原生恢复选择了不含 manifest 的父目录时，Tauri 的结构化错误曾显示为 `[object Object]`；数据页现
+  优先提取 `{ kind, message }` 的 `message`，所有数据网盘操作共用同一错误规范化路径。
+- 新增磁盘写失败回归测试，与既有取消测试共同覆盖“失败不留下 staging、不提交半对象”的安全边界。
+
+**仍属平台发布验证**
+
+- Windows 原生文件选择器、路径权限与可视化启动仍待 Windows 实机；不影响本次 macOS 本地数据闭环。
