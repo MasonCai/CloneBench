@@ -313,7 +313,7 @@
 .ibf-library__tasks {
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -889,12 +889,6 @@
   }
 
   .ibf-library__recent-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container ibf-library (max-width: 620px) {
-  .ibf-library__tasks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

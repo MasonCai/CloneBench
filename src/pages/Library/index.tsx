@@ -608,15 +608,12 @@ const Library = (props: LibraryProps) => {
       />
     </>
   );
+  // "New construct" lives once, in the persistent rail Quick Actions (visible on
+  // every page and while scrolling the grid). The library hero keeps only the
+  // actions the rail does not cover: batch import into the library, and running
+  // tools scoped to the focused map. Keeping them non-primary leaves a single
+  // primary per view (the rail's New construct).
   const workbenchTasks: WorkbenchTask[] = [
-    {
-      id: "new",
-      icon: "plus",
-      titleKey: "library.workbench.new",
-      detailKey: "library.workbench.newDetail",
-      primary: true,
-      onClick: () => open("new"),
-    },
     {
       id: "import",
       icon: "import",
