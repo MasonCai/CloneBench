@@ -11,9 +11,10 @@
 .ibf-data-drive__header {
   min-height: 76px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px 20px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--ibf-palette-border);
   background: var(--ibf-palette-surface);
@@ -134,6 +135,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* The action cluster wraps to a second line instead of shrinking its items,
+   so the "Local only" tag never truncates to "Local o…". */
+.ibf-data-drive__header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ibf-data-drive__header-actions > .bp3-tag,
+.ibf-data-drive__header-actions > .bp5-tag {
+  flex: none;
 }
 
 .ibf-data-drive__desktop-note,
