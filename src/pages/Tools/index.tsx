@@ -1,6 +1,6 @@
 import "./style.css";
 
-import { Button, Icon, InputGroup } from "@blueprintjs/core";
+import { Button, Icon, type IconName, InputGroup } from "@blueprintjs/core";
 import {
   type ChangeEvent,
   type ReactNode,
@@ -97,15 +97,18 @@ const documentFromRecord = (record: SequenceRecord): SourceDocument => ({
   version: record.version,
 });
 
-const SECTION_CODES: Record<string, string> = {
-  analyze: "ANA",
-  enzymes: "ENZ",
-  primers: "PCR",
-  clone: "CLN",
-  verify: "SEQ",
-  compare: "CMP",
-  convert: "FMT",
-  calculators: "CAL",
+// Category glyphs. Icons read faster than 3-letter codes (ANA/CMP/FMT were
+// opaque), and reuse the Library's vocabulary where it overlaps (git-branch =
+// clone, lab-test = primers) so the two surfaces feel like one product.
+const SECTION_ICONS: Record<string, IconName> = {
+  analyze: "chart",
+  enzymes: "cut",
+  primers: "lab-test",
+  clone: "git-branch",
+  verify: "confirm",
+  compare: "comparison",
+  convert: "exchange",
+  calculators: "calculator",
 };
 const WORKFLOW_IDS = new Set([
   "analyze",
@@ -213,7 +216,7 @@ const ToolCard = ({
     >
       <div className="ibf-tools-page__card-top">
         <span className="ibf-tools-page__icon" aria-hidden="true">
-          {SECTION_CODES[tool.section] ?? "TOOL"}
+          <Icon icon={SECTION_ICONS[tool.section] ?? "cog"} size={16} />
         </span>
         <h3>{toolLabel(tool)}</h3>
       </div>
@@ -527,7 +530,7 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
               onClick={() => setActiveSection("all")}
             >
               <span className="ibf-tools-page__section-code" aria-hidden="true">
-                ALL
+                <Icon icon="grid-view" size={15} />
               </span>
               <span>{langFormat("toolsPage.all")}</span>
               <strong>{allTools.length}</strong>
@@ -545,7 +548,7 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                   className="ibf-tools-page__section-code"
                   aria-hidden="true"
                 >
-                  {SECTION_CODES[section.id] ?? "—"}
+                  <Icon icon={SECTION_ICONS[section.id] ?? "cog"} size={15} />
                 </span>
                 <span>{langFormat(`tools.section.${section.id}`)}</span>
                 <strong>{section.tools.length}</strong>
@@ -581,7 +584,7 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                           className="ibf-tools-page__group-code"
                           aria-hidden="true"
                         >
-                          {SECTION_CODES[section.id] ?? "—"}
+                          <Icon icon={SECTION_ICONS[section.id] ?? "cog"} size={15} />
                         </span>
                         <h2>{langFormat(`tools.section.${section.id}`)}</h2>
                         <span>{section.tools.length}</span>
