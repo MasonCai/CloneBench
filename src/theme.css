@@ -9,26 +9,27 @@
    ========================================================================== */
 
 :root {
-  /* CloneBench titanium-indigo palette. Cool silver chrome creates hierarchy
-     without tinting scientific content; restrained indigo is reserved for
-     navigation, selection, focus, and primary actions. */
-  --ibf-palette-accent: #3d5a9a;
-  --ibf-palette-accent-hover: #31497f;
-  --ibf-palette-accent-fill: #3d5a9a;
-  --ibf-palette-accent-fill-hover: #31497f;
-  --ibf-palette-accent-soft: #e9edf8;
-  --ibf-palette-ink: #20263a;
-  --ibf-palette-muted: #6a7085;
-  --ibf-palette-faint: #8c92a5;
-  --ibf-palette-border: #d9dde8;
-  --ibf-palette-border-soft: #e9ebf1;
+  /* CloneBench "lab-instrument" palette. Cool near-white chrome keeps
+     scientific content untinted; a crisp electric blue (with a cyan feature
+     accent) is reserved for navigation, selection, focus, and primary actions
+     — carries the tech read without going neon. */
+  --ibf-palette-accent: #2c62ea;
+  --ibf-palette-accent-hover: #2350cc;
+  --ibf-palette-accent-fill: #2757e0;
+  --ibf-palette-accent-fill-hover: #2049c6;
+  --ibf-palette-accent-soft: #e8eefe;
+  --ibf-palette-ink: #171e30;
+  --ibf-palette-muted: #626e88;
+  --ibf-palette-faint: #8b93a8;
+  --ibf-palette-border: #d5dbe9;
+  --ibf-palette-border-soft: #e7eaf2;
   --ibf-palette-surface: #ffffff;
-  --ibf-palette-surface-raised: #f8f9fc;
-  --ibf-palette-canvas: #f3f4f8;
-  --ibf-palette-rail: #f6f7fa;
-  --ibf-brand-feature: #6d8bd0;
-  --ibf-topology-linear: #7182a6;
-  --ibf-topology-linear-soft: #edf0f7;
+  --ibf-palette-surface-raised: #f5f8fd;
+  --ibf-palette-canvas: #eef1f8;
+  --ibf-palette-rail: #f1f5fc;
+  --ibf-brand-feature: #16b1d4;
+  --ibf-topology-linear: #6a7ca4;
+  --ibf-topology-linear-soft: #e9eef8;
 
   --ibf-accent: var(--ibf-palette-accent);
   --ibf-accent-hover: var(--ibf-palette-accent-hover);
@@ -60,23 +61,23 @@
   --ibf-neutral-soft: #eef1f5;
 }
 .bp3-dark {
-  --ibf-palette-accent: #68c3e4;
-  --ibf-palette-accent-hover: #8bd3ed;
-  --ibf-palette-accent-fill: #14779d;
-  --ibf-palette-accent-fill-hover: #166f92;
-  --ibf-palette-accent-soft: #183847;
-  --ibf-palette-ink: #edf3f7;
-  --ibf-palette-muted: #a7b4bf;
-  --ibf-palette-faint: #7f8e9b;
-  --ibf-palette-border: #344451;
-  --ibf-palette-border-soft: #293743;
-  --ibf-palette-surface: #18232d;
-  --ibf-palette-surface-raised: #202c37;
-  --ibf-palette-canvas: #101820;
-  --ibf-palette-rail: #141e27;
-  --ibf-brand-feature: #80cee8;
-  --ibf-topology-linear: #93b2c4;
-  --ibf-topology-linear-soft: #263844;
+  --ibf-palette-accent: #4fd2ff;
+  --ibf-palette-accent-hover: #82e2ff;
+  --ibf-palette-accent-fill: #0f7ab5;
+  --ibf-palette-accent-fill-hover: #1691cf;
+  --ibf-palette-accent-soft: #0e3049;
+  --ibf-palette-ink: #e8f1f9;
+  --ibf-palette-muted: #9db0c1;
+  --ibf-palette-faint: #728799;
+  --ibf-palette-border: #293a4c;
+  --ibf-palette-border-soft: #1f2c3a;
+  --ibf-palette-surface: #121a26;
+  --ibf-palette-surface-raised: #192432;
+  --ibf-palette-canvas: #090e17;
+  --ibf-palette-rail: #0b111c;
+  --ibf-brand-feature: #5cd9f2;
+  --ibf-topology-linear: #8db0c8;
+  --ibf-topology-linear-soft: #20323f;
 
   --ibf-accent: var(--ibf-palette-accent);
   --ibf-accent-hover: var(--ibf-palette-accent-hover);
