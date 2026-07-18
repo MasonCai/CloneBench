@@ -202,24 +202,31 @@ const DataDriveHeader = ({
       </Callout>
     ) : null}
 
-    <section className="ibf-data-drive__overview">
-      <div>
-        <span>{langFormat("dataDrive.overview.batches")}</span>
-        <strong>{batchCount}</strong>
-      </div>
-      <div>
-        <span>{langFormat("dataDrive.overview.objects")}</span>
-        <strong>{stats?.objectCount ?? 0}</strong>
-      </div>
-      <div>
-        <span>{langFormat("dataDrive.overview.storage")}</span>
-        <strong>{formatBytes(stats?.objectBytes ?? 0)}</strong>
-      </div>
-      <div>
-        <span>{langFormat("dataDrive.overview.staging")}</span>
-        <strong>{stats?.stagingCount ?? 0}</strong>
-      </div>
-    </section>
+    {/* Only surface the metrics strip once there is something to summarize —
+       a row of "0 / 0 / 0 B / 0" tiles in the empty/preview state is scaffolding
+       shown as data, and reads as a mechanical dashboard. */}
+    {batchCount > 0 ||
+    (stats?.objectCount ?? 0) > 0 ||
+    (stats?.stagingCount ?? 0) > 0 ? (
+      <section className="ibf-data-drive__overview">
+        <div>
+          <span>{langFormat("dataDrive.overview.batches")}</span>
+          <strong>{batchCount}</strong>
+        </div>
+        <div>
+          <span>{langFormat("dataDrive.overview.objects")}</span>
+          <strong>{stats?.objectCount ?? 0}</strong>
+        </div>
+        <div>
+          <span>{langFormat("dataDrive.overview.storage")}</span>
+          <strong>{formatBytes(stats?.objectBytes ?? 0)}</strong>
+        </div>
+        <div>
+          <span>{langFormat("dataDrive.overview.staging")}</span>
+          <strong>{stats?.stagingCount ?? 0}</strong>
+        </div>
+      </section>
+    ) : null}
   </>
 );
 
