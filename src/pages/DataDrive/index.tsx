@@ -1,6 +1,6 @@
 import "./style.css";
 
-import { Spinner } from "@blueprintjs/core";
+import { Button, Icon, Spinner } from "@blueprintjs/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1030,19 +1030,36 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
             <div className="ibf-data-drive__loading">
               <Spinner size={24} />
             </div>
+          ) : !batches.length ? (
+            // One focused empty state instead of an empty table beside an empty
+            // detail panel — the browser preview and a genuinely empty drive
+            // both land here.
+            <div className="ibf-data-drive__empty">
+              <Icon icon="folder-open" size={30} />
+              <h2>{langFormat("dataDrive.empty.title")}</h2>
+              <p>{langFormat("dataDrive.empty.description")}</p>
+              <Button
+                icon="import"
+                intent="primary"
+                disabled={!desktop}
+                onClick={() => setImportOpen(true)}
+              >
+                {langFormat("dataDrive.import.action")}
+              </Button>
+            </div>
           ) : (
-            <BatchTable
-              batches={batches}
-              hasMore={hasMore}
-              loading={loading}
-              selectedId={selectedId}
-              selectedIds={selectedIds}
-              onLoadMore={() => void loadBatches(true)}
-              onSelect={setSelectedId}
-              onSelectionChange={setSelectedIds}
-            />
-          )}
-          <BatchDetail
+            <>
+              <BatchTable
+                batches={batches}
+                hasMore={hasMore}
+                loading={loading}
+                selectedId={selectedId}
+                selectedIds={selectedIds}
+                onLoadMore={() => void loadBatches(true)}
+                onSelect={setSelectedId}
+                onSelectionChange={setSelectedIds}
+              />
+              <BatchDetail
             assets={
               smartView === "attachments"
                 ? assets.filter((asset) => asset.kind === "attachment")
@@ -1079,7 +1096,9 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
             onEditTags={() => setTagOpen(true)}
             onUnassignSampleAsset={unassignSampleAsset}
             onVerify={(id) => void verifyAsset(id)}
-          />
+              />
+            </>
+          )}
         </div>
       </main>
 

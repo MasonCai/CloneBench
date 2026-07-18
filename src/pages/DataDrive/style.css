@@ -95,6 +95,19 @@
   font-weight: 650;
 }
 
+/* Disclosure control reads as an affordance, not another filter row: fainter,
+   no filled hover. */
+.ibf-data-drive__nav-list > button.ibf-data-drive__nav-more {
+  margin-top: 2px;
+  color: var(--ibf-palette-faint);
+  font-size: 10.5px;
+}
+
+.ibf-data-drive__nav-list > button.ibf-data-drive__nav-more:hover {
+  color: var(--ibf-palette-accent);
+  background: transparent;
+}
+
 .ibf-data-drive__folder-row {
   min-width: 0;
   display: grid;
@@ -660,6 +673,50 @@
   gap: 7px;
   color: var(--ibf-palette-muted);
   text-align: center;
+}
+
+/* Single full-width empty state (replaces the table+detail split when the
+   drive has no batches). */
+.ibf-data-drive__loading,
+.ibf-data-drive__empty {
+  grid-column: 1 / -1;
+}
+
+.ibf-data-drive__empty {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 10px;
+  background: var(--ibf-palette-surface);
+  color: var(--ibf-palette-muted);
+  text-align: center;
+}
+
+.ibf-data-drive__empty h2 {
+  margin: 0;
+  color: var(--ibf-palette-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.ibf-data-drive__empty p {
+  max-width: 360px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ibf-data-drive__empty .bp3-icon {
+  color: var(--ibf-palette-faint);
+}
+
+.ibf-data-drive__empty .bp3-button {
+  margin-top: 4px;
 }
 
 .ibf-data-drive__empty-list strong,

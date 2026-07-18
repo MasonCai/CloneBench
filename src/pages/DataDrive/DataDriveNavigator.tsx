@@ -43,6 +43,9 @@ const SMART_VIEWS: Array<{
   { id: "differences", icon: "changes" },
   { id: "attachments", icon: "paperclip" },
 ];
+// The first few are the everyday views; the rest are triage filters folded
+// behind a disclosure so the rail curates instead of enumerating.
+const PRIMARY_VIEW_COUNT = 4;
 
 const DataDriveNavigator = ({
   desktop,
@@ -62,6 +65,23 @@ const DataDriveNavigator = ({
   >(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const secondaryViews = SMART_VIEWS.slice(PRIMARY_VIEW_COUNT);
+  const secondaryActive = secondaryViews.some((view) => view.id === smartView);
+  const [showMore, setShowMore] = useState(secondaryActive);
+  const viewsExpanded = showMore || secondaryActive;
+
+  const renderView = (view: (typeof SMART_VIEWS)[number]) => (
+    <button
+      key={view.id}
+      type="button"
+      className={!recycleBin && smartView === view.id ? "is-active" : ""}
+      onClick={() => onSmartViewChange(view.id)}
+    >
+      <Icon icon={view.icon} size={13} />
+      <span>{langFormat(`dataDrive.smart.${view.id}`)}</span>
+    </button>
+  );
 
   const beginCreate = () => {
     setDraft("");
@@ -91,17 +111,26 @@ const DataDriveNavigator = ({
         {langFormat("dataDrive.navigator.views")}
       </div>
       <div className="ibf-data-drive__nav-list">
-        {SMART_VIEWS.map((view) => (
-          <button
-            key={view.id}
-            type="button"
-            className={!recycleBin && smartView === view.id ? "is-active" : ""}
-            onClick={() => onSmartViewChange(view.id)}
-          >
-            <Icon icon={view.icon} size={13} />
-            <span>{langFormat(`dataDrive.smart.${view.id}`)}</span>
-          </button>
-        ))}
+        {SMART_VIEWS.slice(0, PRIMARY_VIEW_COUNT).map(renderView)}
+        {viewsExpanded ? secondaryViews.map(renderView) : null}
+        <button
+          type="button"
+          className="ibf-data-drive__nav-more"
+          aria-expanded={viewsExpanded}
+          onClick={() => setShowMore((value) => !value)}
+        >
+          <Icon
+            icon={viewsExpanded ? "chevron-up" : "chevron-down"}
+            size={13}
+          />
+          <span>
+            {langFormat(
+              viewsExpanded
+                ? "dataDrive.navigator.lessViews"
+                : "dataDrive.navigator.moreViews",
+            )}
+          </span>
+        </button>
         <button
           type="button"
           className={recycleBin ? "is-active" : ""}

@@ -2,6 +2,7 @@ import {
   Button,
   Callout,
   Menu,
+  MenuDivider,
   MenuItem,
   Popover,
   Position,
@@ -81,75 +82,6 @@ const DataDriveHeader = ({
         <Tag minimal icon="offline">
           {langFormat("sequencingResults.localOnly")}
         </Tag>
-        <Popover
-          boundary="viewport"
-          minimal
-          position={Position.BOTTOM_RIGHT}
-          content={
-            <Menu>
-              <MenuItem
-                icon="archive"
-                text={langFormat("dataDrive.backup.createAction")}
-                disabled={backingUp || restoring}
-                onClick={onBackup}
-              />
-              <MenuItem
-                icon="history"
-                text={langFormat("dataDrive.backup.restoreAction")}
-                disabled={backingUp || restoring}
-                onClick={onRestore}
-              />
-            </Menu>
-          }
-          target={
-            <Button
-              icon="database"
-              minimal
-              loading={backingUp || restoring}
-              disabled={!desktop || packageLocked || importing}
-            >
-              {backingUp && backupProgress
-                ? langFormat("dataDrive.backup.progress", {
-                    current: backupProgress.copiedObjects,
-                    total: backupProgress.totalObjects,
-                  })
-                : restoring && restoreProgress
-                  ? langFormat("dataDrive.backup.restoreProgress", {
-                      current: restoreProgress.copiedObjects,
-                      total: restoreProgress.totalObjects,
-                    })
-                  : langFormat("dataDrive.backup.action")}
-            </Button>
-          }
-        />
-        <Button
-          icon="exchange"
-          minimal
-          disabled={packageLocked || backingUp || restoring}
-          onClick={onSessionImport}
-        >
-          {langFormat("dataDrive.sessionImport")}
-        </Button>
-        <Button
-          icon="folder-open"
-          minimal
-          loading={packageBusy}
-          disabled={
-            !desktop ||
-            backingUp ||
-            restoring ||
-            importing ||
-            (packageLocked && !packageBusy)
-          }
-          onClick={onImportPackage}
-        >
-          {packageBusy && packageProgress
-            ? langFormat("dataDrive.package.progress", {
-                current: packageProgress.copiedObjects,
-                total: packageProgress.totalObjects,
-              })
-            : langFormat("dataDrive.package.importAction")}
-        </Button>
         {importing && activeImportSession ? (
           <Button icon="stop" intent="warning" onClick={onCancelImport}>
             {importProgress
@@ -160,6 +92,82 @@ const DataDriveHeader = ({
               : langFormat("dataDrive.import.cancelRunning")}
           </Button>
         ) : null}
+        {/* Backup / session / package are secondary to "Import batch" — folded
+            into one overflow so the header leads with a single primary. */}
+        <Popover
+          boundary="viewport"
+          minimal
+          position={Position.BOTTOM_RIGHT}
+          content={
+            <Menu>
+              <MenuItem
+                icon="archive"
+                text={
+                  backingUp && backupProgress
+                    ? langFormat("dataDrive.backup.progress", {
+                        current: backupProgress.copiedObjects,
+                        total: backupProgress.totalObjects,
+                      })
+                    : langFormat("dataDrive.backup.createAction")
+                }
+                disabled={
+                  !desktop || packageLocked || importing || backingUp || restoring
+                }
+                onClick={onBackup}
+              />
+              <MenuItem
+                icon="history"
+                text={
+                  restoring && restoreProgress
+                    ? langFormat("dataDrive.backup.restoreProgress", {
+                        current: restoreProgress.copiedObjects,
+                        total: restoreProgress.totalObjects,
+                      })
+                    : langFormat("dataDrive.backup.restoreAction")
+                }
+                disabled={
+                  !desktop || packageLocked || importing || backingUp || restoring
+                }
+                onClick={onRestore}
+              />
+              <MenuDivider />
+              <MenuItem
+                icon="exchange"
+                text={langFormat("dataDrive.sessionImport")}
+                disabled={packageLocked || backingUp || restoring}
+                onClick={onSessionImport}
+              />
+              <MenuItem
+                icon="folder-open"
+                text={
+                  packageBusy && packageProgress
+                    ? langFormat("dataDrive.package.progress", {
+                        current: packageProgress.copiedObjects,
+                        total: packageProgress.totalObjects,
+                      })
+                    : langFormat("dataDrive.package.importAction")
+                }
+                disabled={
+                  !desktop ||
+                  backingUp ||
+                  restoring ||
+                  importing ||
+                  (packageLocked && !packageBusy)
+                }
+                onClick={onImportPackage}
+              />
+            </Menu>
+          }
+          target={
+            <Button
+              icon="more"
+              minimal
+              loading={backingUp || restoring || packageBusy}
+            >
+              {langFormat("dataDrive.header.more")}
+            </Button>
+          }
+        />
         <Button
           icon="import"
           intent="primary"
