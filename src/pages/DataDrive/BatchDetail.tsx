@@ -11,6 +11,31 @@ import type {
 
 import BatchSamples, { type SampleSuggestion } from "./BatchSamples";
 
+type TagIntent = "none" | "primary" | "success" | "warning" | "danger";
+
+// Color the analysis chips by meaning instead of showing raw enum words.
+const STATUS_INTENT: Record<string, TagIntent> = {
+  done: "success",
+  running: "primary",
+  queued: "none",
+  failed: "danger",
+  cancelled: "none",
+};
+const VERDICT_INTENT: Record<string, TagIntent> = {
+  pass: "success",
+  fail: "danger",
+  warn: "warning",
+  blocked: "danger",
+  differences: "warning",
+};
+
+// langFormat returns the sentinel "Not has key" for unknown keys; fall back to
+// the raw value so an unmapped status/verdict still reads sensibly.
+const localizedOr = (key: string, fallback: string): string => {
+  const value = langFormat(key);
+  return value === "Not has key" ? fallback : value;
+};
+
 type BatchDetailProps = {
   assets: DataAssetRecord[];
   batch: DataBatchSummary | null;
@@ -194,9 +219,33 @@ const BatchDetail = ({
                 <Icon icon="history" size={13} />
                 {langFormat("dataDrive.detail.latestTask")}
               </span>
-              <Tag minimal>{batch.latestTaskStatus ?? "—"}</Tag>
+              <Tag
+                minimal
+                intent={
+                  batch.latestTaskStatus
+                    ? (STATUS_INTENT[batch.latestTaskStatus] ?? "none")
+                    : "none"
+                }
+              >
+                {batch.latestTaskStatus
+                  ? localizedOr(
+                      `dataDrive.taskStatus.${batch.latestTaskStatus}`,
+                      batch.latestTaskStatus,
+                    )
+                  : "—"}
+              </Tag>
               {batch.latestVerdict ? (
-                <Tag minimal>{batch.latestVerdict}</Tag>
+                <Tag
+                  minimal
+                  intent={
+                    VERDICT_INTENT[batch.latestVerdict.toLowerCase()] ?? "none"
+                  }
+                >
+                  {localizedOr(
+                    `dataDrive.verdict.${batch.latestVerdict.toLowerCase()}`,
+                    batch.latestVerdict,
+                  )}
+                </Tag>
               ) : null}
             </button>
           ) : null}

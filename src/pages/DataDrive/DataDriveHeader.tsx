@@ -179,15 +179,6 @@ const DataDriveHeader = ({
       </div>
     </header>
 
-    {!desktop ? (
-      <Callout
-        className="ibf-data-drive__desktop-note"
-        icon="desktop"
-        title={langFormat("dataDrive.desktop.title")}
-      >
-        {langFormat("dataDrive.desktop.description")}
-      </Callout>
-    ) : null}
     {error ? (
       <Callout
         intent="danger"

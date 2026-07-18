@@ -278,7 +278,9 @@
 .ibf-data-drive__table-head,
 .ibf-data-drive__row {
   display: grid;
-  grid-template-columns: 30px minmax(210px, 1.5fr) 115px 150px 90px 130px;
+  /* Sized to fit beside the detail panel without a horizontal scrollbar (was
+     wider than the panel, which clipped the Updated column). */
+  grid-template-columns: 30px minmax(160px, 1.4fr) 104px 140px 72px 116px;
   align-items: center;
   gap: 10px;
   padding: 0 12px;
@@ -377,6 +379,10 @@
 .ibf-data-drive__detail h2 {
   margin-top: 3px;
   font-size: 17px;
+  /* The eyebrow-label rule (detail-head > div > span) also matches the title
+     wrapper span and text-transform inherits; set it directly on the heading so
+     plasmid/gene names keep their casing (pUC19, EGFP, lacZα), not "PUC19". */
+  text-transform: none;
 }
 
 .ibf-data-drive__title-row,

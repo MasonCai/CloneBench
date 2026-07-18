@@ -46,20 +46,23 @@ const tag = (name: string): DataTag => ({
   updatedAt: "2026-06-28T00:00:00Z",
 });
 
+// Purpose / project tags — deliberately NOT the sequencing method (that has its
+// own column), so a batch doesn't show "Sanger" twice.
 export const DEMO_DATA_TAGS: DataTag[] = [
-  tag("Sanger"),
-  tag("Illumina"),
-  tag("Nanopore"),
   tag("菌落验证"),
-  tag("厂商交付"),
+  tag("EGFP"),
+  tag("WGS"),
+  tag("表达载体"),
+  tag("全长"),
   tag("CRISPR"),
+  tag("厂商交付"),
   tag("报告"),
 ];
 
 export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
   {
     id: "demo-batch-sanger",
-    name: "菌落验证 · pUC19-EGFP（3 克隆）",
+    name: "[demo] 菌落验证 · pUC19-EGFP（3 克隆）",
     method: "sanger",
     folderId: FOLDER_PROJECT,
     folderName: "项目 A · EGFP 报告子",
@@ -68,7 +71,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
     assetCount: 4,
     sampleCount: 3,
     totalBytes: 372_000,
-    tags: ["菌落验证", "Sanger"],
+    tags: ["菌落验证", "EGFP"],
     hasReference: true,
     latestTaskId: "demo-task-sanger",
     latestTaskStatus: "done",
@@ -79,7 +82,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
   },
   {
     id: "demo-batch-illumina",
-    name: "Illumina WGS · 表达载体文库",
+    name: "[demo] Illumina WGS · 表达载体文库",
     method: "short_read",
     folderId: FOLDER_PROJECT,
     folderName: "项目 A · EGFP 报告子",
@@ -88,7 +91,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
     assetCount: 5,
     sampleCount: 2,
     totalBytes: 1_204_000_000,
-    tags: ["Illumina"],
+    tags: ["WGS", "表达载体"],
     hasReference: true,
     latestTaskId: "demo-task-illumina",
     latestTaskStatus: "done",
@@ -99,7 +102,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
   },
   {
     id: "demo-batch-nanopore",
-    name: "Nanopore 全长 · 哺乳表达质粒",
+    name: "[demo] Nanopore 全长 · 哺乳表达质粒",
     method: "long_read",
     folderId: null,
     folderName: null,
@@ -108,7 +111,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
     assetCount: 3,
     sampleCount: 1,
     totalBytes: 646_000_000,
-    tags: ["Nanopore"],
+    tags: ["全长", "哺乳表达"],
     hasReference: true,
     latestTaskId: null,
     latestTaskStatus: null,
@@ -119,7 +122,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
   },
   {
     id: "demo-batch-vendor",
-    name: "Azenta 交付 · 2026-07-10（待整理）",
+    name: "[demo] Azenta 交付 · 2026-07-10（待整理）",
     method: "sanger",
     folderId: FOLDER_VENDOR,
     folderName: "厂商交付",
@@ -139,7 +142,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
   },
   {
     id: "demo-batch-diff",
-    name: "重测序 · CRISPR 敲入验证",
+    name: "[demo] 重测序 · CRISPR 敲入验证",
     method: "short_read",
     folderId: FOLDER_PROJECT,
     folderName: "项目 A · EGFP 报告子",
@@ -148,7 +151,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
     assetCount: 4,
     sampleCount: 2,
     totalBytes: 902_000_000,
-    tags: ["CRISPR", "Illumina"],
+    tags: ["CRISPR", "敲入验证"],
     hasReference: true,
     latestTaskId: "demo-task-diff",
     latestTaskStatus: "done",
@@ -159,7 +162,7 @@ export const DEMO_DATA_BATCHES: DataBatchSummary[] = [
   },
   {
     id: "demo-batch-attach",
-    name: "交付报告与色谱图（PDF / PNG）",
+    name: "[demo] 交付报告与色谱图（PDF / PNG）",
     method: "unknown",
     folderId: FOLDER_VENDOR,
     folderName: "厂商交付",
