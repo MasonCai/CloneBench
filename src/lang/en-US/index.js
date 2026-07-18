@@ -2707,9 +2707,9 @@ const langs = {
   "dataDrive.subtitle":
     "Manage local batches, reads, vendor deliveries, references, and analysis-ready assets.",
   "dataDrive.sessionImport": "Session workspace",
-  "dataDrive.desktop.title": "Persistent data requires the desktop app",
+  "dataDrive.desktop.title": "Sample data — explore the layout",
   "dataDrive.desktop.description":
-    "This browser preview shows the data-drive layout only. Managed files remain local in the desktop app.",
+    "These are example deliveries so you can try the views and filters. The desktop app imports and manages your real reads, vendor deliveries, and references on your machine.",
   "dataDrive.error.title": "Data drive needs attention",
   "dataDrive.overview.batches": "Visible batches",
   "dataDrive.overview.objects": "Managed objects",

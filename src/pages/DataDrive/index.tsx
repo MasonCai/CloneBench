@@ -38,6 +38,14 @@ import DataDriveNavigator, {
   type DataSmartView,
 } from "./DataDriveNavigator";
 import DataDriveToolbar from "./DataDriveToolbar";
+import {
+  DEMO_DATA_FOLDERS,
+  DEMO_DATA_STATS,
+  DEMO_DATA_TAGS,
+  filterDemoDataBatches,
+  getDemoDataAssets,
+  getDemoDataSamples,
+} from "./demoDataDrive";
 import ImportBatchDialog from "./ImportBatchDialog";
 
 type DataDriveProps = {
@@ -166,7 +174,14 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   const loadToken = useRef(0);
   const loadBatches = useCallback(
     async (append = false) => {
-      if (!desktop) return;
+      if (!desktop) {
+        // Browser preview: serve the sample deliveries so the drive is a real
+        // file-management view instead of an empty shell.
+        setBatches(filterDemoDataBatches(filters));
+        setHasMore(false);
+        setLoading(false);
+        return;
+      }
       const token = (loadToken.current += 1);
       setLoading(true);
       setError(null);
@@ -189,7 +204,12 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   );
 
   const refreshReferenceData = useCallback(async () => {
-    if (!desktop) return;
+    if (!desktop) {
+      setTags(DEMO_DATA_TAGS);
+      setFolders(DEMO_DATA_FOLDERS);
+      setStats(DEMO_DATA_STATS);
+      return;
+    }
     const [nextTags, nextFolders, nextStats, nextHealth] = await Promise.all([
       dataDriveClient.listTags(),
       libraryClient.listFolders(),
@@ -321,9 +341,14 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   }, [batches, selectedId]);
 
   useEffect(() => {
-    if (!desktop || !selectedId) {
+    if (!selectedId) {
       setAssets([]);
       setSamples([]);
+      return;
+    }
+    if (!desktop) {
+      setAssets(getDemoDataAssets(selectedId));
+      setSamples(getDemoDataSamples(selectedId));
       return;
     }
     let cancelled = false;

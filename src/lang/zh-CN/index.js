@@ -2779,9 +2779,9 @@ const langs = {
   "dataDrive.subtitle":
     "管理本地批次、reads、厂商交付、参考和可绑定分析的数据资产。",
   "dataDrive.sessionImport": "会话工作区",
-  "dataDrive.desktop.title": "持久数据需要桌面版",
+  "dataDrive.desktop.title": "示例数据 · 随意体验布局",
   "dataDrive.desktop.description":
-    "浏览器预览仅展示数据网盘布局；托管文件始终保留在桌面应用本机。",
+    "下面是几批示例交付，方便你试用各类视图和筛选。桌面版会导入并在本机管理你真实的 reads、厂商交付与参考序列。",
   "dataDrive.error.title": "数据网盘需要处理",
   "dataDrive.overview.batches": "当前批次",
   "dataDrive.overview.objects": "托管对象",
