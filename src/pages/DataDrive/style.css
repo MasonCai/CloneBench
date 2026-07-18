@@ -204,6 +204,14 @@
   font-weight: 650;
 }
 
+/* Tabular figures so stat counts, sizes, and timestamps line up column to
+   column — proportional digits jitter in a data-heavy view. */
+.ibf-data-drive__overview strong,
+.ibf-data-drive__row,
+.ibf-data-drive__facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
 .ibf-data-drive__toolbar {
   display: flex;
   min-height: 50px;
