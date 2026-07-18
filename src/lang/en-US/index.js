@@ -678,6 +678,7 @@ const langs = {
   "rail.attachments.hint": "Managed attachments",
   "rail.tasks": "Tasks",
   "rail.tools": "Tools",
+  "rail.feature": "Recently added",
   "tasksPage.title": "Tasks",
   "tasksPage.subtitle": "Revisit every analysis run and its evidence",
   "tasksPage.mode.label": "Task record type",
@@ -971,6 +972,7 @@ const langs = {
   "library.refresh": "Refresh library",
   "library.cancel": "Cancel",
   "library.open": "Open",
+  "library.card.more": "More actions",
   "library.duplicate": "Duplicate",
   "library.delete": "Move to Trash",
   "library.delete.confirm":

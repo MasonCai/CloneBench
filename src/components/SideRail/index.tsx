@@ -187,30 +187,43 @@ const SideRail = ({
     dark ? "rail.user.theme.dark" : "rail.user.theme.light",
   );
 
-  const renderNavLeaf = (item: NavLeaf, child: boolean) => (
-    <button
-      key={item.id}
-      type="button"
-      className={`ibf-rail__nav-item${child ? " is-child" : ""}${
-        active === item.id ? " is-active" : ""
-      }${item.disabled ? " is-disabled" : ""}`}
-      title={langFormat(item.hintKey ?? item.labelKey)}
-      aria-label={langFormat(item.labelKey)}
-      aria-current={active === item.id ? "page" : undefined}
-      disabled={item.disabled}
-      onClick={() =>
-        item.disabled
-          ? undefined
-          : history.push(navPaths?.[item.id as RailModule] ?? item.path)
-      }
-    >
-      <Icon icon={item.icon} size={15} />
-      <span>{langFormat(item.labelKey)}</span>
-      {item.feature ? (
-        <span className="ibf-rail__nav-dot" aria-hidden="true" />
-      ) : null}
-    </button>
-  );
+  const renderNavLeaf = (item: NavLeaf, child: boolean) => {
+    const baseTitle = langFormat(item.hintKey ?? item.labelKey);
+    // The dot marks recently added workspace modules; fold that meaning into
+    // the item's tooltip so it isn't an unexplained mark.
+    const title = item.feature
+      ? `${baseTitle} · ${langFormat("rail.feature")}`
+      : baseTitle;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={`ibf-rail__nav-item${child ? " is-child" : ""}${
+          active === item.id ? " is-active" : ""
+        }${item.disabled ? " is-disabled" : ""}`}
+        title={title}
+        aria-label={langFormat(item.labelKey)}
+        aria-current={active === item.id ? "page" : undefined}
+        disabled={item.disabled}
+        onClick={() =>
+          item.disabled
+            ? undefined
+            : history.push(navPaths?.[item.id as RailModule] ?? item.path)
+        }
+      >
+        <Icon icon={item.icon} size={15} />
+        <span>{langFormat(item.labelKey)}</span>
+        {item.feature ? (
+          <span
+            className="ibf-rail__nav-dot"
+            role="img"
+            aria-label={langFormat("rail.feature")}
+            title={langFormat("rail.feature")}
+          />
+        ) : null}
+      </button>
+    );
+  };
 
   return (
     <aside

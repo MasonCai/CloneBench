@@ -6,7 +6,10 @@ import {
   type DialogProps,
   type IconName,
   InputGroup,
+  Menu,
   MenuItem,
+  Popover,
+  Position,
   Spinner,
 } from "@blueprintjs/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -1039,13 +1042,6 @@ const Library = (props: LibraryProps) => {
                       <Button
                         minimal
                         small
-                        icon="document-open"
-                        onClick={() => open(record.id)}
-                        title={langFormat("library.open")}
-                      />
-                      <Button
-                        minimal
-                        small
                         icon="git-branch"
                         onClick={() => openTool(record.id, "clone.plan")}
                         title={langFormat("library.quick.clone")}
@@ -1061,22 +1057,35 @@ const Library = (props: LibraryProps) => {
                         title={langFormat("library.quick.primers")}
                         aria-label={langFormat("library.quick.primers")}
                       />
-                      <Button
+                      <Popover
                         minimal
-                        small
-                        icon="duplicate"
-                        disabled={!desktopRuntime}
-                        onClick={() => void duplicate(record)}
-                        title={langFormat("library.duplicate")}
-                      />
-                      <Button
-                        minimal
-                        small
-                        intent="danger"
-                        icon="trash"
-                        disabled={!desktopRuntime}
-                        onClick={() => void remove(record)}
-                        title={langFormat("library.delete")}
+                        position={Position.BOTTOM_RIGHT}
+                        content={
+                          <Menu>
+                            <MenuItem
+                              icon="duplicate"
+                              text={langFormat("library.duplicate")}
+                              disabled={!desktopRuntime}
+                              onClick={() => void duplicate(record)}
+                            />
+                            <MenuItem
+                              icon="trash"
+                              intent="danger"
+                              text={langFormat("library.delete")}
+                              disabled={!desktopRuntime}
+                              onClick={() => void remove(record)}
+                            />
+                          </Menu>
+                        }
+                        target={
+                          <Button
+                            minimal
+                            small
+                            icon="more"
+                            title={langFormat("library.card.more")}
+                            aria-label={langFormat("library.card.more")}
+                          />
+                        }
                       />
                     </>
                   )}
