@@ -1,6 +1,6 @@
 import "./style.css";
 
-import { Button, Icon, Spinner } from "@blueprintjs/core";
+import { Button, Icon } from "@blueprintjs/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1052,8 +1052,21 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
 
         <div className="ibf-data-drive__workspace">
           {loading && !batches.length ? (
-            <div className="ibf-data-drive__loading">
-              <Spinner size={24} />
+            <div
+              className="ibf-data-drive__skeleton"
+              aria-busy="true"
+              aria-live="polite"
+            >
+              {Array.from({ length: 7 }).map((_, index) => (
+                <div className="ibf-data-drive__skeleton-row" key={`skel-${index}`}>
+                  <span className="ibf-skel ibf-skel--icon" />
+                  <span className="ibf-skel ibf-skel--name" />
+                  <span className="ibf-skel ibf-skel--method" />
+                  <span className="ibf-skel ibf-skel--contents" />
+                  <span className="ibf-skel ibf-skel--size" />
+                  <span className="ibf-skel ibf-skel--updated" />
+                </div>
+              ))}
             </div>
           ) : !batches.length ? (
             // One focused empty state instead of an empty table beside an empty

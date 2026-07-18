@@ -369,6 +369,40 @@
   font-size: 10px;
 }
 
+/* Second line becomes a row: attention pill (if any) + tags. More specific
+   than the block rule above so the flex layout wins. */
+.ibf-data-drive__batch-name small.ibf-data-drive__batch-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+}
+
+.ibf-data-drive__batch-tags {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__state-pill {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 650;
+  line-height: 16px;
+}
+
+.ibf-data-drive__state-pill.is-needs_review {
+  color: var(--ibf-warn);
+  background: var(--ibf-warn-soft);
+}
+
+.ibf-data-drive__state-pill.is-incomplete {
+  color: var(--ibf-danger);
+  background: var(--ibf-danger-soft);
+}
+
 .ibf-data-drive__detail-head {
   display: flex;
   align-items: flex-start;
@@ -692,8 +726,78 @@
 /* Single full-width empty state (replaces the table+detail split when the
    drive has no batches). */
 .ibf-data-drive__loading,
-.ibf-data-drive__empty {
+.ibf-data-drive__empty,
+.ibf-data-drive__skeleton {
   grid-column: 1 / -1;
+}
+
+/* Skeleton table while batches load — shaped like the real table so the layout
+   doesn't jump when data arrives (replaces a bare centered spinner). */
+.ibf-data-drive__skeleton {
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 10px;
+  background: var(--ibf-palette-surface);
+}
+
+.ibf-data-drive__skeleton-row {
+  display: grid;
+  grid-template-columns: 30px minmax(160px, 1.4fr) 104px 140px 72px 116px;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ibf-palette-border-soft);
+}
+
+.ibf-skel {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--ibf-palette-surface-raised) 25%,
+    var(--ibf-palette-border-soft) 50%,
+    var(--ibf-palette-surface-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: ibf-skel-shimmer 1.4s ease-in-out infinite;
+}
+
+.ibf-skel--icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+.ibf-skel--name {
+  width: 68%;
+}
+.ibf-skel--method {
+  width: 64px;
+}
+.ibf-skel--contents {
+  width: 84%;
+}
+.ibf-skel--size {
+  width: 70%;
+}
+.ibf-skel--updated {
+  width: 88%;
+}
+
+@keyframes ibf-skel-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ibf-skel {
+    animation: none;
+  }
 }
 
 .ibf-data-drive__empty {

@@ -93,10 +93,21 @@ const BatchTable = ({
               </span>
               <span>
                 <strong>{batch.name}</strong>
-                <small>
-                  {batch.tags.length
-                    ? batch.tags.join(" · ")
-                    : langFormat("dataDrive.tags.none")}
+                <small className="ibf-data-drive__batch-sub">
+                  {/* Flag only the states that need action; "ready" stays quiet
+                      so the eye lands on batches to triage. */}
+                  {batch.state !== "ready" ? (
+                    <span
+                      className={`ibf-data-drive__state-pill is-${batch.state}`}
+                    >
+                      {langFormat(`dataDrive.state.${batch.state}`)}
+                    </span>
+                  ) : null}
+                  <span className="ibf-data-drive__batch-tags">
+                    {batch.tags.length
+                      ? batch.tags.join(" · ")
+                      : langFormat("dataDrive.tags.none")}
+                  </span>
                 </small>
               </span>
             </span>
