@@ -563,6 +563,9 @@ const Library = (props: LibraryProps) => {
     () => new Map(folders.map((folder) => [folder.id, folder.name])),
     [folders],
   );
+  // Most-recently-opened record — scopes the hero's "Run tools" action to the
+  // map the user was last working on. (The old "Recent maps" strip that also
+  // read this was removed; the grid's recent sort covers browsing.)
   const recentRecord = useMemo(() => {
     if (records.length === 0) return null;
     return [...records].sort((a, b) =>
@@ -571,17 +574,6 @@ const Library = (props: LibraryProps) => {
       ),
     )[0];
   }, [records]);
-  const recentRecords = useMemo(
-    () =>
-      [...records]
-        .sort((a, b) =>
-          (b.lastOpenedAt ?? b.updatedAt).localeCompare(
-            a.lastOpenedAt ?? a.updatedAt,
-          ),
-        )
-        .slice(0, 4),
-    [records],
-  );
   const focusRecordId = recentRecord?.id ?? "example";
 
   const maintenanceItems = (
@@ -766,64 +758,6 @@ const Library = (props: LibraryProps) => {
             ))}
           </div>
         </section>
-        {recentRecords.length > 0 && !inTrash ? (
-          <section
-            className="ibf-library__recent"
-            aria-label={langFormat("library.recent.title")}
-          >
-            <div className="ibf-library__recent-head">
-              <div>
-                <h2>{langFormat("library.recent.title")}</h2>
-                <p>{langFormat("library.recent.subtitle")}</p>
-              </div>
-              <Button
-                small
-                minimal
-                icon="wrench"
-                onClick={() => props.history.push("/tools?workflow=analyze")}
-              >
-                {langFormat("library.recent.tools")}
-              </Button>
-            </div>
-            <div className="ibf-library__recent-list">
-              {recentRecords.map((record) => (
-                <button
-                  type="button"
-                  className="ibf-library__recent-card"
-                  key={record.id}
-                  onClick={() => open(record.id)}
-                >
-                  <span className="ibf-library__recent-name">
-                    {record.name}
-                  </span>
-                  <span className="ibf-library__recent-meta">
-                    {record.circular
-                      ? langFormat("library.topo.circular")
-                      : langFormat("library.topo.linear")}
-                    {" · "}
-                    {langFormat("library.lengthBp", {
-                      count: formatCompactNumber(record.length),
-                    })}
-                  </span>
-                  <span className="ibf-library__recent-context">
-                    {record.folderId
-                      ? (folderNames.get(record.folderId) ??
-                        langFormat("library.folder.unknown"))
-                      : langFormat("library.folder.root")}
-                    {" · "}
-                    {record.lastOpenedAt
-                      ? langFormat("library.lastOpenedAt", {
-                          date: formatDate(record.lastOpenedAt),
-                        })
-                      : langFormat("library.updatedAt", {
-                          date: formatDate(record.updatedAt),
-                        })}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
         <div className="ibf-library__toolbar">
           <div className="ibf-library__toolbar-title">
             <strong>{selectedFolderLabel}</strong>
