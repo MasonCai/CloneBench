@@ -19,8 +19,8 @@ import { baseComposition } from "../baseComposition.js";
 import { normalizeSeq, reverseComplement } from "../codonTable.js";
 import { dnaMass } from "../dnaMass.js";
 import { cumulativeGcSkew } from "../gcTrack.js";
-import { findOrfs } from "../orfFinder.js";
 import { nearestNeighborTm } from "../nnTm.js";
+import { findOrfs } from "../orfFinder.js";
 import { basicTm } from "../primerTm.js";
 import { proteinStats } from "../proteinStats.js";
 import {

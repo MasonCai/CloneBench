@@ -1,16 +1,20 @@
 .ibf-library {
-  /* shared design tokens (synced with theme.css / editor / verify) */
-  --ibf-accent: #4f46e5;
-  --ibf-accent-soft: #eef0fe;
-  --ibf-ink: #1b2333;
-  --ibf-muted: #6b7589;
-  --ibf-border: #e6e9f0;
-  --ibf-border-soft: #f1f3f8;
-  --ibf-surface: #ffffff;
-  --ibf-canvas: #f3f5fb;
-  --ibf-faint: #9aa3b5;
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-border-soft: var(--ibf-palette-border-soft);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-canvas: var(--ibf-palette-canvas);
+  --ibf-faint: var(--ibf-palette-faint);
 
   display: flex;
+  position: relative;
+  /* Query container for the hero + recent strips below: they respond to this
+     content column's own width, not the viewport, so the fixed (248px) or
+     collapsed (64px) left rail can't leave the action row cramped. */
+  container: ibf-library / inline-size;
   flex-direction: column;
   width: 100%;
   height: 100%;
@@ -18,6 +22,41 @@
   overflow: hidden;
   background: var(--ibf-canvas);
   color: var(--ibf-ink);
+}
+
+.ibf-library__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ibf-library__drop-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 12px;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  color: var(--ibf-accent);
+  border: 2px dashed var(--ibf-accent);
+  border-radius: 12px;
+  background: var(--ibf-canvas);
+  box-shadow: var(--ibf-elevate);
+  pointer-events: none;
+  text-align: center;
+}
+
+.ibf-library__drop-overlay span {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ibf-library__drop-overlay small {
+  color: var(--ibf-muted);
+  font-size: 12px;
 }
 
 .ibf-library__header {
@@ -43,7 +82,7 @@
 }
 
 .ibf-library__subtitle {
-  color: #5c7080;
+  color: var(--ibf-muted);
   margin: 4px 0 0;
   font-size: 12px;
 }
@@ -64,7 +103,7 @@
   color: #37445a;
   border: 1px solid var(--ibf-border);
   border-radius: 999px;
-  background: #f8fafc;
+  background: var(--ibf-palette-surface-raised);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
@@ -157,7 +196,11 @@
   overflow: auto;
   padding: 12px 10px;
   border-right: 1px solid var(--ibf-border);
-  background: linear-gradient(180deg, #fbfcfe 0%, #f8fafe 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
 }
 
 .ibf-library__section-title {
@@ -167,7 +210,7 @@
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
-  color: #5c7080;
+  color: var(--ibf-muted);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -193,7 +236,7 @@
   min-height: 30px;
   overflow: hidden;
   padding: 5px 8px 5px 13px;
-  color: #182026;
+  color: var(--ibf-ink);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -232,13 +275,49 @@
 }
 
 .ibf-library__folder-button:disabled {
-  color: #8a9ba8;
+  color: var(--ibf-faint);
   cursor: default;
 }
 
 .ibf-library__folder-button:focus-visible {
   outline: 2px solid var(--ibf-accent);
   outline-offset: 2px;
+}
+
+/* Folder row actions (rename / delete) read as quiet controls until you reach
+   for them. A red trash icon sitting idle in the rail looked like a standing
+   "delete" threat; keep both icons faint at rest, and only surface intent —
+   accent for rename, danger red for delete — on hover / keyboard focus.
+   !important: Blueprint paints minimal-intent (and disabled-intent) icons with
+   its own red via high-specificity / !important rules, so a plain override
+   loses. Same escape hatch the theme uses for Blueprint's button styling. */
+.ibf-library__folder-row .bp3-button.bp3-minimal .bp3-icon {
+  color: var(--ibf-faint) !important;
+  transition: color 0.12s ease;
+}
+.ibf-library__folder-row
+  .bp3-button.bp3-minimal:not(.bp3-intent-danger):hover:not(:disabled)
+  .bp3-icon,
+.ibf-library__folder-row
+  .bp3-button.bp3-minimal:not(.bp3-intent-danger):focus-visible:not(:disabled)
+  .bp3-icon {
+  color: var(--ibf-accent) !important;
+}
+.ibf-library__folder-row .bp3-button.bp3-intent-danger:hover:not(:disabled),
+.ibf-library__folder-row
+  .bp3-button.bp3-intent-danger:focus-visible:not(:disabled) {
+  background: var(--ibf-danger-soft);
+}
+.ibf-library__folder-row
+  .bp3-button.bp3-intent-danger:hover:not(:disabled)
+  .bp3-icon,
+.ibf-library__folder-row
+  .bp3-button.bp3-intent-danger:focus-visible:not(:disabled)
+  .bp3-icon {
+  color: var(--ibf-danger) !important;
+}
+.ibf-library__folder-row .bp3-button.bp3-minimal:disabled .bp3-icon {
+  color: var(--ibf-border) !important;
 }
 
 .ibf-library__workbench {
@@ -249,7 +328,11 @@
   align-items: center;
   padding: 16px 20px;
   border-bottom: 1px solid var(--ibf-border);
-  background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
 }
 
 .ibf-library__workbench-copy {
@@ -274,7 +357,7 @@
 .ibf-library__tasks {
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -315,13 +398,13 @@
 
 .ibf-library__task-copy strong {
   color: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.25;
 }
 
 .ibf-library__task-copy span {
   color: var(--ibf-muted);
-  font-size: 10.5px;
+  font-size: 11.5px;
   line-height: 1.25;
 }
 
@@ -332,98 +415,60 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-.ibf-library__recent {
-  flex: 0 0 auto;
-  display: grid;
-  /* Match the workbench row's column split + gap so the right-hand card strip
-     lines up with the task buttons above it (was 0.62/1.38 gap 14 → misaligned). */
-  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.6fr);
-  gap: 16px;
-  align-items: center;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--ibf-border);
-  background: var(--ibf-surface);
-}
-
-.ibf-library__recent-head {
+.ibf-library__verification {
   min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.ibf-library__recent-head h2 {
-  margin: 0;
-  color: var(--ibf-ink);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.ibf-library__recent-head p {
-  margin: 2px 0 0;
+  align-items: baseline;
+  gap: 6px;
   color: var(--ibf-muted);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.35;
 }
 
-.ibf-library__recent-list {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+.ibf-library__verification::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ibf-warn);
 }
 
-.ibf-library__recent-card {
-  min-width: 0;
-  min-height: 66px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 10px;
-  color: var(--ibf-ink);
-  text-align: left;
-  border: 1px solid var(--ibf-border);
-  border-radius: 8px;
-  background: #fbfcfe;
-  cursor: pointer;
+.ibf-library__verification strong {
+  flex: 0 0 auto;
+  color: var(--ibf-warn);
+  font-weight: 700;
 }
 
-.ibf-library__recent-card:hover {
-  color: var(--ibf-accent);
-  border-color: var(--ibf-accent);
-  background: var(--ibf-accent-soft);
-}
-
-.ibf-library__recent-card:focus-visible {
-  outline: 2px solid var(--ibf-accent);
-  outline-offset: 2px;
-}
-
-.ibf-library__recent-name,
-.ibf-library__recent-meta,
-.ibf-library__recent-context {
+.ibf-library__verification > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ibf-library__recent-name {
-  font-size: 12.5px;
-  font-weight: 700;
+.ibf-library__verification.is-pass::before {
+  background: var(--ibf-success);
 }
 
-.ibf-library__recent-meta {
+.ibf-library__verification.is-pass strong {
+  color: var(--ibf-success);
+}
+
+.ibf-library__verification.is-fail::before {
+  background: var(--ibf-danger);
+}
+
+.ibf-library__verification.is-fail strong {
+  color: var(--ibf-danger);
+}
+
+.ibf-library__verification.is-stale::before {
+  background: var(--ibf-faint);
+}
+
+.ibf-library__verification.is-stale strong {
   color: var(--ibf-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ibf-library__recent-context {
-  color: var(--ibf-faint);
-  font-size: 10.5px;
 }
 
 .ibf-library__main {
@@ -564,7 +609,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #5c7080;
+  color: var(--ibf-muted);
   font-size: 12px;
 }
 
@@ -573,16 +618,16 @@
   height: 26px;
   min-width: 0;
   padding: 2px 24px 2px 8px;
-  color: #182026;
-  border: 1px solid rgba(16, 22, 26, 0.2);
+  color: var(--ibf-ink);
+  border: 1px solid var(--ibf-border);
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--ibf-surface);
   font-size: 12px;
 }
 
 .ibf-library__move-select:disabled {
-  color: #8a9ba8;
-  background: #f5f8fa;
+  color: var(--ibf-faint);
+  background: var(--ibf-palette-surface-raised);
 }
 
 .ibf-library__move-select:focus-visible {
@@ -603,7 +648,7 @@
 
 .ibf-library__empty-subtitle {
   max-width: 460px;
-  color: #5c7080;
+  color: var(--ibf-muted);
   margin: 0 0 16px;
 }
 
@@ -615,21 +660,12 @@
 }
 
 .bp3-dark .ibf-library {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-border-soft: #334057;
-  --ibf-surface: #293742;
-  --ibf-canvas: #1c2430;
-  --ibf-faint: #7f8da3;
   background: var(--ibf-canvas);
 }
 
 .bp3-dark .ibf-library__header {
   border-bottom-color: rgba(255, 255, 255, 0.15);
-  background: #293742;
+  background: var(--ibf-surface);
 }
 
 .bp3-dark .ibf-library__backup-status,
@@ -641,7 +677,7 @@
 .bp3-dark .ibf-library__status-chip {
   color: #dce5f2;
   border-color: rgba(255, 255, 255, 0.14);
-  background: #334154;
+  background: var(--ibf-palette-surface-raised);
 }
 
 .bp3-dark .ibf-library__status-chip--sample {
@@ -656,31 +692,21 @@
 
 .bp3-dark .ibf-library__toolbar,
 .bp3-dark .ibf-library__row {
-  background: #293742;
+  background: var(--ibf-surface);
 }
 
 .bp3-dark .ibf-library__workbench {
   border-bottom-color: rgba(255, 255, 255, 0.12);
-  background: linear-gradient(180deg, #293742 0%, #26323f 100%);
-}
-
-.bp3-dark .ibf-library__recent {
-  border-bottom-color: rgba(255, 255, 255, 0.12);
-  background: #293742;
-}
-
-.bp3-dark .ibf-library__recent-card {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: #26323f;
-}
-
-.bp3-dark .ibf-library__recent-card:hover {
-  background: rgba(141, 204, 240, 0.12);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
 }
 
 .bp3-dark .ibf-library__task.bp3-button {
   border-color: rgba(255, 255, 255, 0.12);
-  background: #293742;
+  background: var(--ibf-surface);
 }
 
 .bp3-dark .ibf-library__task.bp3-button:not(.bp3-intent-primary):hover {
@@ -689,7 +715,7 @@
 
 .bp3-dark .ibf-library__card-actions,
 .bp3-dark .ibf-library__thumb {
-  background: #26323f;
+  background: var(--ibf-palette-surface-raised);
 }
 
 .bp3-dark .ibf-library__toolbar,
@@ -698,7 +724,11 @@
 }
 
 .bp3-dark .ibf-library__folders {
-  background: linear-gradient(180deg, #253341 0%, #202c38 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-palette-rail) 0%,
+    var(--ibf-canvas) 100%
+  );
 }
 
 .bp3-dark .ibf-library__folder-button {
@@ -707,19 +737,19 @@
 
 .bp3-dark .ibf-library__folder-button:hover:not(:disabled),
 .bp3-dark .ibf-library__folder-button.is-active {
-  color: #8dccf0;
-  background: rgba(72, 175, 240, 0.18);
+  color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
 }
 
 .bp3-dark .ibf-library__move-select {
   color: #f5f8fa;
   border-color: rgba(255, 255, 255, 0.2);
-  background: #30404d;
+  background: var(--ibf-palette-surface-raised);
 }
 
 .bp3-dark .ibf-library__move-select:disabled {
   color: #738694;
-  background: #293742;
+  background: var(--ibf-surface);
 }
 
 .bp3-dark .ibf-library__error {
@@ -761,22 +791,6 @@
     grid-template-columns: minmax(0, 1fr) auto 32px auto;
   }
 
-  .ibf-library__workbench {
-    grid-template-columns: 1fr;
-  }
-
-  .ibf-library__recent {
-    grid-template-columns: 1fr;
-  }
-
-  .ibf-library__recent-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ibf-library__tasks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .ibf-library__toolbar-title {
     grid-column: 1 / -1;
   }
@@ -808,12 +822,18 @@
   .ibf-library__toolbar .bp3-input-group {
     grid-column: 1 / -1;
   }
+}
 
-  .ibf-library__tasks {
+/* The hero (workbench) collapses by CONTENT width, not viewport, so the left
+   rail never squeezes the action row into truncated labels. */
+@container ibf-library (max-width: 860px) {
+  .ibf-library__workbench {
     grid-template-columns: 1fr;
   }
+}
 
-  .ibf-library__recent-list {
+@container ibf-library (max-width: 380px) {
+  .ibf-library__tasks {
     grid-template-columns: 1fr;
   }
 }
@@ -835,7 +855,11 @@
   border: 1px solid var(--ibf-border);
   border-radius: 8px;
   background: var(--ibf-surface);
-  overflow: hidden;
+  /* clip (not hidden): hidden makes the card a scroll container, which reports
+     min-height:auto as 0, so the auto grid track sizes below the card's real
+     content and the action bar gets cut off. clip still trims the bleeding
+     thumb/action-bar corners without distorting track sizing. */
+  overflow: clip;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
   transition:
     box-shadow 0.12s ease,
@@ -941,7 +965,7 @@
   gap: 4px;
   padding: 6px 8px;
   border-top: 1px solid var(--ibf-border-soft, #f1f3f8);
-  background: #fbfcfe;
+  background: var(--ibf-palette-surface-raised);
 }
 .ibf-library__card-actions .ibf-library__move-select {
   flex: 1;
@@ -973,7 +997,7 @@
   justify-content: center;
   height: 72px;
   margin: -14px -14px 0;
-  background: #f8fafc;
+  background: var(--ibf-palette-surface-raised);
   border-bottom: 1px solid var(--ibf-border-soft, #f1f3f8);
 }
 .ibf-library__glyph {
@@ -997,7 +1021,7 @@
 }
 .ibf-library__glyph--linear .ibf-library__glyph-shape,
 .ibf-library__glyph--linear .ibf-library__glyph-tick {
-  stroke: #2f9e6b;
+  stroke: var(--ibf-topology-linear);
 }
 .ibf-library__glyph-size {
   fill: var(--ibf-ink);

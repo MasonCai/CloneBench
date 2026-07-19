@@ -49,6 +49,8 @@ test("T7 CI keeps the local verification contract in the platform matrix", () =>
 test("T7 CI builds unsigned Tauri bundles and uploads artifacts", () => {
   assertIncludes('cargo install tauri-cli --version "^2" --locked');
   assertIncludes("cargo tauri build --ci --no-sign");
+  assertIncludes("name: Verify bundled app icon");
+  assertIncludes("corepack yarn icons:verify-bundle");
   assertIncludes("actions/upload-artifact@v4");
   assertIncludes("name: clonebench-${{ matrix.os }}");
   assertIncludes("path: src-tauri/target/release/bundle/**");

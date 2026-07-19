@@ -98,11 +98,15 @@ const featureKey = ({ end, name, start, strand, type }) =>
     Number(end),
     normalizeFeatureStrand({ strand }),
     String(type || "misc_feature").toLowerCase(),
-    String(name || "").trim().toLowerCase(),
+    String(name || "")
+      .trim()
+      .toLowerCase(),
   ].join("|");
 
 const existingFeatureKeys = (features) => {
-  const list = Array.isArray(features) ? features : Object.values(features ?? {});
+  const list = Array.isArray(features)
+    ? features
+    : Object.values(features ?? {});
   return new Set(
     list
       .filter(

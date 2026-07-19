@@ -1,6 +1,6 @@
 # FORMAT_FIDELITY — 格式支持与往返保真记录
 
-> 状态：in progress（T3，2026-06-23）。文本格式（GenBank/FASTA/Teselagen JSON）的实际导入/导出/往返已用可重复脚本证明；`.dna` 读取与 Plasmidsaurus 真样仍 blocked 于授权清楚的 fixture；EMBL 判定为 unsupported。
+> 状态：in progress（T3，2026-07-16）。文本格式（GenBank/FASTA/Teselagen JSON）的实际导入/导出/往返已用可重复脚本证明；`.dna` 读取与 Plasmidsaurus 真样仍 blocked 于授权清楚的 fixture；EMBL 判定为 unsupported。
 >
 > 证据脚本：[`tests/corpus/formatRoundTrip.test.mjs`](../tests/corpus/formatRoundTrip.test.mjs)（`corepack yarn test` 内运行，纯 Node，合成输入无第三方序列）。解析库：`@teselagen/bio-parsers@0.4.10`（OVE 编辑器所用，npm 可导入）。
 >
@@ -39,7 +39,7 @@
 | FASTA | roundtrip-pass（仅 name+sequence） | lossy-with-warning | lossy-with-warning | formatRoundTrip.test.mjs | 往返**丢失环状拓扑**；多记录可用；header 空格不分隔 name/desc（只有 `\|`）；导出前必须告警 |
 | SnapGene `.dna` | read-only（待真样验证） | **unsupported** | read-only | formatRoundTrip.test.mjs（确认无 `jsonToSnapgene`）+ 待真样 `dna-basic-001` | **写出明确不支持**（库无 `.dna` 序列化器）；读取需授权清楚的真 `.dna` 才能定论 |
 | EMBL | **unsupported**（UI 已硬拒绝 `*.embl`） | **unsupported** | unsupported | formatRoundTrip.test.mjs（GenBank 拒绝；anyToJson 经 FASTA 兜底静默腐化） | 无 EMBL 解析器；`importSequenceFromFile` 已在进入 `anyToJson` 前拒绝 `*.embl`，避免“绿色成功 + 垃圾序列” |
-| ApE `.ape` | roundtrip-pass（走 GenBank 路径） | roundtrip-pass（GenBank） | lossy-with-warning | formatRoundTrip.test.mjs | `ApEinfo_fwdcolor` 等保留在 `notes` 并往返，但**不自动映射到 `feature.color`**——颜色须下游显式读取，否则有损 |
+| ApE `.ape` | lossy-with-warning（走 GenBank 路径） | roundtrip-pass（GenBank） | lossy-with-warning | formatRoundTrip.test.mjs + sequenceFormatIo.test.mjs | `ApEinfo_fwdcolor` 等保留在 `notes` 并往返，但**不自动映射到 `feature.color`**；导入现会明确要求视觉复核 |
 | Plain text | lossy-with-warning | n/a | lossy-with-warning | formatRoundTrip.test.mjs（anyToJson 守卫）+ formatWarnings.test.mjs | `anyToJson` 走 FASTA 兜底，剥离非 IUPAC 字符；success 不可信，须查 messages 的 “Invalid character”；清洗/警告导入前必须二次确认 |
 
 ## 4. 记录模板

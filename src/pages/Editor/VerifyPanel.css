@@ -140,6 +140,13 @@
   opacity: 0.85;
   color: inherit;
 }
+.ibf-verify-panel__bar-source {
+  overflow: hidden;
+  font-size: 11px;
+  opacity: 0.76;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ibf-verify-panel__spacer {
   flex: 1 1 auto;
 }

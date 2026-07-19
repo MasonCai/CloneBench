@@ -1,0 +1,99 @@
+{
+  "id": "sanger-trim-policy-v1",
+  "source": "project-authored synthetic arrays",
+  "license": "CC0",
+  "instrumentOutput": false,
+  "coordinateConvention": "zero-based-half-open",
+  "expectedBaseCallMutation": false,
+  "cases": [
+    {
+      "id": "clean",
+      "sequence": "ACGTACGT",
+      "quality": [35, 35, 35, 35, 35, 35, 35, 35],
+      "mixedIndexes": [],
+      "options": {},
+      "expected": {
+        "status": "ready",
+        "available": true,
+        "range": { "start": 0, "end": 8, "length": 8 },
+        "flagIndexes": [],
+        "reasonCodes": []
+      }
+    },
+    {
+      "id": "low-quality-ends",
+      "sequence": "ACGTACGTAC",
+      "quality": [5, 10, 25, 25, 25, 25, 25, 25, 25, 8],
+      "mixedIndexes": [],
+      "options": {},
+      "expected": {
+        "status": "review",
+        "available": true,
+        "range": { "start": 2, "end": 9, "length": 7 },
+        "flagIndexes": [0, 1, 9],
+        "reasonCodes": ["LOW_QUALITY_BASES"]
+      }
+    },
+    {
+      "id": "all-low-quality",
+      "sequence": "ACGTAC",
+      "quality": [5, 5, 5, 5, 5, 5],
+      "mixedIndexes": [],
+      "options": {},
+      "expected": {
+        "status": "unavailable",
+        "available": false,
+        "range": null,
+        "candidateRange": { "start": 0, "end": 0, "length": 0 },
+        "flagIndexes": [0, 1, 2, 3, 4, 5],
+        "reasonCodes": [
+          "LOW_QUALITY_BASES",
+          "STRUCTURAL_QC_FAILURE",
+          "NO_CLEAR_RANGE"
+        ]
+      }
+    },
+    {
+      "id": "custom-threshold",
+      "sequence": "ACGT",
+      "quality": [25, 31, 31, 29],
+      "mixedIndexes": [],
+      "options": { "qualityThreshold": 30 },
+      "expected": {
+        "status": "review",
+        "available": true,
+        "range": { "start": 1, "end": 3, "length": 2 },
+        "flagIndexes": [0, 3],
+        "reasonCodes": ["LOW_QUALITY_BASES"]
+      }
+    },
+    {
+      "id": "mixed-terminal-peaks",
+      "sequence": "ACGTACGT",
+      "quality": [35, 35, 35, 35, 35, 35, 35, 35],
+      "mixedIndexes": [0, 7],
+      "options": {},
+      "expected": {
+        "status": "review",
+        "available": true,
+        "range": { "start": 1, "end": 7, "length": 6 },
+        "flagIndexes": [0, 7],
+        "reasonCodes": ["MIXED_PEAKS"]
+      }
+    },
+    {
+      "id": "mixed-internal-peak",
+      "sequence": "ACGTACGT",
+      "quality": [35, 35, 35, 35, 35, 35, 35, 35],
+      "mixedIndexes": [3],
+      "options": {},
+      "expected": {
+        "status": "review",
+        "available": true,
+        "range": { "start": 0, "end": 8, "length": 8 },
+        "flagIndexes": [3],
+        "reasonCodes": ["MIXED_PEAKS"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,911 @@
+.ibf-data-drive {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-canvas);
+}
+
+.ibf-data-drive__header {
+  min-height: 76px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--ibf-palette-border);
+  background: var(--ibf-palette-surface);
+}
+
+.ibf-data-drive__header h1,
+.ibf-data-drive__detail h2,
+.ibf-data-drive__asset-list h3 {
+  margin: 0;
+}
+
+.ibf-data-drive__header h1 {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.ibf-data-drive__header p {
+  margin: 4px 0 0;
+  color: var(--ibf-palette-muted);
+  font-size: 12px;
+}
+
+.ibf-data-drive__navigator {
+  display: grid;
+  gap: 6px;
+  padding: 2px 4px 12px;
+}
+
+.ibf-data-drive__nav-section-title {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 0 7px;
+  color: var(--ibf-palette-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ibf-data-drive__nav-list {
+  display: grid;
+  gap: 2px;
+}
+
+.ibf-data-drive__nav-list > button,
+.ibf-data-drive__folder-row > button:first-child {
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ibf-palette-muted);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+}
+
+.ibf-data-drive__nav-list > button:hover,
+.ibf-data-drive__folder-row > button:first-child:hover,
+.ibf-data-drive__nav-list > button.is-active,
+.ibf-data-drive__folder-row > button:first-child.is-active {
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-accent-soft);
+}
+
+.ibf-data-drive__nav-list > button.is-active,
+.ibf-data-drive__folder-row > button:first-child.is-active {
+  box-shadow: inset 2px 0 0 var(--ibf-palette-accent);
+  font-weight: 650;
+}
+
+/* Disclosure control reads as an affordance, not another filter row: fainter,
+   no filled hover. */
+.ibf-data-drive__nav-list > button.ibf-data-drive__nav-more {
+  margin-top: 2px;
+  color: var(--ibf-palette-faint);
+  font-size: 10.5px;
+}
+
+.ibf-data-drive__nav-list > button.ibf-data-drive__nav-more:hover {
+  color: var(--ibf-palette-accent);
+  background: transparent;
+}
+
+.ibf-data-drive__folder-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px 26px;
+  align-items: center;
+}
+
+.ibf-data-drive__folder-row > button:first-child span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__folder-row > .bp3-button,
+.ibf-data-drive__folder-row > .bp5-button {
+  min-width: 24px;
+  min-height: 24px;
+  opacity: 0;
+}
+
+.ibf-data-drive__folder-row:hover > .bp3-button,
+.ibf-data-drive__folder-row:hover > .bp5-button,
+.ibf-data-drive__folder-row:focus-within > .bp3-button,
+.ibf-data-drive__folder-row:focus-within > .bp5-button {
+  opacity: 1;
+}
+
+.ibf-data-drive__folder-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px 28px;
+  gap: 3px;
+  padding: 5px 3px;
+}
+
+.ibf-data-drive__header-actions,
+.ibf-data-drive__detail-actions,
+.ibf-data-drive__new-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The action cluster wraps to a second line instead of shrinking its items,
+   so the "Local only" tag never truncates to "Local o…". */
+.ibf-data-drive__header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ibf-data-drive__header-actions > .bp3-tag,
+.ibf-data-drive__header-actions > .bp5-tag {
+  flex: none;
+}
+
+.ibf-data-drive__desktop-note,
+.ibf-data-drive > .bp3-callout,
+.ibf-data-drive > .bp5-callout {
+  margin: 12px 18px 0;
+}
+
+.ibf-data-drive__overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  margin: 14px 18px 0;
+  overflow: hidden;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 10px;
+  background: var(--ibf-palette-surface);
+}
+
+.ibf-data-drive__overview > div {
+  min-width: 0;
+  padding: 12px 16px;
+  border-right: 1px solid var(--ibf-palette-border);
+}
+
+.ibf-data-drive__overview > div:last-child {
+  border-right: 0;
+}
+
+.ibf-data-drive__overview span,
+.ibf-data-drive__overview strong {
+  display: block;
+}
+
+.ibf-data-drive__overview span {
+  color: var(--ibf-palette-muted);
+  font-size: 11px;
+}
+
+.ibf-data-drive__overview strong {
+  margin-top: 3px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+/* Tabular figures so stat counts, sizes, and timestamps line up column to
+   column — proportional digits jitter in a data-heavy view. */
+.ibf-data-drive__overview strong,
+.ibf-data-drive__row,
+.ibf-data-drive__facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.ibf-data-drive__toolbar {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--ibf-palette-border);
+}
+
+.ibf-data-drive__toolbar select,
+.ibf-data-drive__search {
+  height: 32px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 6px;
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-surface);
+}
+
+.ibf-data-drive__toolbar select {
+  padding: 0 26px 0 9px;
+  font-size: 12px;
+}
+
+.ibf-data-drive__search {
+  width: min(320px, 28vw);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+}
+
+.ibf-data-drive__search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 12px;
+}
+
+.ibf-data-drive__toolbar-spacer {
+  flex: 1;
+}
+
+.ibf-data-drive__selection-count {
+  color: var(--ibf-palette-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__workspace {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(620px, 1fr) minmax(340px, 420px);
+  padding: 0 18px 18px;
+}
+
+.ibf-data-drive__table-panel,
+.ibf-data-drive__detail {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ibf-palette-border);
+  background: var(--ibf-palette-surface);
+}
+
+.ibf-data-drive__table-panel {
+  border-radius: 10px 0 0 10px;
+}
+
+.ibf-data-drive__detail {
+  padding: 16px;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+.ibf-data-drive__table-head,
+.ibf-data-drive__row {
+  display: grid;
+  /* Compact so all six columns fit the table panel (which is narrow while the
+     detail pane is open) without a horizontal scrollbar. The name column is the
+     flexible track — it absorbs the spare width and truncates when tight. */
+  grid-template-columns: 28px minmax(0, 1.5fr) 88px 116px 58px 104px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+.ibf-data-drive__table-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 38px;
+  border-bottom: 1px solid var(--ibf-palette-border);
+  color: var(--ibf-palette-muted);
+  background: var(--ibf-palette-surface-raised);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ibf-data-drive__table-head .bp3-control,
+.ibf-data-drive__table-head .bp5-control,
+.ibf-data-drive__row .bp3-control,
+.ibf-data-drive__row .bp5-control {
+  margin: 0;
+}
+
+.ibf-data-drive__row {
+  min-height: 58px;
+  border-bottom: 1px solid var(--ibf-palette-border);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ibf-data-drive__row:hover,
+.ibf-data-drive__row.is-active {
+  background: var(--ibf-palette-accent-soft);
+}
+
+.ibf-data-drive__row.is-active {
+  box-shadow: inset 3px 0 0 var(--ibf-palette-accent);
+}
+
+.ibf-data-drive__batch-name,
+.ibf-data-drive__asset-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ibf-data-drive__batch-icon,
+.ibf-data-drive__asset-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--ibf-palette-accent);
+  background: var(--ibf-palette-accent-soft);
+}
+
+/* The text column (name + sub-line) must shrink so the name truncates instead
+   of overrunning the method tag. Without min-width:0 the flex child keeps its
+   content width and the name collides with the next column. */
+.ibf-data-drive__batch-name > span:not(.ibf-data-drive__batch-icon),
+.ibf-data-drive__asset-row > span:not(.ibf-data-drive__asset-icon) {
+  min-width: 0;
+  flex: 1;
+}
+
+.ibf-data-drive__batch-name strong,
+.ibf-data-drive__batch-name small,
+.ibf-data-drive__asset-row strong,
+.ibf-data-drive__asset-row small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__batch-name small,
+.ibf-data-drive__asset-row small {
+  margin-top: 2px;
+  color: var(--ibf-palette-muted);
+  font-size: 10px;
+}
+
+/* Second line becomes a row: attention pill (if any) + tags. More specific
+   than the block rule above so the flex layout wins. */
+.ibf-data-drive__batch-name small.ibf-data-drive__batch-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+}
+
+.ibf-data-drive__batch-tags {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__state-pill {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 650;
+  line-height: 16px;
+}
+
+.ibf-data-drive__state-pill.is-needs_review {
+  color: var(--ibf-warn);
+  background: var(--ibf-warn-soft);
+}
+
+.ibf-data-drive__state-pill.is-incomplete {
+  color: var(--ibf-danger);
+  background: var(--ibf-danger-soft);
+}
+
+.ibf-data-drive__detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ibf-data-drive__detail-head > div > span {
+  color: var(--ibf-palette-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ibf-data-drive__detail h2 {
+  margin-top: 3px;
+  font-size: 17px;
+  /* The eyebrow-label rule (detail-head > div > span) also matches the title
+     wrapper span and text-transform inherits; set it directly on the heading so
+     plasmid/gene names keep their casing (pUC19, EGFP, lacZα), not "PUC19". */
+  text-transform: none;
+}
+
+.ibf-data-drive__title-row,
+.ibf-data-drive__rename-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ibf-data-drive__title-row h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__rename-row {
+  margin-top: 4px;
+}
+
+.ibf-data-drive__facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin: 16px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--ibf-palette-border);
+  border-bottom: 1px solid var(--ibf-palette-border);
+}
+
+.ibf-data-drive__detail-method {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 12px;
+  color: var(--ibf-palette-muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.ibf-data-drive__detail-method select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 6px;
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-surface-raised);
+  font-size: 11px;
+}
+
+.ibf-data-drive__latest-task {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 9px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 7px;
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-surface-raised);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.ibf-data-drive__latest-task:hover {
+  border-color: var(--ibf-palette-accent);
+}
+
+.ibf-data-drive__latest-task > span:first-child {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+}
+
+.ibf-data-drive__facts dt {
+  color: var(--ibf-palette-muted);
+  font-size: 10px;
+}
+
+.ibf-data-drive__facts dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ibf-data-drive__asset-list {
+  margin-top: 10px;
+}
+
+.ibf-data-drive__asset-list h3 {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.ibf-data-drive__asset-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ibf-palette-border);
+}
+
+.ibf-data-drive__asset-row strong {
+  font-size: 11px;
+}
+
+.ibf-data-drive__detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 18px;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--ibf-palette-surface-raised);
+}
+
+.ibf-data-drive__detail-tabs button {
+  min-height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--ibf-palette-muted);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.ibf-data-drive__detail-tabs button.is-active {
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-surface);
+  box-shadow: 0 1px 2px
+    color-mix(in srgb, var(--ibf-palette-ink) 10%, transparent);
+  font-weight: 650;
+}
+
+.ibf-data-drive__detail-tabs button span {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--ibf-palette-accent-soft);
+  color: var(--ibf-palette-accent);
+  font-size: 9px;
+}
+
+.ibf-data-drive__samples {
+  margin-top: 10px;
+}
+
+.ibf-data-drive__sample-intro,
+.ibf-data-drive__sample-suggestions,
+.ibf-data-drive__sample-card > header,
+.ibf-data-drive__sample-binding {
+  display: flex;
+  align-items: center;
+}
+
+.ibf-data-drive__sample-intro {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ibf-data-drive__sample-intro strong {
+  font-size: 12px;
+}
+
+.ibf-data-drive__sample-intro p {
+  margin: 3px 0 0;
+  color: var(--ibf-palette-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.ibf-data-drive__sample-suggestions {
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 9px;
+  border: 1px solid
+    color-mix(in srgb, var(--ibf-palette-accent) 34%, var(--ibf-palette-border));
+  border-radius: 7px;
+  background: var(--ibf-palette-accent-soft);
+  color: var(--ibf-palette-ink);
+  font-size: 10px;
+}
+
+.ibf-data-drive__sample-suggestions > span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ibf-data-drive__sample-suggestions > span > span,
+.ibf-data-drive__sample-suggestions small {
+  min-width: 0;
+  display: block;
+}
+
+.ibf-data-drive__sample-suggestions small {
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--ibf-palette-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+}
+
+.ibf-data-drive__sample-create,
+.ibf-data-drive__sample-assign {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ibf-data-drive__sample-create {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ibf-data-drive__sample-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ibf-data-drive__sample-card {
+  padding: 9px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 8px;
+  background: var(--ibf-palette-surface-raised);
+}
+
+.ibf-data-drive__sample-card > header {
+  gap: 4px;
+}
+
+.ibf-data-drive__sample-card > header > strong,
+.ibf-data-drive__sample-card > header > .bp3-input-group,
+.ibf-data-drive__sample-card > header > .bp5-input-group {
+  min-width: 0;
+  flex: 1;
+}
+
+.ibf-data-drive__sample-card > header > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.ibf-data-drive__sample-binding {
+  gap: 6px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--ibf-palette-border);
+  font-size: 10px;
+}
+
+.ibf-data-drive__sample-binding > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-data-drive__sample-assign {
+  grid-template-columns: minmax(0, 1.5fr) minmax(92px, 0.8fr) 28px;
+}
+
+.ibf-data-drive__sample-assign select {
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 5px;
+  color: var(--ibf-palette-ink);
+  background: var(--ibf-palette-surface);
+  font-size: 10px;
+}
+
+.ibf-data-drive__empty-list,
+.ibf-data-drive__detail-empty,
+.ibf-data-drive__loading {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--ibf-palette-muted);
+  text-align: center;
+}
+
+/* Single full-width empty state (replaces the table+detail split when the
+   drive has no batches). */
+.ibf-data-drive__loading,
+.ibf-data-drive__empty,
+.ibf-data-drive__skeleton {
+  grid-column: 1 / -1;
+}
+
+/* Skeleton table while batches load — shaped like the real table so the layout
+   doesn't jump when data arrives (replaces a bare centered spinner). */
+.ibf-data-drive__skeleton {
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 10px;
+  background: var(--ibf-palette-surface);
+}
+
+.ibf-data-drive__skeleton-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.5fr) 88px 116px 58px 104px;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--ibf-palette-border-soft);
+}
+
+.ibf-skel {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--ibf-palette-surface-raised) 25%,
+    var(--ibf-palette-border-soft) 50%,
+    var(--ibf-palette-surface-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: ibf-skel-shimmer 1.4s ease-in-out infinite;
+}
+
+.ibf-skel--icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+.ibf-skel--name {
+  width: 68%;
+}
+.ibf-skel--method {
+  width: 64px;
+}
+.ibf-skel--contents {
+  width: 84%;
+}
+.ibf-skel--size {
+  width: 70%;
+}
+.ibf-skel--updated {
+  width: 88%;
+}
+
+@keyframes ibf-skel-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ibf-skel {
+    animation: none;
+  }
+}
+
+.ibf-data-drive__empty {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 10px;
+  background: var(--ibf-palette-surface);
+  color: var(--ibf-palette-muted);
+  text-align: center;
+}
+
+.ibf-data-drive__empty h2 {
+  margin: 0;
+  color: var(--ibf-palette-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.ibf-data-drive__empty p {
+  max-width: 360px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ibf-data-drive__empty .bp3-icon {
+  color: var(--ibf-palette-faint);
+}
+
+.ibf-data-drive__empty .bp3-button {
+  margin-top: 4px;
+}
+
+.ibf-data-drive__empty-list strong,
+.ibf-data-drive__detail-empty strong {
+  color: var(--ibf-palette-ink);
+}
+
+.ibf-data-drive__asset-empty,
+.ibf-data-drive__dialog-intro,
+.ibf-data-drive__tag-options p {
+  color: var(--ibf-palette-muted);
+  font-size: 12px;
+}
+
+.ibf-data-drive__dialog {
+  width: min(480px, calc(100vw - 40px));
+}
+
+.ibf-data-drive__field {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--ibf-palette-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ibf-data-drive__new-tag .bp3-input-group,
+.ibf-data-drive__new-tag .bp5-input-group {
+  flex: 1;
+}
+
+.ibf-data-drive__tag-options {
+  max-height: 260px;
+  overflow: auto;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--ibf-palette-border);
+  border-radius: 7px;
+}
+
+@media (max-width: 1100px) {
+  .ibf-data-drive__workspace {
+    grid-template-columns: minmax(560px, 1fr) 300px;
+  }
+
+  .ibf-data-drive__table-head,
+  .ibf-data-drive__row {
+    grid-template-columns: 30px minmax(200px, 1fr) 100px 130px 80px;
+  }
+
+  .ibf-data-drive__table-head > :last-child,
+  .ibf-data-drive__row > :last-child {
+    display: none;
+  }
+}

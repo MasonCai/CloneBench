@@ -40,6 +40,36 @@ test("status updates are document-scoped and closing chooses an adjacent tab", (
   assert.equal(workspace.remove("a").next?.id, "b");
 });
 
+test("first save rekeys a draft tab without duplicating the document", () => {
+  const workspace = createOpenDocumentTabs();
+  workspace.upsert({
+    dirty: true,
+    id: "new",
+    name: "Untitled",
+    path: "/editor/new",
+    role: "insert",
+  });
+
+  workspace.rekey("new", {
+    dirty: false,
+    id: "saved-id",
+    path: "/editor/saved-id",
+  });
+
+  assert.deepEqual(workspace.list(), [
+    {
+      dirty: false,
+      id: "saved-id",
+      name: "Untitled",
+      path: "/editor/saved-id",
+      readOnly: false,
+      role: "insert",
+      stale: false,
+      verification: null,
+    },
+  ]);
+});
+
 test("document roles prefer product and reference context over topology", () => {
   assert.equal(inferDocumentRole({ circular: true }), "vector");
   assert.equal(inferDocumentRole({ circular: false }), "insert");

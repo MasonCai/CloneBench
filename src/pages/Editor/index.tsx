@@ -19,6 +19,7 @@ import {
   useState,
 } from "react";
 
+import AboutDialog from "@/components/AboutDialog";
 import SideRail from "@/components/SideRail";
 import exampleSequenceData from "@/exampleData/exampleSequenceData";
 import {
@@ -46,6 +47,11 @@ import {
   exportCircularMap,
   exportLinearMap,
 } from "@/features/export/mapExportRuntime";
+import {
+  consumeSequencingEditorHandoff,
+  peekSequencingEditorHandoff,
+} from "@/features/sequencing/editorHandoff.js";
+import { sequencingToAlignmentTracks } from "@/features/sequencing/sequencingToAlignmentTracks.js";
 import { sequencingToMapTracks } from "@/features/sequencing/sequencingToMapTracks.js";
 import type { VerifyResult } from "@/features/sequencing/ui/types";
 import {
@@ -108,6 +114,9 @@ import CloneToolsDialog, {
   type CloneProductMapInput,
 } from "./CloneToolsDialog";
 import CompareToolsDialog from "./CompareToolsDialog";
+import ConstructionHistoryPanel, {
+  type ConstructionHistorySummary,
+} from "./ConstructionHistoryPanel";
 import DigestDialog from "./DigestDialog";
 import EnzymeToolsDialog from "./EnzymeToolsDialog";
 import FormatToolsDialog from "./FormatToolsDialog";
@@ -207,22 +216,7 @@ type OpenDocumentTab = {
   stale: boolean;
   verification: DocumentVerification;
 };
-type ConstructionSourceSummary = {
-  documentName?: string;
-  documentVersion?: number | null;
-  end?: number;
-  role?: string;
-  sourceKind?: string;
-  start?: number;
-};
-type ConstructionSummary = {
-  assumptions: string[];
-  enzymes: string[];
-  method: string;
-  primers: Array<{ name?: string }>;
-  sources: ConstructionSourceSummary[];
-  steps: Array<Record<string, unknown>>;
-};
+type ConstructionSummary = ConstructionHistorySummary;
 type EditorSummary = {
   circular: boolean;
   construction: ConstructionSummary | null;
@@ -235,6 +229,15 @@ type VerifyArtifact = {
   result: VerifyResult;
   run: AlignmentRun;
   sequenceVersion: number | null;
+  sourceTask: SequencingArtifactSource | null;
+};
+type SequencingArtifactSource = {
+  artifactId: string | null;
+  fileName: string | null;
+  returnPath: string;
+  sampleId: string | null;
+  sampleName: string | null;
+  taskId: string | null;
 };
 type DocumentResultWorkspace = {
   toolResultTracks: ToolResultTrack[];
@@ -387,6 +390,21 @@ const draftTokenFromSearch = (search: string | undefined): string | null => {
   if (!search) return null;
   const token = new URLSearchParams(search).get("draft");
   return token && /^[a-z0-9-]+$/i.test(token) ? token : null;
+};
+
+const sequencingHandoffTokenFromSearch = (
+  search: string | undefined,
+): string | null => {
+  if (!search) return null;
+  const token = new URLSearchParams(search).get("sequencingHandoff");
+  return token && /^[a-z0-9-]+$/i.test(token) ? token : null;
+};
+
+const verificationVerdictLabel = (verdict: string): string => {
+  if (verdict === "PASS") return langFormat("verify.verdict.pass");
+  if (verdict === "FAIL") return langFormat("verify.verdict.fail");
+  if (verdict === "BLOCKED") return langFormat("verify.verdict.blocked");
+  return langFormat("verify.verdict.warn");
 };
 
 type EditorDraftPayload = {
@@ -578,6 +596,7 @@ const EditorPage = (props: EditorPageProps) => {
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneTool, setCloneTool] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [calculatorsOpen, setCalculatorsOpen] = useState(false);
   const [calculatorTool, setCalculatorTool] = useState<string | null>(null);
   const [primerToolsOpen, setPrimerToolsOpen] = useState(false);
@@ -744,6 +763,7 @@ const EditorPage = (props: EditorPageProps) => {
         circular: boolean;
         inputFiles: VerificationInputFile[];
         sequence: string;
+        sourceTask?: SequencingArtifactSource | null;
       },
     ) => {
       const sourceContext = createDocumentContext({
@@ -771,6 +791,7 @@ const EditorPage = (props: EditorPageProps) => {
         run,
         sequenceVersion:
           recordRef.current?.id === id ? recordRef.current.version : null,
+        sourceTask: source.sourceTask ?? null,
       });
       const provenance = createToolRunProvenance({
         documentName: recordRef.current?.name ?? id,
@@ -888,6 +909,83 @@ const EditorPage = (props: EditorPageProps) => {
     },
     [id, props.history, props.location?.search],
   );
+
+  const sequencingHandoffToken = sequencingHandoffTokenFromSearch(
+    props.location?.search,
+  );
+  useEffect(() => {
+    if (!sequencingHandoffToken || documentLoadingRef.current) return;
+    const record = recordRef.current;
+    if (!record || record.id !== id) return;
+
+    const clearHandoffFromRoute = () => {
+      const params = new URLSearchParams(props.location?.search ?? "");
+      params.delete("sequencingHandoff");
+      params.set("panel", "verify");
+      props.history.replace(
+        `/editor/${encodeURIComponent(id)}?${params.toString()}`,
+      );
+    };
+    const handoff = peekSequencingEditorHandoff(sequencingHandoffToken, id);
+    if (!handoff) {
+      clearHandoffFromRoute();
+      window.toastr?.error?.(langFormat("sequencingResults.openInEditorError"));
+      return;
+    }
+    consumeSequencingEditorHandoff(sequencingHandoffToken, id);
+
+    const contextMatches =
+      record.version === handoff.sequenceVersion &&
+      documentContext.checksum === handoff.referenceChecksum &&
+      documentContext.circular === handoff.referenceCircular &&
+      documentContext.sequenceLength ===
+        handoff.result.evidence.referenceLength;
+    if (!contextMatches) {
+      clearHandoffFromRoute();
+      window.toastr?.warning?.(
+        langFormat("sequencingResults.openInEditorStale"),
+      );
+      return;
+    }
+
+    try {
+      const run = sequencingToAlignmentTracks(
+        handoff.result,
+        handoff.referenceSequence,
+        {
+          id: VERIFY_ALIGNMENT_ID,
+          name: langFormat("verify.panel.title"),
+          alignmentType: langFormat("verify.panel.title"),
+          referenceName: langFormat("verify.panel.referenceTrack"),
+        },
+      ) as AlignmentRun;
+      showAlignment(run, handoff.result as VerifyResult, {
+        circular: handoff.referenceCircular,
+        inputFiles: handoff.inputFiles as VerificationInputFile[],
+        sequence: handoff.referenceSequence,
+        sourceTask: handoff.source as SequencingArtifactSource | null,
+      });
+      closeToolDialogs();
+      setSidePanelTab("verify");
+      clearHandoffFromRoute();
+      window.toastr?.success?.(
+        langFormat("sequencingResults.openInEditorDone"),
+      );
+    } catch {
+      clearHandoffFromRoute();
+      window.toastr?.error?.(langFormat("sequencingResults.openInEditorError"));
+    }
+  }, [
+    closeToolDialogs,
+    documentContext.checksum,
+    documentContext.circular,
+    documentContext.sequenceLength,
+    id,
+    props.history,
+    props.location?.search,
+    sequencingHandoffToken,
+    showAlignment,
+  ]);
 
   const closeDockedTool = useCallback(() => {
     setDockedTool(null);
@@ -1308,6 +1406,24 @@ const EditorPage = (props: EditorPageProps) => {
           foundToolsMenu = true;
           return buildToolsMenu(top);
         }
+        if (
+          top &&
+          typeof top === "object" &&
+          top.text === langFormat("10006")
+        ) {
+          return {
+            ...top,
+            submenu: top.submenu?.map((item) =>
+              item === "about"
+                ? {
+                    text: langFormat("about.menu"),
+                    icon: "info-sign",
+                    onClick: () => setAboutOpen(true),
+                  }
+                : item,
+            ),
+          };
+        }
         return top;
       });
       if (!foundToolsMenu) {
@@ -1387,6 +1503,9 @@ const EditorPage = (props: EditorPageProps) => {
   // re-run [id] effect skips the redundant reload that would otherwise clobber
   // edits typed during the create round-trip.
   const selfCreatedIdRef = useRef<string | null>(null);
+  // A first save turns the current /editor/new tab into the saved record tab.
+  // Save As intentionally leaves this unset so the source tab stays open.
+  const selfCreatedTabIdRef = useRef<string | null>(null);
   const saveBlockedRef = useRef(false);
   const autosaveTimerRef = useRef<number | null>(null);
   const autosavePendingSeqRef = useRef<OveSequenceData | null>(null);
@@ -1416,18 +1535,28 @@ const EditorPage = (props: EditorPageProps) => {
             assumptions: Array.isArray(construction.assumptions)
               ? construction.assumptions.map(String)
               : [],
+            createdAt:
+              typeof construction.createdAt === "string"
+                ? construction.createdAt
+                : null,
             enzymes: Array.isArray(construction.enzymes)
               ? construction.enzymes.map(String)
+              : [],
+            junctions: Array.isArray(construction.junctions)
+              ? (construction.junctions as ConstructionSummary["junctions"])
               : [],
             method: String(construction.method ?? ""),
             primers: Array.isArray(construction.primers)
               ? (construction.primers as Array<{ name?: string }>)
               : [],
             sources: Array.isArray(construction.sources)
-              ? (construction.sources as ConstructionSourceSummary[])
+              ? (construction.sources as ConstructionSummary["sources"])
               : [],
             steps: Array.isArray(construction.steps)
-              ? (construction.steps as Array<Record<string, unknown>>)
+              ? (construction.steps as ConstructionSummary["steps"])
+              : [],
+            warnings: Array.isArray(construction.warnings)
+              ? construction.warnings.map(String)
               : [],
           }
         : null,
@@ -1672,6 +1801,17 @@ const EditorPage = (props: EditorPageProps) => {
     // navigation to a different id clears it and reloads below.
     const isSelfCreated = selfCreatedIdRef.current === id;
     selfCreatedIdRef.current = null;
+    const selfCreatedTabId = isSelfCreated ? selfCreatedTabIdRef.current : null;
+    selfCreatedTabIdRef.current = null;
+    if (selfCreatedTabId && selfCreatedTabId !== documentTabId) {
+      setOpenDocumentTabs(
+        openDocumentTabWorkspace.rekey(selfCreatedTabId, {
+          dirty: false,
+          id: documentTabId,
+          path: documentTabPath,
+        }) as OpenDocumentTab[],
+      );
+    }
     const previousWorkspaceId = resultWorkspaceOwnerIdRef.current;
     resultWorkspaceOwnerIdRef.current = id;
     const restoredWorkspace =
@@ -1783,6 +1923,8 @@ const EditorPage = (props: EditorPageProps) => {
     };
   }, [
     draftToken,
+    documentTabId,
+    documentTabPath,
     id,
     loadVerificationRecords,
     onClearSelection,
@@ -1793,6 +1935,7 @@ const EditorPage = (props: EditorPageProps) => {
     seq: OveSequenceData,
     sourcePath?: string | null,
     routeGeneration = routeGenerationRef.current,
+    replaceDocumentTab = false,
   ) => {
     const sequenceDataJson = JSON.stringify(seq);
     const name = seq.name || sourcePath || langFormat("editor.untitled");
@@ -1810,6 +1953,7 @@ const EditorPage = (props: EditorPageProps) => {
       // The editor already holds this record's live content; tell the re-run
       // [id] effect not to reload-and-clobber it.
       selfCreatedIdRef.current = created.id;
+      selfCreatedTabIdRef.current = replaceDocumentTab ? documentTabId : null;
       props.history.replace(`/editor/${created.id}`);
     }
     return created;
@@ -1874,7 +2018,12 @@ const EditorPage = (props: EditorPageProps) => {
       } else if (isAutosave) {
         return false;
       } else if (isTauri()) {
-        const created = await createRecord(seq, undefined, routeGeneration);
+        const created = await createRecord(
+          seq,
+          undefined,
+          routeGeneration,
+          mode !== "save_as",
+        );
         if (
           !isCurrentRoute(routeGeneration) ||
           recordRef.current?.id !== created.id
@@ -2335,12 +2484,12 @@ const EditorPage = (props: EditorPageProps) => {
       }
       onSelectRange(start, end, {
         className: "clonebench-tool-preview-selection",
-        color: "#4f46e5",
+        color: "#3d5a9a",
         customTitle: langFormat("sidepanel.toolRangePreview"),
         hideCarets: true,
         style: {
-          background: "rgba(79, 70, 229, 0.34)",
-          fill: "rgba(79, 70, 229, 0.44)",
+          background: "rgba(61, 90, 154, 0.32)",
+          fill: "rgba(61, 90, 154, 0.42)",
           opacity: 0.48,
         },
       });
@@ -2384,6 +2533,42 @@ const EditorPage = (props: EditorPageProps) => {
       );
     },
     [editorSummary.name, openFragmentDraft],
+  );
+
+  const saveCloneProduct = useCallback(
+    async (product: CloneProductMapInput) => {
+      if (!isTauri()) {
+        window.toastr?.info?.(langFormat("library.comingSoon"));
+        return;
+      }
+      const name = `${editorSummary.name || langFormat("editor.untitled")} · ${product.name}`;
+      const sequenceData = {
+        circular: product.circular,
+        clonebenchConstruction: product.constructionHistory,
+        features: [],
+        name,
+        primers: product.primers ?? [],
+        sequence: product.sequence,
+      };
+      try {
+        await libraryClient.create({
+          circular: product.circular,
+          formatOrigin: "clonebench-cloning",
+          name,
+          sequence: product.sequence,
+          sequenceDataJson: JSON.stringify(sequenceData),
+          sourcePath: null,
+        });
+        window.toastr?.success?.(
+          langFormat("cloneTools.productSaved", { name }),
+        );
+      } catch (error) {
+        window.toastr?.error?.(
+          `${langFormat("cloneTools.productSaveFailed")}: ${errText(error)}`,
+        );
+      }
+    },
+    [editorSummary.name],
   );
 
   const focusResultTrack = useCallback(
@@ -2498,11 +2683,13 @@ const EditorPage = (props: EditorPageProps) => {
     [documentContext, toolResultTracks],
   );
   const documentVerification: DocumentVerification = verifyResult
-    ? verifyResult.verdict === "PASS"
-      ? "pass"
-      : verifyResult.verdict === "FAIL"
-        ? "fail"
-        : "warn"
+    ? verifyResult.importReport.blocked
+      ? null
+      : verifyResult.verdict === "PASS"
+        ? "pass"
+        : verifyResult.verdict === "FAIL"
+          ? "fail"
+          : "warn"
     : null;
   const documentHasStaleEvidence =
     verifyContextStatus !== "current" ||
@@ -2747,7 +2934,7 @@ const EditorPage = (props: EditorPageProps) => {
           coverage: Math.round(verification.coverage * 100),
           reads: `${verification.alignedReads}/${verification.totalReads}`,
           variants: verification.variantCount,
-          verdict: verification.verdict,
+          verdict: verificationVerdictLabel(verification.verdict),
         }),
         sortDate: verification.createdAt,
       })),
@@ -2811,6 +2998,7 @@ const EditorPage = (props: EditorPageProps) => {
           initialName={editorSummary.name}
           initialCircular={editorSummary.circular}
           onOpenProduct={openCloneProduct}
+          onSaveProduct={isTauri() ? saveCloneProduct : undefined}
           presentation="dock"
         />
       ) : dockedToolTarget.surface === "compare" ? (
@@ -3083,47 +3271,7 @@ const EditorPage = (props: EditorPageProps) => {
           </div>
         </nav>
         {editorSummary.construction ? (
-          <details className="ibf-editor__construction" open>
-            <summary>
-              {langFormat("editor.construction.title")} ·{" "}
-              {editorSummary.construction.method}
-            </summary>
-            <div className="ibf-editor__construction-grid">
-              <div>
-                <strong>{langFormat("editor.construction.sources")}</strong>
-                <ul>
-                  {editorSummary.construction.sources.map((source, index) => (
-                    <li key={`${source.documentName}:${source.role}:${index}`}>
-                      {langFormat(`cloneTools.sourceRole.${source.role}`)}:{" "}
-                      {source.documentName}
-                      {source.sourceKind !== "manual" && source.documentVersion
-                        ? ` · ${langFormat("cloneTools.sourceVersion", {
-                            version: source.documentVersion,
-                          })}`
-                        : source.sourceKind === "manual"
-                          ? ` · ${langFormat("cloneTools.sourceManual")}`
-                          : ` · ${langFormat("cloneTools.sourceCurrent")}`}
-                      {Number.isInteger(source.start) &&
-                      Number.isInteger(source.end)
-                        ? ` · ${Number(source.start) + 1}-${Number(source.end) + 1} bp`
-                        : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <strong>{langFormat("editor.construction.inputs")}</strong>
-                <span>
-                  {langFormat("editor.construction.summary", {
-                    enzymes:
-                      editorSummary.construction.enzymes.join(", ") || "—",
-                    primers: editorSummary.construction.primers.length,
-                    steps: editorSummary.construction.steps.length,
-                  })}
-                </span>
-              </div>
-            </div>
-          </details>
+          <ConstructionHistoryPanel construction={editorSummary.construction} />
         ) : null}
         {mapExportRequest ? (
           <div
@@ -3282,6 +3430,8 @@ const EditorPage = (props: EditorPageProps) => {
             contextStatus={verifyContextStatus}
             height={layoutPreferences.verifyHeight}
             result={verifyResult}
+            sourceTask={verifyArtifact?.sourceTask ?? null}
+            onReturnToSource={(path) => props.history.push(path)}
             onClose={clearAlignment}
             onHeightChange={(verifyHeight) =>
               setLayoutPreferences((current) =>
@@ -3326,6 +3476,7 @@ const EditorPage = (props: EditorPageProps) => {
           initialName={editorSummary.name}
           initialCircular={editorSummary.circular}
           onOpenProduct={openCloneProduct}
+          onSaveProduct={isTauri() ? saveCloneProduct : undefined}
         />
         <ToolsLauncher
           isOpen={toolsOpen}
@@ -3333,6 +3484,7 @@ const EditorPage = (props: EditorPageProps) => {
           onLaunch={launchTool}
           isLaunchable={isToolLaunchable}
         />
+        <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
         <AnalysisToolsDialog
           isOpen={analysisToolsOpen}
           onClose={() => setAnalysisToolsOpen(false)}

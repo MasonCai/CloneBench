@@ -144,6 +144,26 @@ pub struct VerificationRecordSummary {
     pub created_at: String,
 }
 
+/// Library-facing projection of the newest saved verification for a sequence.
+/// All record fields are optional so callers can distinguish an unverified
+/// sequence from a missing sequence without fetching verification history.
+/// Raw sequence, alignment, and evidence JSON are intentionally excluded.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LatestVerificationStatus {
+    pub sequence_id: String,
+    pub record_id: Option<String>,
+    pub method: Option<String>,
+    pub verdict: Option<String>,
+    pub created_at: Option<String>,
+    pub sequence_version: Option<i64>,
+    pub current_sequence_version: i64,
+    pub coverage: Option<f64>,
+    pub variant_count: Option<i64>,
+    pub warning_count: Option<i64>,
+    pub stale: bool,
+}
+
 /// Payload for `create_verification_record`. The frontend builds the evidence /
 /// import-report / input-file JSON from the deterministic verification result.
 #[derive(Debug, Clone, Deserialize)]
@@ -166,4 +186,258 @@ pub struct CreateVerificationRecordInput {
     pub input_files_json: String,
     #[serde(default)]
     pub user_note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DataBatchSummary {
+    pub id: String,
+    pub name: String,
+    pub method: String,
+    pub folder_id: Option<String>,
+    pub folder_name: Option<String>,
+    pub state: String,
+    pub note: Option<String>,
+    pub asset_count: i64,
+    pub sample_count: i64,
+    pub total_bytes: i64,
+    pub tags: Vec<String>,
+    pub has_reference: bool,
+    pub latest_task_id: Option<String>,
+    pub latest_task_status: Option<String>,
+    pub latest_verdict: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub deleted_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateDataBatchInput {
+    pub name: String,
+    pub method: String,
+    #[serde(default)]
+    pub folder_id: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateDataBatchPatch {
+    pub name: Option<String>,
+    pub method: Option<String>,
+    pub folder_id: Option<Option<String>>,
+    pub note: Option<Option<String>>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListDataBatchesQuery {
+    pub query: Option<String>,
+    pub method: Option<String>,
+    pub state: Option<String>,
+    pub folder_id: Option<String>,
+    pub root_only: Option<bool>,
+    pub asset_kind: Option<String>,
+    pub smart_view: Option<String>,
+    pub tag: Option<String>,
+    pub deleted: Option<bool>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+    pub sort: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DataAssetRecord {
+    pub id: String,
+    pub batch_id: String,
+    pub kind: String,
+    pub format: String,
+    pub original_name: String,
+    pub byte_size: i64,
+    pub checksum: String,
+    pub storage_mode: String,
+    pub state: String,
+    pub created_at: String,
+    pub deleted_at: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RegisterDataAssetInput {
+    pub batch_id: String,
+    pub kind: String,
+    pub format: String,
+    pub original_name: String,
+    pub byte_size: i64,
+    pub checksum: String,
+    pub object_path: String,
+    pub source_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SampleAssetBindingRecord {
+    pub asset_id: String,
+    pub role: String,
+    pub source: String,
+    pub confirmed_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SampleRecord {
+    pub id: String,
+    pub batch_id: String,
+    pub name: String,
+    pub state: String,
+    pub created_at: String,
+    pub bindings: Vec<SampleAssetBindingRecord>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagRecord {
+    pub id: String,
+    pub name: String,
+    pub color: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskInputDraft {
+    pub source_kind: String,
+    pub source_id: String,
+    pub source_version: Option<i64>,
+    pub checksum: String,
+    pub role: String,
+    pub snapshot_json: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateAnalysisTaskInput {
+    pub task_type: String,
+    pub method: String,
+    pub params_json: String,
+    #[serde(default)]
+    pub rerun_of: Option<String>,
+    #[serde(default)]
+    pub bound_sequence_id: Option<String>,
+    pub inputs: Vec<TaskInputDraft>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisTaskRecord {
+    pub id: String,
+    pub task_type: String,
+    pub method: String,
+    pub status: String,
+    pub params_json: String,
+    pub rerun_of: Option<String>,
+    pub bound_sequence_id: Option<String>,
+    pub input_count: i64,
+    pub artifact_count: i64,
+    pub source_batch_id: Option<String>,
+    pub source_batch_name: Option<String>,
+    pub latest_verdict: Option<String>,
+    pub created_at: String,
+    pub started_at: Option<String>,
+    pub finished_at: Option<String>,
+    pub error_code: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskInputRecord {
+    pub id: String,
+    pub task_id: String,
+    pub source_kind: String,
+    pub source_id: String,
+    pub source_version: Option<i64>,
+    pub checksum: String,
+    pub role: String,
+    pub snapshot_json: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisTaskDetail {
+    pub task: AnalysisTaskRecord,
+    pub inputs: Vec<TaskInputRecord>,
+    pub artifacts: Vec<AnalysisArtifactRecord>,
+    pub source_batch_id: Option<String>,
+    pub source_batch_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateAnalysisArtifactInput {
+    pub task_id: String,
+    #[serde(default)]
+    pub sample_id: Option<String>,
+    pub kind: String,
+    pub summary_json: String,
+    pub evidence_json: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisArtifactRecord {
+    pub id: String,
+    pub task_id: String,
+    pub sample_id: Option<String>,
+    pub kind: String,
+    pub summary_json: String,
+    pub evidence_json: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDataFileInput {
+    pub source_path: String,
+    #[serde(default)]
+    pub kind: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDataFilesInput {
+    pub session_id: String,
+    pub batch_id: String,
+    pub files: Vec<ImportDataFileInput>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDataFileOutcome {
+    pub original_name: String,
+    pub asset: Option<DataAssetRecord>,
+    pub reused_object: bool,
+    pub error_kind: Option<String>,
+    pub error_message: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDataFilesReport {
+    pub batch_id: String,
+    pub imported: i64,
+    pub failed: i64,
+    pub reused_objects: i64,
+    pub cancelled: bool,
+    pub outcomes: Vec<ImportDataFileOutcome>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManagedAssetContent {
+    pub asset: DataAssetRecord,
+    pub bytes: Vec<u8>,
 }

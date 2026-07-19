@@ -24,6 +24,12 @@ const ALLOWED_VERDICTS = new Set(Object.values(VERIFICATION_RECORD_VERDICT));
 const ALLOWED_SOURCE_SURFACES = new Set(
   Object.values(VERIFICATION_RECORD_SOURCE_SURFACE),
 );
+const ALLOWED_SEQUENCING_METHODS = new Set([
+  "sanger",
+  "short_read",
+  "long_read",
+  "unknown",
+]);
 const VARIANT_KEYS = Object.freeze([
   "type",
   "refPos",
@@ -82,6 +88,62 @@ const stringOrNull = (value) =>
 const arrayOfStrings = (value) =>
   Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 
+const normalizeSangerTrimAudits = (value) => {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    throw new TypeError("analysisParameters.sangerTrims must be an array");
+  }
+  return value.map((item) => {
+    const audit = requireObject(item, "sanger trim audit");
+    const range = requireObject(audit.range, "sanger trim audit.range");
+    const start = integerOr(range.start, null, "sanger trim range.start");
+    const end = integerOr(range.end, null, "sanger trim range.end");
+    const sourceBaseCount = integerOr(
+      audit.sourceBaseCount,
+      null,
+      "sanger trim sourceBaseCount",
+    );
+    if (start >= end || end > sourceBaseCount) {
+      throw new TypeError("sanger trim range is outside the source read");
+    }
+    if (audit.baseCallsChanged !== false) {
+      throw new TypeError("sanger trim audit must preserve base calls");
+    }
+    const selectionSource = requireNonEmptyString(
+      audit.selectionSource,
+      "sanger trim selectionSource",
+    );
+    if (selectionSource !== "user" && selectionSource !== "recommended") {
+      throw new TypeError("unsupported sanger trim selectionSource");
+    }
+    return {
+      readId: requireNonEmptyString(audit.readId, "sanger trim readId"),
+      policyVersion: requireNonEmptyString(
+        audit.policyVersion,
+        "sanger trim policyVersion",
+      ),
+      selectionSource,
+      coordinateConvention: "zero-based-half-open",
+      range: { start, end, length: end - start },
+      sourceBaseCount,
+      retainedBaseCount: end - start,
+      minimumRetainedBases: requirePositiveInteger(
+        audit.minimumRetainedBases,
+        "sanger trim minimumRetainedBases",
+      ),
+      baseCallsChanged: false,
+    };
+  });
+};
+
+const normalizeSequencingMethod = (value) => {
+  if (value == null) return null;
+  if (!ALLOWED_SEQUENCING_METHODS.has(value)) {
+    throw new TypeError(`unsupported sequencing method: ${String(value)}`);
+  }
+  return value;
+};
+
 export const normalizeVerificationVerdict = (result) => {
   const r = requireObject(result, "result");
   if (r.importReport?.blocked === true) {
@@ -134,6 +196,10 @@ export const buildVerificationEvidence = (
   const variants = Array.isArray(r.variants)
     ? r.variants.map(sanitizeVariant)
     : [];
+  const sangerTrims = normalizeSangerTrimAudits(
+    r.analysisParameters?.sangerTrims,
+  );
+  const method = normalizeSequencingMethod(r.analysisParameters?.method);
 
   const referenceLength = integerOr(
     evidence.referenceLength,
@@ -151,7 +217,7 @@ export const buildVerificationEvidence = (
     "evidence.variantCount",
   );
 
-  return {
+  const durableEvidence = {
     engine,
     engineVersion,
     referenceLength,
@@ -187,6 +253,13 @@ export const buildVerificationEvidence = (
     reads,
     variants,
   };
+  if (method || sangerTrims.length > 0) {
+    durableEvidence.analysisParameters = {
+      ...(method ? { method } : {}),
+      ...(sangerTrims.length > 0 ? { sangerTrims } : {}),
+    };
+  }
+  return durableEvidence;
 };
 
 const normalizeInspect = (inspect) => {
@@ -343,12 +416,37 @@ export const coveredRangesFromVerificationEvidence = (evidence) => {
     ) {
       continue;
     }
-    const start = Math.max(0, Math.min(length - 1, read.refStart));
-    const end = Math.max(0, Math.min(length - 1, read.refEnd));
-    if (circular && (read.crossesOrigin || end < start)) {
-      ranges.push({ start, end: length - 1 }, { start: 0, end });
-    } else if (end >= start) {
-      ranges.push({ start, end });
+    const rawStart = read.refStart;
+    const rawEnd = read.refEnd;
+    // Alignment evidence uses half-open [refStart, refEnd) coordinates; map
+    // tracks use inclusive ends, so subtract one only after splitting wraps.
+    if (circular) {
+      const start = ((rawStart % length) + length) % length;
+      const span =
+        read.crossesOrigin && rawEnd <= rawStart
+          ? length - start + rawEnd
+          : rawEnd - rawStart;
+      if (span <= 0) continue;
+      if (span >= length) {
+        ranges.push({ start: 0, end: length - 1 });
+        continue;
+      }
+      const endExclusive = start + span;
+      if (endExclusive <= length) {
+        ranges.push({ start, end: endExclusive - 1 });
+      } else {
+        ranges.push(
+          { start, end: length - 1 },
+          { start: 0, end: (endExclusive % length) - 1 },
+        );
+      }
+      continue;
+    }
+
+    const start = Math.max(0, Math.min(length, rawStart));
+    const endExclusive = Math.max(0, Math.min(length, rawEnd));
+    if (endExclusive > start) {
+      ranges.push({ start, end: endExclusive - 1 });
     }
   }
   const sorted = ranges.sort((a, b) => a.start - b.start || a.end - b.end);

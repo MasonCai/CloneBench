@@ -136,6 +136,7 @@ src/pages/Editor/           # v0.1 OVE 适配页
 src/features/library/       # 本地库前端状态与 UI
 src/features/formats/       # 导入导出与保真告警
 src/features/export/        # 发表级图导出
+src/features/licensing/     # 独立授权中心；本地核心永久免费，托管服务按权益
 src/features/annotation/    # 小型常见特征集
 src/features/sequencing/    # v0.2 测序验证轨道
 src/features/cloning/       # P3 克隆引擎与引物设计
@@ -206,6 +207,7 @@ T2 实现前必须确认 [STORAGE_DESIGN.md](./STORAGE_DESIGN.md)。
 - T5 注释：小而准，来源明确，golden 覆盖边界。
 - T6 字体：删除专有字体，NOTICES 同步。
 - T7 CI：先 unsigned build，签名留到 v0.3。
+- T7 图标：`src-tauri/app-icon.svg` 是桌面包唯一母版；修改后运行 `yarn icons:generate`，不手工编辑生成的 PNG/ICNS/ICO。CI 在上传产物前运行包内图标核对，禁止 Tauri 默认模板图标回归。
 
 ## 7. v0.2 开发打法
 
@@ -234,6 +236,7 @@ T2 实现前必须确认 [STORAGE_DESIGN.md](./STORAGE_DESIGN.md)。
 
 - AI 先做解释、整理、建议，不直接写入生物学结论。
 - BYO-Key、托管 API、离线本地模型共用 provider abstraction。
+- 托管 API 的额度/entitlement 读取独立 License 模块；本地核心、BYO-Key 和离线模型不被托管授权锁住。
 - AI 上下文采用最小必要原则；默认不发送完整序列。
 - 所有 AI 建议若涉及序列、引物、克隆策略，必须接确定性验证。
 

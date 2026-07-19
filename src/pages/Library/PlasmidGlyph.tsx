@@ -1,8 +1,8 @@
 // A small map-like glyph for a collection card: a ring for a circular molecule,
 // a capped bar for a linear one, with the size in the middle. Purely decorative
 // (no real feature data here) — it gives the collection a SnapGene-style tile
-// feel while staying our own clean, topology-coded style (indigo = circular,
-// green = linear), driven only by the topology flag + length.
+// feel while staying our own clean, topology-coded style (deep ocean blue =
+// circular, slate blue = linear), driven only by the topology flag + length.
 
 const formatSize = (length: number): string =>
   length >= 1000 ? `${(length / 1000).toFixed(1)} kb` : `${length} bp`;

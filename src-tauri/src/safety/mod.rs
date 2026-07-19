@@ -1,4 +1,8 @@
 //! Data-safety helpers: consistent backups and full-library export.
+mod process_lock;
+
+pub use process_lock::acquire_process_lock;
+
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -482,7 +486,7 @@ mod tests {
         );
         assert_eq!(manifest["package_version"].as_u64(), Some(1));
         assert_eq!(manifest["app_version"].as_str(), Some("0.0.0-test"));
-        assert_eq!(manifest["schema_version"].as_str(), Some("3"));
+        assert_eq!(manifest["schema_version"].as_str(), Some("4"));
         assert_eq!(
             manifest["files"][0]["path"].as_str(),
             Some("library.sqlite")

@@ -39,8 +39,5 @@ test("OVE-adjacent editor copy has English and Chinese labels", () => {
 
   assert.equal(zhCN["editor.row.jumpToEnd"], "跳到末端");
   assert.equal(zhCN["editor.annotation.cutSite"], "酶切位点");
-  assert.equal(
-    zhCN["editor.annotation.cutsiteClickTop"],
-    "单击：上链切点位置",
-  );
+  assert.equal(zhCN["editor.annotation.cutsiteClickTop"], "单击：上链切点位置");
 });

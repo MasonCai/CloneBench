@@ -91,6 +91,7 @@ const ignoresConfig = {
     "dist",
     "dist-ssr",
     "src-tauri",
+    "plasmidpro-visualizer/**", // local product reference; gitignored and never shipped
     "pontEngine",
     "src/view/**",
     "src/scratch/**",

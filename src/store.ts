@@ -8,10 +8,7 @@ import {
 import { reducer as form } from "redux-form";
 import thunk from "redux-thunk";
 
-import {
-  vectorEditorMiddleware,
-  vectorEditorReducer as VectorEditor,
-} from "./view";
+import VectorEditor, { vectorEditorMiddleware } from "./view/redux";
 
 const composeEnhancer =
   (window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ &&

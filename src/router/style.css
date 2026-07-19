@@ -12,12 +12,46 @@ body {
   flex-direction: column;
 }
 
-body.bp3-dark {
-  background: #293742;
+.ibf-route-loading {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 100%;
+  background: var(--ibf-palette-canvas, #f3f4f8);
+}
+
+.ibf-route-loading span {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgb(61 90 154 / 18%);
+  border-top-color: var(--ibf-palette-accent, #3d5a9a);
+  border-radius: 50%;
+  animation: ibf-route-spin 700ms linear infinite;
+}
+
+.bp3-dark .ibf-route-loading {
+  background: var(--surface, #202426);
+}
+
+.bp3-dark .ibf-route-loading span {
+  border-color: rgb(104 195 228 / 22%);
+  border-top-color: #68c3e4;
+}
+
+@keyframes ibf-route-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ibf-route-loading span {
+    animation: none;
+  }
 }
 
 body.bp3-dark {
-  background-color: --baseColor1;
+  background: var(--ibf-palette-canvas, #101820);
 }
 h1,
 h4,

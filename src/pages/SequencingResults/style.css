@@ -1,13 +1,12 @@
 .ibf-seq-results {
-  --ibf-accent: #4f46e5;
-  --ibf-accent-soft: #eef2ff;
-  --ibf-ink: #182231;
-  --ibf-muted: #65748b;
-  --ibf-border: #e2e8f0;
-  --ibf-surface: #ffffff;
-  --ibf-canvas: #f6f8fb;
-  /* Verdict colors routed to the global semantic tokens (theme.css); the
-     .bp3-dark override block below supplies dark values this page lacked. */
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-canvas: var(--ibf-palette-canvas);
+  /* Verdict colors remain semantic and inherit their dark values globally. */
   --ibf-green: var(--ibf-success);
   --ibf-green-soft: var(--ibf-success-soft);
   --ibf-amber: var(--ibf-warn);
@@ -23,21 +22,6 @@
   overflow: hidden;
   background: var(--ibf-canvas);
   color: var(--ibf-ink);
-}
-
-/* This page re-scopes the design tokens locally and previously shipped NO dark
-   variant — so in dark mode every surface stayed white and headings went
-   dark-on-dark. Flip the local tokens to the app's dark palette (mirrors the
-   .bp3-dark values in theme.css). Verdict green/amber/red already resolve via
-   the semantic tokens above. */
-.bp3-dark .ibf-seq-results {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-surface: #2a3442;
-  --ibf-canvas: #1c2430;
 }
 
 .ibf-seq-results__header {
@@ -91,6 +75,10 @@
   background: var(--ibf-canvas);
 }
 
+.ibf-seq-results__body.is-task-surface {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .ibf-seq-results__intake {
   min-height: 0;
   overflow: auto;
@@ -98,7 +86,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-right: 1px solid rgba(16, 24, 40, 0.1);
+  border-right: 1px solid var(--ibf-border);
   background: var(--ibf-surface);
 }
 
@@ -112,10 +100,14 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(79, 70, 229, 0.18);
+  border: 1px solid var(--ibf-border);
   border-radius: 8px;
-  background: linear-gradient(180deg, #ffffff 0%, #f7f8ff 100%);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
+  box-shadow: 0 8px 20px rgba(31, 45, 41, 0.04);
 }
 
 .ibf-seq-results__quick-icon,
@@ -249,11 +241,52 @@
   font-weight: 600;
 }
 
+.ibf-seq-results__method-picker {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.ibf-seq-results__method-picker > span {
+  color: var(--ibf-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ibf-seq-results__method-picker select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--ibf-ink);
+  border: 1px solid var(--ibf-border);
+  border-radius: 6px;
+  background: var(--ibf-surface);
+  font-size: 12px;
+}
+
+.ibf-seq-results__method-picker select:disabled {
+  color: var(--ibf-muted);
+  background: var(--ibf-canvas);
+}
+
+.ibf-seq-results__method-picker small {
+  color: var(--ibf-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .ibf-seq-results__main {
   min-width: 0;
   min-height: 0;
   overflow: auto;
   padding: 16px 20px 24px;
+}
+
+.ibf-seq-results__main:not(.has-result) > .ibf-seq-results__metrics,
+.ibf-seq-results__main:not(.has-result)
+  > .ibf-seq-results__panel:not(.is-saved-records),
+.ibf-seq-results__main:not(.has-result) > .ibf-seq-results__grid {
+  display: none;
 }
 .ibf-seq-results__synthetic-notice {
   display: flex;
@@ -689,9 +722,362 @@
   line-height: 1.45;
 }
 
+.ibf-seq-results__empty-state .ibf-seq-results__error {
+  margin: 10px 0 0;
+}
+
 .ibf-seq-results__hint {
   margin: 6px 0 2px;
   color: var(--ibf-muted);
   font-size: 11.5px;
   line-height: 1.4;
+}
+
+.ibf-seq-results__mode-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.ibf-seq-results__mode-heading h2,
+.ibf-seq-results__mode-heading p {
+  margin: 0;
+}
+
+.ibf-seq-results__mode-heading h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ibf-seq-results__mode-heading p {
+  margin-top: 4px;
+  color: var(--ibf-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ibf-seq-results__analysis-summary {
+  display: none;
+}
+
+.ibf-seq-results__analysis-context {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-surface);
+}
+
+.ibf-seq-results__analysis-context > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 12px;
+  border-left: 1px solid var(--ibf-border);
+}
+
+.ibf-seq-results__analysis-context > div:first-child {
+  border-left: 0;
+}
+
+.ibf-seq-results__analysis-context span,
+.ibf-seq-results__analysis-context strong {
+  min-width: 0;
+}
+
+.ibf-seq-results__analysis-context > div > span {
+  grid-column: 1 / -1;
+  color: var(--ibf-muted);
+  font-size: 11px;
+}
+
+.ibf-seq-results__analysis-context strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-seq-results__analysis-readiness {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  color: var(--ibf-amber);
+  background: var(--ibf-amber-soft);
+}
+
+.ibf-seq-results__analysis-readiness.is-ready {
+  color: var(--ibf-green);
+  background: var(--ibf-green-soft);
+}
+
+.ibf-seq-results__analysis-readiness strong,
+.ibf-seq-results__analysis-readiness span {
+  display: block;
+}
+
+.ibf-seq-results__analysis-readiness strong {
+  font-size: 12px;
+}
+
+.ibf-seq-results__analysis-readiness span {
+  margin-top: 3px;
+  color: var(--ibf-ink);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.ibf-seq-results__result-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--ibf-border);
+}
+
+.ibf-seq-results__sample-matrix {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-surface);
+}
+
+.ibf-seq-results__sample-matrix .ibf-seq-results__section-title {
+  align-items: flex-start;
+}
+
+.ibf-seq-results__sample-matrix h2,
+.ibf-seq-results__sample-matrix p {
+  margin: 0;
+}
+
+.ibf-seq-results__sample-matrix p {
+  margin-top: 3px;
+  color: var(--ibf-muted);
+  font-size: 11.5px;
+}
+
+.ibf-seq-results__sample-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 7px;
+}
+
+.ibf-seq-results__sample-list > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 10px;
+  color: var(--ibf-ink);
+  border: 1px solid var(--ibf-border);
+  border-radius: 7px;
+  background: var(--ibf-canvas);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ibf-seq-results__sample-list > button:hover,
+.ibf-seq-results__sample-list > button.is-active {
+  border-color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
+}
+
+.ibf-seq-results__sample-list > button:focus-visible {
+  outline: 2px solid var(--ibf-accent);
+  outline-offset: 2px;
+}
+
+.ibf-seq-results__sample-list span,
+.ibf-seq-results__sample-list strong,
+.ibf-seq-results__sample-list small {
+  display: block;
+  min-width: 0;
+}
+
+.ibf-seq-results__sample-list strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibf-seq-results__sample-list small {
+  margin-top: 3px;
+  color: var(--ibf-muted);
+  font-size: 10.5px;
+}
+
+.ibf-seq-results__data-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -5px 0 12px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--ibf-border);
+}
+
+.ibf-seq-results__data-tabs .bp3-button.bp3-active,
+.ibf-seq-results__data-tabs .bp5-button.bp5-active {
+  color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
+}
+
+.ibf-seq-results__consensus-promotion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--ibf-accent) 38%, var(--ibf-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ibf-accent-soft) 54%, var(--ibf-surface));
+}
+
+.ibf-seq-results__consensus-promotion-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--ibf-accent);
+  background: var(--ibf-surface);
+  box-shadow: inset 0 0 0 1px var(--ibf-border);
+}
+
+.ibf-seq-results__consensus-promotion-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ibf-seq-results__consensus-promotion p {
+  margin: 5px 0 0;
+  color: var(--ibf-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.ibf-seq-results__consensus-promotion small {
+  display: block;
+  margin-top: 6px;
+  color: var(--ibf-muted);
+}
+
+.ibf-seq-results__consensus-promotion .ibf-seq-results__error {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 840px) {
+  .ibf-seq-results__consensus-promotion {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ibf-seq-results__consensus-promotion > .bp3-button,
+  .ibf-seq-results__consensus-promotion > .bp5-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.ibf-seq-results__result-tabs .bp3-button.bp3-active,
+.ibf-seq-results__result-tabs .bp5-button.bp5-active {
+  color: var(--ibf-accent);
+  background: var(--ibf-accent-soft);
+}
+
+.ibf-seq-results.is-data-surface[data-data-view="files"]
+  .ibf-seq-intel--suggestions,
+.ibf-seq-results.is-data-surface[data-data-view="samples"] .ibf-seq-overview {
+  display: none;
+}
+
+.ibf-seq-results__analysis-summary > .ibf-seq-results__error {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.ibf-seq-results.is-task-surface[data-result-view="overview"]
+  .ibf-seq-results__grid,
+.ibf-seq-results.is-task-surface[data-result-view="overview"]
+  .ibf-seq-results__main
+  > .is-variants,
+.ibf-seq-results.is-task-surface[data-result-view="overview"]
+  .ibf-seq-results__result-section,
+.ibf-seq-results.is-task-surface[data-result-view="alignment"]
+  .ibf-seq-results__main
+  > .is-overview,
+.ibf-seq-results.is-task-surface[data-result-view="alignment"]
+  .ibf-seq-results__grid
+  .is-variants,
+.ibf-seq-results.is-task-surface[data-result-view="alignment"]
+  .ibf-seq-results__main
+  > .is-variants,
+.ibf-seq-results.is-task-surface[data-result-view="alignment"]
+  .ibf-seq-results__result-section,
+.ibf-seq-results.is-task-surface[data-result-view="quality"]
+  .ibf-seq-results__main
+  > .is-overview,
+.ibf-seq-results.is-task-surface[data-result-view="quality"]
+  .ibf-seq-results__grid,
+.ibf-seq-results.is-task-surface[data-result-view="quality"]
+  .ibf-seq-results__main
+  > .is-variants,
+.ibf-seq-results.is-task-surface[data-result-view="variants"]
+  .ibf-seq-results__main
+  > .is-overview,
+.ibf-seq-results.is-task-surface[data-result-view="variants"]
+  .ibf-seq-results__grid
+  .is-alignment,
+.ibf-seq-results.is-task-surface[data-result-view="variants"]
+  .ibf-seq-results__result-section {
+  display: none;
+}
+
+.ibf-seq-results.is-task-surface[data-result-view="alignment"]
+  .ibf-seq-results__grid,
+.ibf-seq-results.is-task-surface[data-result-view="variants"]
+  .ibf-seq-results__grid {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+
+@media (max-width: 1040px) {
+  .ibf-seq-results__analysis-context {
+    grid-template-columns: 1fr;
+  }
+
+  .ibf-seq-results__analysis-context > div {
+    border-top: 1px solid var(--ibf-border);
+    border-left: 0;
+  }
+
+  .ibf-seq-results__analysis-context > div:first-child {
+    border-top: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .ibf-seq-results__result-tabs {
+    overflow-x: auto;
+  }
+
+  .ibf-seq-results__result-tabs .bp3-button,
+  .ibf-seq-results__result-tabs .bp5-button {
+    flex: 0 0 auto;
+  }
 }

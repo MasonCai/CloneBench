@@ -33,8 +33,16 @@ const CLONE_STRATEGIES = ["restriction", "gibson", "goldenGate"];
 const assertResolvesInBothLangs = (keys) => {
   assert.ok(keys.length > 0, "expected at least one key to check");
   for (const key of keys) {
-    assert.equal(typeof enUS[key], "string", `en-US missing dynamic key: ${key}`);
-    assert.equal(typeof zhCN[key], "string", `zh-CN missing dynamic key: ${key}`);
+    assert.equal(
+      typeof enUS[key],
+      "string",
+      `en-US missing dynamic key: ${key}`,
+    );
+    assert.equal(
+      typeof zhCN[key],
+      "string",
+      `zh-CN missing dynamic key: ${key}`,
+    );
   }
 };
 

@@ -61,6 +61,16 @@
   color: #fff;
 }
 
+.ibf-clone-tools__product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ibf-clone-tools__table .ibf-clone-tools__product-actions {
+  flex-wrap: nowrap;
+}
+
 .ibf-clone-tools__nav {
   display: flex;
   flex-direction: column;

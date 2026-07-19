@@ -80,6 +80,20 @@ export type VerificationRecord = VerificationRecordSummary & {
   userNote: string | null;
 };
 
+export type LatestVerificationStatus = {
+  sequenceId: string;
+  recordId: string | null;
+  method: "sanger" | "short_read" | "long_read" | "unknown" | null;
+  verdict: string | null;
+  createdAt: string | null;
+  sequenceVersion: number | null;
+  currentSequenceVersion: number;
+  coverage: number | null;
+  variantCount: number | null;
+  warningCount: number | null;
+  stale: boolean;
+};
+
 export type CreateVerificationRecordInput = {
   sequenceId: string;
   expectedSequenceVersion: number;
@@ -179,6 +193,11 @@ export const libraryClient = {
     invoke<VerificationRecordSummary[]>("library_list_verification_records", {
       sequenceId,
     }),
+  listLatestVerificationStatuses: (sequenceIds: string[]) =>
+    invoke<LatestVerificationStatus[]>(
+      "library_list_latest_verification_statuses",
+      { sequenceIds },
+    ),
   getVerificationRecord: (id: string) =>
     invoke<VerificationRecord>("library_get_verification_record", { id }),
   deleteVerificationRecord: (id: string) =>

@@ -4,6 +4,9 @@ import { defineConfig } from "vite";
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
+  // Tauri serves bundled frontend assets from its own app protocol. Relative URLs
+  // keep release bundles independent of an HTTP server root such as `/assets`.
+  base: "./",
   // @vitejs/plugin-legacy intentionally removed (P-0.2): ibioflow is a Tauri desktop app
   // targeting modern webviews (WebView2 / WKWebView / WebKitGTK), so legacy-browser bundles
   // and their `terser` requirement are unnecessary bloat. Re-add only for a real legacy target.

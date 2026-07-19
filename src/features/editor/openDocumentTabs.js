@@ -61,5 +61,17 @@ export const createOpenDocumentTabs = ({ maxEntries = 12 } = {}) => {
     return { next: next ? { ...next } : null, tabs: list() };
   };
 
-  return Object.freeze({ list, remove, update, upsert });
+  const rekey = (id, identity) => {
+    const currentIndex = tabs.findIndex((tab) => tab.id === id);
+    if (currentIndex < 0) return list();
+    const next = normalizeTab({ ...tabs[currentIndex], ...identity });
+    if (!next.id || !next.path) return list();
+    tabs = tabs.flatMap((tab, index) => {
+      if (index === currentIndex) return [next];
+      return tab.id === next.id ? [] : [tab];
+    });
+    return list();
+  };
+
+  return Object.freeze({ list, rekey, remove, update, upsert });
 };

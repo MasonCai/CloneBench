@@ -10,40 +10,83 @@ import {
 } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useState } from "react";
 
+import AboutDialog from "@/components/AboutDialog";
+import { licenseStatusKey } from "@/features/licensing/licenseLabels";
+import { useLicenseStatus } from "@/features/licensing/useLicenseStatus";
 import { langFormat } from "@/lang";
-import UserLicenseDialog from "@/pages/Library/UserLicenseDialog";
 
-// Persistent left navigation shell shared by the Library / Verify / Tools
-// workspaces, with a compact editor mode for continuity while editing. The rail
+// Persistent left navigation shell shared by the Library / Sequencing / Tasks /
+// Tools workspaces, with a compact editor mode for continuity while editing. The rail
 // owns app-level navigation, a collapsible width, and the bottom user/account
-// hub (language, theme, license, plus any page-scoped maintenance injected via
+// hub (language, theme, license center, plus any page-scoped maintenance injected via
 // `menuItems`). Pages render their own content in the right pane and may inject
 // a contextual section via `children` (e.g. the Library folder list).
 
-export type RailModule = "library" | "verify" | "tools";
+export type RailModule =
+  | "library"
+  | "sequencing"
+  | "attachments"
+  | "tasks"
+  | "tools";
 
 export const APP_NAME = "CloneBench";
 
-type NavItem = {
+type NavLeaf = {
   id: RailModule;
   path: string;
   icon: IconName;
   labelKey: string;
   feature?: boolean;
+  disabled?: boolean;
+  hintKey?: string;
 };
 
-const NAV: NavItem[] = [
+type NavGroup = {
+  id: string;
+  labelKey: string;
+  children: NavLeaf[];
+};
+
+type NavEntry = NavGroup | NavLeaf;
+
+const isGroup = (entry: NavEntry): entry is NavGroup => "children" in entry;
+
+// The Data umbrella groups the sequence library, sequencing data, and managed
+// attachments; Tasks and Tools sit beside it as peers. See
+// docs/DATA_TASKS_TOOLS_IA.md §4. Sequencing assets now live under the physical
+// Data route; running and reviewing analyses live under Tasks.
+const NAV: NavEntry[] = [
   {
-    id: "library",
-    path: "/library",
-    icon: "database",
-    labelKey: "rail.library",
+    id: "data",
+    labelKey: "rail.data",
+    children: [
+      {
+        id: "library",
+        path: "/library",
+        icon: "database",
+        labelKey: "rail.library",
+      },
+      {
+        id: "sequencing",
+        path: "/data/sequencing",
+        icon: "timeline-events",
+        labelKey: "rail.sequencing",
+        feature: true,
+      },
+      {
+        id: "attachments",
+        path: "/data/sequencing?view=attachments",
+        icon: "paperclip",
+        labelKey: "rail.attachments",
+        feature: true,
+      },
+    ],
   },
   {
-    id: "verify",
-    path: "/sequencing-results",
-    icon: "tick-circle",
-    labelKey: "rail.verify",
+    id: "tasks",
+    path: "/tasks",
+    icon: "history",
+    labelKey: "rail.tasks",
     feature: true,
   },
   { id: "tools", path: "/tools", icon: "wrench", labelKey: "rail.tools" },
@@ -63,26 +106,26 @@ const RailLogo = () => (
     aria-label={APP_NAME}
   >
     <circle
+      className="ibf-rail__logo-backbone"
       cx="16"
       cy="16"
       r="11"
       fill="none"
-      stroke="var(--ibf-accent)"
       strokeWidth="3"
     />
     <path
+      className="ibf-rail__logo-feature"
       d="M16 5 A 11 11 0 0 1 26.5 13"
       fill="none"
-      stroke="#2f9e6b"
       strokeWidth="3"
       strokeLinecap="round"
     />
     <line
+      className="ibf-rail__logo-backbone"
       x1="16"
       y1="2"
       x2="16"
       y2="7.5"
-      stroke="var(--ibf-accent)"
       strokeWidth="3"
       strokeLinecap="round"
     />
@@ -115,7 +158,8 @@ const SideRail = ({
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSE_KEY) === "true",
   );
-  const [licenseOpen, setLicenseOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const { result: license } = useLicenseStatus();
   const effectiveCollapsed = compact || collapsed;
 
   useEffect(() => {
@@ -142,6 +186,44 @@ const SideRail = ({
   const themeLabel = langFormat(
     dark ? "rail.user.theme.dark" : "rail.user.theme.light",
   );
+
+  const renderNavLeaf = (item: NavLeaf, child: boolean) => {
+    const baseTitle = langFormat(item.hintKey ?? item.labelKey);
+    // The dot marks recently added workspace modules; fold that meaning into
+    // the item's tooltip so it isn't an unexplained mark.
+    const title = item.feature
+      ? `${baseTitle} · ${langFormat("rail.feature")}`
+      : baseTitle;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={`ibf-rail__nav-item${child ? " is-child" : ""}${
+          active === item.id ? " is-active" : ""
+        }${item.disabled ? " is-disabled" : ""}`}
+        title={title}
+        aria-label={langFormat(item.labelKey)}
+        aria-current={active === item.id ? "page" : undefined}
+        disabled={item.disabled}
+        onClick={() =>
+          item.disabled
+            ? undefined
+            : history.push(navPaths?.[item.id as RailModule] ?? item.path)
+        }
+      >
+        <Icon icon={item.icon} size={15} />
+        <span>{langFormat(item.labelKey)}</span>
+        {item.feature ? (
+          <span
+            className="ibf-rail__nav-dot"
+            role="img"
+            aria-label={langFormat("rail.feature")}
+            title={langFormat("rail.feature")}
+          />
+        ) : null}
+      </button>
+    );
+  };
 
   return (
     <aside
@@ -217,23 +299,18 @@ const SideRail = ({
         <div className="ibf-rail__group-label">
           {langFormat("rail.workspace")}
         </div>
-        {NAV.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`ibf-rail__nav-item ${active === item.id ? "is-active" : ""}`}
-            title={langFormat(item.labelKey)}
-            aria-label={langFormat(item.labelKey)}
-            aria-current={active === item.id ? "page" : undefined}
-            onClick={() => history.push(navPaths?.[item.id] ?? item.path)}
-          >
-            <Icon icon={item.icon} size={15} />
-            <span>{langFormat(item.labelKey)}</span>
-            {item.feature ? (
-              <span className="ibf-rail__nav-dot" aria-hidden="true" />
-            ) : null}
-          </button>
-        ))}
+        {NAV.map((entry) =>
+          isGroup(entry) ? (
+            <div key={entry.id} className="ibf-rail__subgroup">
+              <div className="ibf-rail__group-label ibf-rail__subgroup-label">
+                {langFormat(entry.labelKey)}
+              </div>
+              {entry.children.map((child) => renderNavLeaf(child, true))}
+            </div>
+          ) : (
+            renderNavLeaf(entry, false)
+          ),
+        )}
       </nav>
 
       {children ? <div className="ibf-rail__context">{children}</div> : null}
@@ -268,14 +345,14 @@ const SideRail = ({
                 type="button"
                 className="ibf-user-menu__item"
                 role="menuitem"
-                onClick={() => setLicenseOpen(true)}
+                onClick={() => history.push("/license")}
               >
                 <span className="ibf-user-menu__icon">
                   <Icon icon="key" size={15} />
                 </span>
                 <span className="ibf-user-menu__copy">
                   <strong>{langFormat("userLicense.menu")}</strong>
-                  <span>{langFormat("userLicense.status.community")}</span>
+                  <span>{langFormat(licenseStatusKey(license.status))}</span>
                 </span>
               </button>
 
@@ -321,13 +398,17 @@ const SideRail = ({
                 </div>
               ) : null}
 
-              <div className="ibf-user-menu__about" aria-disabled="true">
+              <button
+                type="button"
+                className="ibf-user-menu__about"
+                onClick={() => setAboutOpen(true)}
+              >
                 <span className="ibf-user-menu__icon">
                   <Icon icon="info-sign" size={15} />
                 </span>
                 <span>{langFormat("rail.user.about")}</span>
                 <strong>v0.1</strong>
-              </div>
+              </button>
             </div>
           }
           target={
@@ -349,10 +430,7 @@ const SideRail = ({
         />
       </div>
 
-      <UserLicenseDialog
-        isOpen={licenseOpen}
-        onClose={() => setLicenseOpen(false)}
-      />
+      <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
     </aside>
   );
 };

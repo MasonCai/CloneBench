@@ -383,9 +383,19 @@ test("ligation insert mass matches committed synthetic golden cases", () => {
 
 test("ligation insert mass rejects non-positive inputs", () => {
   const bad = [
-    { vectorMass: 0, vectorLengthBp: 3000, insertLengthBp: 1000, molarRatio: 3 },
+    {
+      vectorMass: 0,
+      vectorLengthBp: 3000,
+      insertLengthBp: 1000,
+      molarRatio: 3,
+    },
     { vectorMass: 50, vectorLengthBp: 0, insertLengthBp: 1000, molarRatio: 3 },
-    { vectorMass: 50, vectorLengthBp: 3000, insertLengthBp: 1000, molarRatio: -1 },
+    {
+      vectorMass: 50,
+      vectorLengthBp: 3000,
+      insertLengthBp: 1000,
+      molarRatio: -1,
+    },
   ];
   for (const input of bad) {
     assert.equal(ligationInsertMass(input).ok, false);

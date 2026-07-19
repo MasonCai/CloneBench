@@ -1,8 +1,9 @@
 import "./AnalysisToolsDialog.css";
 
-import { Checkbox, Dialog } from "@blueprintjs/core";
+import { Checkbox } from "@blueprintjs/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import { baseComposition } from "@/features/analysis/baseComposition.js";
 import { codonUsage } from "@/features/analysis/codonUsage.js";
 import {
@@ -36,15 +37,6 @@ import type { ToolInputScope } from "./ToolsLauncher";
 // src/features/analysis and src/features/annotation; all biological
 // calculations stay in those modules and remain covered by their golden tests.
 
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
-
 const ToolSurface = ({
   children,
   isOpen,
@@ -61,7 +53,9 @@ const ToolSurface = ({
       {children}
     </section>
   ) : (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="analysis"
+      defaultPreset="wide"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("analysisTools.title")}
@@ -69,7 +63,7 @@ const ToolSurface = ({
       className="ibf-analysis-tools"
     >
       {children}
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 
 const ANALYSIS_TOOLS = [

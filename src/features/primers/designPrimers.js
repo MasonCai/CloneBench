@@ -257,8 +257,14 @@ const collectReverseCandidates = (seq, end, targetLen, circular, cfg) => {
   return candidates;
 };
 
-const pairOverlapsCircularFlank = (fOff, forward, rOff, reverse, targetLen, n) =>
-  fOff + forward.length + targetLen + rOff + reverse.length > n;
+const pairOverlapsCircularFlank = (
+  fOff,
+  forward,
+  rOff,
+  reverse,
+  targetLen,
+  n,
+) => fOff + forward.length + targetLen + rOff + reverse.length > n;
 
 const scorePrimer = (primer, cfg) =>
   Math.abs(primer.tm - cfg.preferredTm) * 10 +
@@ -283,7 +289,14 @@ const findBestPair = (
     for (const r of reverseCandidates) {
       if (
         circular &&
-        pairOverlapsCircularFlank(f.off, f.primer, r.off, r.primer, targetLen, n)
+        pairOverlapsCircularFlank(
+          f.off,
+          f.primer,
+          r.off,
+          r.primer,
+          targetLen,
+          n,
+        )
       ) {
         continue;
       }

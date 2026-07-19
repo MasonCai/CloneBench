@@ -48,7 +48,9 @@
 
 - [ ] **T2 持久化 + 本地库**
   - 验收：团队确认 [STORAGE_DESIGN.md](./STORAGE_DESIGN.md) 后再实现；本地库支持序列和文件夹核心模型；支持 list/get/create/update/delete/search；OVE `onSave/onSaveAs/onImport/onDuplicate/onDelete` 接真实存储；autosave 和版本历史落盘；关闭重开数据保留；模拟崩溃恢复不丢最近成功保存的数据。
+  - 决策：`STORAGE_DESIGN.md` §12 数据网盘扩展已于 2026-07-15 按推荐默认值确认，可实施托管对象、批次/资产/样本/任务/标签、引用保护及分层备份；不包含 Phase 4 FASTQ 深度分析或 Phase 5 AI。
   - 进展：Rust 侧 rusqlite 命令已覆盖 list/get/create/update/delete/restore/duplicate/search/folders/versions/backup/list-backups/restore-backup/export；前端 Library 已接 list/search/open/duplicate/delete、回收站 list/restore/permanent delete、文件夹 create/rename/delete/filter/move、备份与用户选择目录导出完整库包（`library.sqlite` + `manifest.json`），并支持从备份原地恢复（先把当前库快照到 `recovery/`，完整性校验通过才回填，损坏备份拒绝，命令名仅限 `backups/` 目录防路径穿越），Editor 已接 save/save-as/import/duplicate/delete、debounced autosave、版本历史只读加载与保存冲突恢复（重新加载/另存副本）；autosave 更新主行且不追加 `sequence_versions` 快照，create 首次落盘已事务化；文件型 DB reopen 测试覆盖文件夹移动与 autosave 当前行保留，崩溃前未提交事务测试覆盖最后提交状态保留，备份清单测试覆盖 SQLite 完整性校验，恢复备份测试覆盖原地替换 + 当前库预快照 + 损坏备份拒绝，导出包测试覆盖 manifest 与 SQLite 快照可读。缺口：原生 Tauri 保存流、关闭重开 UI、进程级崩溃恢复仍需实机 smoke。
+  - 数据网盘进展：schema v4 与 SHA-256 对象目录已接批次/资产/样本/标签、不可变任务输入、逐样本证据、流式导入/去重/取消、分页筛选、回收站与任务引用保护；每日元数据备份自动轮转，完整数据备份先估算目标空间并逐对象校验，恢复前自动完整快照且失败回滚；选中批次可携带文件、标签、样本、任务证据和精确参考版本导出/再导入。1,000 批次/10,000 文件元数据测试不读取对象本体。隔离原生 release 已通过 AB1 导入、2 GB 长文件取消、staging 清理、完整备份/恢复、自动恢复快照及重启持久化；受控 ENOSPC 测试证明磁盘写失败不提交对象。数据网盘 Phase 3 环境验收已关闭。
 
 - [ ] **T3 核心格式**
   - 验收：用 corpus 证明 `.dna`、GenBank、FASTA、EMBL、ApE、Plasmidsaurus `.gbk` 的实际导入能力；导出 GenBank、FASTA、Teselagen JSON；`.dna` 写出能力明确为支持或不支持；有损导出前告警；往返测试记录到 `docs/FORMAT_FIDELITY.md`。
@@ -67,6 +69,7 @@
 - [ ] **T7 CI 构建与跨平台基础**
   - 验收：Windows 和 macOS CI 至少跑 install、check-types、lint、test、Tauri build；产物可下载；签名/公证仍留到 v0.3。
   - 跨平台基础（北极星 §9，Windows 最易漏测）：快捷键 Cmd↔Ctrl 按平台映射；所有路径走 Tauri path API（不硬编码分隔符）；Windows 构建捆绑/引导 WebView2 运行时；rusqlite/SQLite 在 Windows/macOS 各带对的原生二进制。
+  - 打包图标进展：已用项目自有的质粒环标志建立 `src-tauri/app-icon.svg` 单一母版，并用 `yarn icons:generate` 可重复生成 PNG/ICNS/ICO 与 Windows Store 全套尺寸；自动化门禁校验尺寸、容器、Tauri 默认图标黑名单，并在打包后核对 macOS `.app` 的 ICNS / Windows `.exe` 的内嵌 ICO。macOS unsigned `.app` 已在 Finder 实测为 CloneBench 图标；Windows 包内图标由当前 CI gate 继续验证。此项不代表 T7 其他跨平台验收已全部完成。
 
 **v0.1 总验收**：启动进 Library；新建/导入/保存/重启数据仍在；核心格式可验证；导出图可用于发表级场景；常见特征可注释；字体合规；Windows/macOS 构建产物存在；冒烟清单通过；新增 UI 中英文齐全。
 
@@ -82,6 +85,7 @@
   - 编辑器归位进展：T9 verdict 已转换为 OVE 可消费的 coverage/variant selection layers；PCR、digest、clone junction 与 sequencing 结果共用结果托盘，可在圆图与右侧序列层定位、隐藏、恢复和清除。测序证据面板可收起，关闭时同步清理测序轨道；Chrome 已走通合成示例的覆盖、SNV 定位与生命周期。
   - AB1 语料进展：`scripts/corpus/generate-ab1-fixtures.py` 已确定性生成可公开提交的 clean/SNV/insertion/deletion/cross-origin-SNV/low-quality-mixed 六类合成色谱；`tests/sequencing/ab1SyntheticFixtures.test.mjs` 穿过真实 `ab1ToJson`、判定引擎与 chromatogram QC，并用 Biopython 做第二解析器兼容检查。Node 侧原生 Buffer 的 byteOffset/byteLength 丢失问题已在解析适配器修复。合成文件明确标注“not instrument output”，仍不能替代授权真实仪器 AB1/Plasmidsaurus 样例。
   - 峰图联动进展：AB1 文件名、`chromatogramData` 与 QC 已从解析器穿过判定层进入编辑器 read alignment track，导入后自动打开峰图层；反向 read 会同步翻转样本顺序并交换 A/T、C/G 通道，环状跨原点 read 按参考显示顺序重排，避免峰图与右侧碱基错位。验证面板把“比对与峰图证据”提前到判定头部下方，逐 read 显示平均 Q、低质量与混峰状态；浏览器合成示例首屏可见 2 条峰图（clean=清晰、SNV mixed=警告），并与 coverage 1–600/801–1300、SNV 1051 的图谱结果轨道一致。示例峰图明确只用于 UI 演示，不冒充仪器证据。
+  - 持久任务归位进展：新任务证据冻结样本实际使用的资产与 read 顺序；Tasks 可将单条 Sanger read 或共识序列按冻结参考重新运行确定性比对后送入编辑器，并显示来源任务/样本/文件与返回入口。资产 checksum、参考版本/拓扑、任务证据拓扑或引擎版本任一不一致均阻断；raw NGS、多序列及旧任务缺映射不伪造编辑器轨道。任务重跑创建 `rerun_of` 新记录，旧记录不覆盖；应用以进程锁避免第二实例误收口活跃任务。
 
 **v0.2 总验收**：语料库中已知正确/错误样例判定与 golden 一致，含跨原点用例；回归集错判率为 0；主体验在编辑器轨道内完成，而不是依赖独立验证页。
   - 进展：合成回归语料已落地——`tests/corpus/sequencing-verdicts.json`（12 场景：PASS 全覆盖/双读段含反向互补/跨原点/线性；FAIL SNV/插入/缺失/多变异/原点处 SNV/反向互补链 SNV；WARN 部分覆盖/off-target）+ `tests/corpus/sequencingVerdict.test.mjs`，按构造已知判定，**回归错判率 0**（12/12）。缺口：真实 Plasmidsaurus/Sanger 样例（带真错误谱，`clone-pass-001`/`clone-fail-*`，见 MANIFEST）授权后放入 `fixtures/` 扩展同一断言。
@@ -94,6 +98,7 @@
 
 - [ ] **C2 最小克隆闭环**
   - 验收：限制酶克隆、overlap assembly、Golden Gate / MoClo、定点突变至少各有一个 happy path 和关键 failure path；产物序列、junction、步骤、失败原因可追溯；所有生物学结论来自确定性引擎和 golden fixture。
+  - UI 闭环进展：非定向限制酶克隆的每个确定性产物均可分别打开或保存，并使用自身 junction 证据；限制酶、Gibson、Golden Gate 统一展示 `planClone` 的步骤、junction、警告与失败原因。保存后的 `clonebenchConstruction` 在序列库重开时显示来源版本、记录时间、步骤、连接边界、警告和假设。未修改生物学引擎，现有克隆 golden 全部通过；多代 genealogy 与从序列库选择其他 insert/part 仍属后续。
 
 - [ ] **C3 引物与 UI 薄接入**
   - 验收：只实现有 golden 支撑的 overlap/mutagenesis primer；编辑器侧只做薄面板/动作入口，不让 AI 或 UI 直接生成未验证结论。

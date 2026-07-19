@@ -5,10 +5,10 @@ import { test } from "node:test";
 
 import {
   digestFragmentDetails,
+  digestFragments,
   digestFragmentSelectionRange,
   digestFragmentSequence,
   digestFragmentSequenceData,
-  digestFragments,
   fragmentSizes,
 } from "../../src/features/analysis/digestFragments.js";
 import { loadGolden, loadSynthetic } from "../corpus/loadCorpus.mjs";
@@ -76,11 +76,9 @@ test("digest fragment helpers match the committed synthetic golden fixture", () 
     digestGolden.circularDetails,
   );
   assert.deepEqual(
-    digestFragmentSelectionRange(
-      len,
-      digestGolden.circularDetails[0],
-      { circular: true },
-    ),
+    digestFragmentSelectionRange(len, digestGolden.circularDetails[0], {
+      circular: true,
+    }),
     digestGolden.wrapSelection,
   );
   assert.equal(

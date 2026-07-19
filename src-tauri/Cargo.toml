@@ -22,6 +22,7 @@ rusqlite = { version = "0.32", features = ["bundled", "backup"] }
 uuid = { version = "1", features = ["v4"] }
 time = { version = "0.3", features = ["formatting"] }
 sha2 = "0.10"
+fs2 = "0.4"
 
 [package.metadata.bundle]
 icon = [ "icons/icon.png" ]

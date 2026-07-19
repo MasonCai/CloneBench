@@ -80,6 +80,20 @@ export type VerifyResult = {
   variants: Variant[];
   evidence: VerifyEvidence;
   importReport: ImportReport;
+  analysisParameters?: {
+    method?: "sanger" | "short_read" | "long_read" | "unknown";
+    sangerTrims?: Array<{
+      readId: string;
+      policyVersion: string;
+      selectionSource: "user" | "recommended";
+      coordinateConvention: "zero-based-half-open";
+      range: { start: number; end: number; length: number };
+      sourceBaseCount: number;
+      retainedBaseCount: number;
+      minimumRetainedBases: number;
+      baseCallsChanged: false;
+    }>;
+  };
 };
 
 // A file chosen in the browser: a native File carries its own bytes, so both

@@ -17,7 +17,8 @@ import {
 // + strand ORF: ATG AAA CCC GGG TTT TAA  -> M K P G F *
 const PLUS = "ATGAAACCCGGGTTTTAA";
 const PLUS_CDS = { name: "orf", start: 0, end: 17, strand: 1, codonStart: 0 };
-const cq = (ref, cds, v) => variantConsequence(ref, cds, v, { circular: false });
+const cq = (ref, cds, v) =>
+  variantConsequence(ref, cds, v, { circular: false });
 
 test("SNV missense: AAA->AGA gives K2R", () => {
   const c = cq(PLUS, PLUS_CDS, { type: "snv", refPos: 4, ref: "A", read: "G" });
@@ -68,7 +69,13 @@ test("variant outside the CDS is noncoding", () => {
 test("codonStart offset shifts the reading frame", () => {
   // "GG" + ATG AAA TAA ; codonStart 2 skips the GG.
   const ref = `GG${"ATGAAATAA"}`;
-  const cds = { name: "orf", start: 0, end: ref.length - 1, strand: 1, codonStart: 2 };
+  const cds = {
+    name: "orf",
+    start: 0,
+    end: ref.length - 1,
+    strand: 1,
+    codonStart: 2,
+  };
   // refPos 5 is the 1st base of codon 2 (AAA); A->T makes a stop.
   const c = cq(ref, cds, { type: "snv", refPos: 5, ref: "A", read: "T" });
   assert.equal(c.consequence, "nonsense");
@@ -78,7 +85,13 @@ test("codonStart offset shifts the reading frame", () => {
 test("minus-strand CDS reads the reverse-complement frame (K2R)", () => {
   // Coding (5'->3') is ATG AAA TAA; the + strand is its reverse complement.
   const ref = reverseComplement("ATGAAATAA");
-  const cds = { name: "orf", start: 0, end: ref.length - 1, strand: -1, codonStart: 0 };
+  const cds = {
+    name: "orf",
+    start: 0,
+    end: ref.length - 1,
+    strand: -1,
+    codonStart: 0,
+  };
   // + read C -> coding base G at codon-2 position 1 -> AGA (Arg).
   const c = cq(ref, cds, { type: "snv", refPos: 4, ref: "T", read: "C" });
   assert.equal(c.consequence, "missense");
@@ -111,7 +124,14 @@ test("cdsFeaturesFromSequenceData reads the bio-parsers array shape", () => {
 test("cdsFeaturesFromSequenceData reads OVE's id-keyed object + codon_start", () => {
   const json = JSON.stringify({
     features: {
-      a1: { type: "CDS", strand: 1, name: "orf", start: 2, end: 19, notes: { codon_start: ["2"] } },
+      a1: {
+        type: "CDS",
+        strand: 1,
+        name: "orf",
+        start: 2,
+        end: 19,
+        notes: { codon_start: ["2"] },
+      },
     },
   });
   const cds = cdsFeaturesFromSequenceData(json);

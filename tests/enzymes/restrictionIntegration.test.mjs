@@ -58,9 +58,19 @@ test("virtual digest: combining two enzymes yields the expected fragment sizes",
   // EcoRI GAATTC and BamHI GGATCC on a 40 bp linear sequence (from the earlier
   // crafted case): cuts at 5 and 21 -> fragments 5, 16, 19 (sorted desc 19,16,5).
   const seq = "TTTT" + "GAATTC" + "AAAAAAAAAA" + "GGATCC" + "TTTT"; // len 30
-  const eco = findCutSites(seq, ENZYMES.find((e) => e.name === "EcoRI"), {});
-  const bam = findCutSites(seq, ENZYMES.find((e) => e.name === "BamHI"), {});
-  const sizes = fragmentSizes(seq.length, [...eco, ...bam], { circular: false });
+  const eco = findCutSites(
+    seq,
+    ENZYMES.find((e) => e.name === "EcoRI"),
+    {},
+  );
+  const bam = findCutSites(
+    seq,
+    ENZYMES.find((e) => e.name === "BamHI"),
+    {},
+  );
+  const sizes = fragmentSizes(seq.length, [...eco, ...bam], {
+    circular: false,
+  });
   // cuts 5 and 21 on len 30 -> [0,5),[5,21),[21,30) = 5,16,9 -> desc 16,9,5
   assert.deepEqual(sizes, [16, 9, 5]);
 });

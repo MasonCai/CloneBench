@@ -28,10 +28,17 @@ const makeSeq = (n) => {
 };
 
 const REF = makeSeq(80);
-const readFasta = (name, seq) => ({ name: `${name}.fasta`, content: `>${name}\n${seq}` });
+const readFasta = (name, seq) => ({
+  name: `${name}.fasta`,
+  content: `>${name}\n${seq}`,
+});
 
 test("referenceFromLibrary builds a trusted, parsed reference object", () => {
-  const ref = referenceFromLibrary({ name: "pUC19", sequence: "acgt", circular: false });
+  const ref = referenceFromLibrary({
+    name: "pUC19",
+    sequence: "acgt",
+    circular: false,
+  });
   assert.equal(ref.success, true);
   assert.equal(ref.name, "pUC19");
   assert.equal(ref.circular, false);
@@ -61,7 +68,8 @@ test("parseReadsAndVerify: a single SNV read vs library map -> FAIL (one snv)", 
     sequence: REF,
     circular: true,
   });
-  const mutated = REF.slice(0, 40) + (REF[40] === "A" ? "C" : "A") + REF.slice(41);
+  const mutated =
+    REF.slice(0, 40) + (REF[40] === "A" ? "C" : "A") + REF.slice(41);
   const result = await parseReadsAndVerify(
     reference,
     [readFasta("read1", mutated)],
@@ -99,10 +107,16 @@ test("classifySequencingFiles: extra GenBank files fall through to reads", () =>
     { name: "ref2.gb" },
   ]);
   assert.equal(out.reference.name, "ref1.gb");
-  assert.deepEqual(out.reads.map((r) => r.name), ["ref2.gb"]);
+  assert.deepEqual(
+    out.reads.map((r) => r.name),
+    ["ref2.gb"],
+  );
 });
 
 test("classifySequencingFiles: tolerates empty / junk input", () => {
   assert.deepEqual(classifySequencingFiles([]), { reference: null, reads: [] });
-  assert.deepEqual(classifySequencingFiles(undefined), { reference: null, reads: [] });
+  assert.deepEqual(classifySequencingFiles(undefined), {
+    reference: null,
+    reads: [],
+  });
 });

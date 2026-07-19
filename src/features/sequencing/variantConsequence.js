@@ -36,12 +36,18 @@ const spanPositions = (start, end, len, circular) => {
  * Consequence of one variant against one CDS. Returns `region: "noncoding"`
  * when the variant falls outside this CDS.
  */
-export const variantConsequence = (reference, cds, variant, { circular = true } = {}) => {
+export const variantConsequence = (
+  reference,
+  cds,
+  variant,
+  { circular = true } = {},
+) => {
   const ref = normalizeSeq(reference);
   const span = spanPositions(cds.start, cds.end, ref.length, circular);
   const feature = cds.name ?? null;
   const inSpan = span.indexOf(variant.refPos);
-  if (inSpan < 0) return { region: "noncoding", consequence: "noncoding", feature };
+  if (inSpan < 0)
+    return { region: "noncoding", consequence: "noncoding", feature };
 
   const strand = cds.strand === -1 ? -1 : 1;
   const codonStart = cds.codonStart ?? 0;
@@ -73,9 +79,8 @@ export const variantConsequence = (reference, cds, variant, { circular = true } 
   const refCodonArr = [0, 1, 2].map((k) => codingBaseAt(codonStartIdx + k));
   const refCodon = refCodonArr.join("");
   const altCodonArr = [...refCodonArr];
-  altCodonArr[posInCodon] = strand === 1
-    ? normalizeSeq(variant.read)
-    : compBase(variant.read);
+  altCodonArr[posInCodon] =
+    strand === 1 ? normalizeSeq(variant.read) : compBase(variant.read);
   const altCodon = altCodonArr.join("");
   const refAa = aaOf(refCodon);
   const altAa = aaOf(altCodon);
@@ -87,7 +92,16 @@ export const variantConsequence = (reference, cds, variant, { circular = true } 
   else if (codonNo === 0 && refAa === "M") consequence = "start_lost";
   else consequence = "missense";
 
-  return { region: "cds", consequence, feature, residue, refAa, altAa, refCodon, altCodon };
+  return {
+    region: "cds",
+    consequence,
+    feature,
+    residue,
+    refAa,
+    altAa,
+    refCodon,
+    altCodon,
+  };
 };
 
 /**
@@ -109,7 +123,11 @@ export const annotateVariantConsequences = (
     }
     return {
       ...variant,
-      consequence: { region: "noncoding", consequence: "noncoding", feature: null },
+      consequence: {
+        region: "noncoding",
+        consequence: "noncoding",
+        feature: null,
+      },
     };
   });
 };
@@ -151,7 +169,8 @@ export const consequenceLabel = (c) => {
   if (c.consequence === "missense" || c.consequence === "synonymous") {
     return `p.${c.refAa}${c.residue}${c.altAa} (${c.consequence})`;
   }
-  if (c.consequence === "nonsense") return `p.${c.refAa}${c.residue}* (nonsense)`;
+  if (c.consequence === "nonsense")
+    return `p.${c.refAa}${c.residue}* (nonsense)`;
   if (c.residue) return `${c.consequence} @${c.residue}`;
   return c.consequence;
 };

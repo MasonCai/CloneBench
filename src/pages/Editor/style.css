@@ -1,12 +1,11 @@
 .ibf-editor {
-  /* shared design tokens (kept in sync with the /verify panel) */
-  --ibf-accent: #4f46e5;
-  --ibf-accent-soft: #eef0fe;
-  --ibf-ink: #1b2333;
-  --ibf-muted: #6b7589;
-  --ibf-border: #e6e9f0;
-  --ibf-surface: #ffffff;
-  --ibf-canvas: #f3f5fb;
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-canvas: var(--ibf-palette-canvas);
 
   display: flex;
   flex-direction: column;
@@ -32,7 +31,7 @@
   gap: 12px;
   min-height: 56px;
   padding: 8px 14px;
-  background: linear-gradient(180deg, #ffffff, #fbfcfe);
+  background: linear-gradient(180deg, var(--ibf-surface), var(--ibf-palette-surface-raised));
   border-bottom: 1px solid var(--ibf-border);
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
@@ -56,7 +55,7 @@
 
 .ibf-editor__context-label {
   color: var(--ibf-muted);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.05em;
   line-height: 1.1;
@@ -78,7 +77,7 @@
   overflow: hidden;
   max-width: min(36vw, 420px);
   color: var(--ibf-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -95,12 +94,12 @@
   overflow-x: auto;
   overflow-y: hidden;
   border-bottom: 1px solid var(--ibf-border);
-  background: #f7f8fc;
+  background: var(--ibf-palette-rail);
   scrollbar-width: thin;
 }
 
 .ibf-editor__construction {
-  background: #f8fafc;
+  background: var(--ibf-palette-surface-raised);
   border-bottom: 1px solid #dbe4ee;
   color: #334155;
   padding: 8px 16px;
@@ -127,6 +126,17 @@
 .ibf-editor__construction-grid ul {
   margin: 0;
   padding-left: 18px;
+}
+
+.ibf-editor__construction-grid ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.ibf-editor__construction-review {
+  grid-column: 1 / -1;
+  border-left: 3px solid #d69e2e;
+  padding-left: 10px;
 }
 
 .ibf-editor__document-tablist {
@@ -192,7 +202,7 @@
   border-radius: 5px;
   background: #e9ecf4;
   color: #526078;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
@@ -216,7 +226,7 @@
 .ibf-editor__document-name {
   overflow: hidden;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -227,7 +237,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 .ibf-editor__document-statuses .is-dirty {
@@ -280,7 +290,7 @@
   min-height: 26px;
   border-radius: 6px !important;
   color: var(--ibf-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ibf-editor__layout-switcher .bp3-button.bp3-active {
@@ -328,10 +338,10 @@
   width: 100%;
   height: 24px;
   padding: 2px 6px;
-  border: 1px solid rgba(16, 22, 26, 0.2);
+  border: 1px solid var(--ibf-border);
   border-radius: 3px;
-  background: #ffffff;
-  color: #182026;
+  background: var(--ibf-surface);
+  color: var(--ibf-ink);
 }
 
 .ibf-editor__dpi input {
@@ -448,16 +458,16 @@
 }
 
 .ibf-editor .clonebench-tool-preview-selection .selectionLayer {
-  fill: rgba(79, 70, 229, 0.44);
+  fill: rgba(61, 90, 154, 0.42);
   opacity: 0.48;
 }
 
 .ibf-editor .clonebench-tool-preview-selection.selectionLayerCaret {
-  fill: #4f46e5;
+  fill: var(--ibf-accent);
 }
 
 .ibf-editor .veCircularViewCutsite .veCutsite {
-  fill: #0f766e;
+  fill: #147aa3;
 }
 
 .ibf-editor .veCircularViewCutsite:hover .veCutsite,
@@ -483,7 +493,7 @@
 .bp3-dark .ibf-editor__dpi input,
 .bp3-dark .ibf-editor__map-kind select {
   border-color: rgba(255, 255, 255, 0.22);
-  background: #293742;
+  background: var(--ibf-surface);
   color: #f5f8fa;
 }
 
@@ -492,7 +502,7 @@
 }
 
 .bp3-dark .ibf-editor .veCircularViewCutsite .veCutsite {
-  fill: #5eead4;
+  fill: #68c3e4;
 }
 
 .bp3-dark .ibf-editor .veCircularViewCutsite:hover .veCutsite,
@@ -546,14 +556,15 @@
 
 /* Menubar (File / Edit / View / Tools / Help) */
 .ibf-editor .veMenuBarContainer {
-  background: #ffffff;
+  background: var(--ibf-surface);
   border-bottom: 1px solid var(--ibf-border);
 }
 .ibf-editor .tg-menu-bar {
   flex: 1 1 auto;
-  background: #ffffff;
+  background: var(--ibf-surface);
   border-bottom: 0;
   padding: 1px 8px;
+  font-size: 13px;
 }
 .ibf-editor .tg-menu-bar > * {
   border-radius: 6px;
@@ -566,7 +577,7 @@
 
 /* Toolbar (icon button row) */
 .ibf-editor .veToolbar-outer {
-  background: linear-gradient(180deg, #ffffff, #fafbfe);
+  background: linear-gradient(180deg, var(--ibf-surface), var(--ibf-palette-surface-raised));
   border-bottom: 1px solid var(--ibf-border);
 }
 /* OVE renders each toolbar tool as <a class="bp3-button bp3-minimal
@@ -577,6 +588,10 @@
 .ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary .bp3-icon {
   color: var(--ibf-accent);
 }
+.ibf-editor .veToolbar a.bp3-button {
+  min-width: 32px;
+  min-height: 32px;
+}
 .ibf-editor .veToolbar a.bp3-button.bp3-minimal.bp3-intent-primary:hover {
   background: var(--ibf-accent-soft);
 }
@@ -586,7 +601,7 @@
 
 .ibf-editor .reflex-layout.reflex-container.vertical,
 .ibf-editor .reflex-element.ve-panel {
-  background: #ffffff;
+  background: var(--ibf-surface);
 }
 
 .ibf-editor .reflex-splitter {
@@ -598,6 +613,7 @@
    `.veTabActive` for the current one (not bp3-tab/aria-selected); the active
    underline defaults to Blueprint blue. Recolor to our indigo + bolder label. */
 .ibf-editor .ve-draggable-tabs .veTab {
+  font-size: 12.5px;
   transition:
     color 0.12s ease,
     border-color 0.12s ease;
@@ -623,7 +639,7 @@
   background: var(--ibf-accent-soft);
 }
 .ibf-editor .ove-slider .bp3-slider-handle {
-  background: #ffffff;
+  background: var(--ibf-surface);
   border: 1px solid var(--ibf-accent);
   box-shadow: 0 1px 2px rgba(20, 24, 40, 0.18);
 }
@@ -654,23 +670,15 @@
 
 /* Status bar */
 .ibf-editor .veStatusBar {
-  background: linear-gradient(180deg, #fbfcfe, #f3f5fb);
+  background: linear-gradient(180deg, var(--ibf-palette-surface-raised), var(--ibf-canvas));
   border-top: 1px solid var(--ibf-border);
   color: var(--ibf-muted);
+  font-size: 12px;
 }
 
 /* Dark mode for the re-skin */
-.bp3-dark .ibf-editor {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #38445a;
-  --ibf-surface: #283341;
-  --ibf-canvas: #1c2430;
-}
 .bp3-dark .ibf-editor__bar {
-  background: linear-gradient(180deg, #30404d, #2b3947);
+  background: linear-gradient(180deg, var(--ibf-palette-surface-raised), var(--ibf-surface));
 }
 .bp3-dark .ibf-editor__context strong {
   color: var(--ibf-ink);
@@ -680,21 +688,21 @@
   color: var(--ibf-muted);
 }
 .bp3-dark .ibf-editor .veMenuBarContainer {
-  background: #30404d;
+  background: var(--ibf-surface);
   border-bottom-color: var(--ibf-border);
 }
 .bp3-dark .ibf-editor .tg-menu-bar,
 .bp3-dark .ibf-editor .veToolbar-outer {
-  background: #30404d;
+  background: var(--ibf-surface);
 }
 .bp3-dark .ibf-editor .reflex-layout.reflex-container.vertical,
 .bp3-dark .ibf-editor .reflex-element.ve-panel {
-  background: #263241;
+  background: var(--ibf-palette-surface-raised);
 }
 .bp3-dark .ibf-editor .reflex-splitter {
   background: var(--ibf-border);
   border-color: var(--ibf-border);
 }
 .bp3-dark .ibf-editor .veStatusBar {
-  background: #2a3744;
+  background: var(--ibf-surface);
 }

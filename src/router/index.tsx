@@ -7,10 +7,26 @@ import {
   Switch,
 } from "react-router-dom";
 
+import DataDrive from "@/pages/DataDrive";
 import Editor from "@/pages/Editor";
 import Library from "@/pages/Library";
+import LicensePage from "@/pages/License";
+import type { SequencingDraft } from "@/pages/SequencingResults";
 import SequencingResults from "@/pages/SequencingResults";
+import Tasks from "@/pages/Tasks";
 import Tools from "@/pages/Tools";
+
+type RouteRenderProps = {
+  history: {
+    push: (path: string, state?: { sequencingDraft?: SequencingDraft }) => void;
+    replace: (path: string) => void;
+  };
+  location: {
+    search: string;
+    state?: { sequencingDraft?: SequencingDraft };
+  };
+  match: { params: { id?: string } };
+};
 
 const Routes = () => {
   return (
@@ -29,13 +45,54 @@ const Routes = () => {
           <Route exact path="/library" component={Library} />
           <Route
             exact
-            path="/sequencing-results"
-            component={SequencingResults}
+            path="/license"
+            render={(routeProps: RouteRenderProps) => (
+              <LicensePage {...routeProps} />
+            )}
           />
-          <Route exact path="/tools" component={Tools} />
-          {/* /verify retired: verification now lives in the editor (dock Verify
-              tab + read-track panel). Old links fall through to the redirect. */}
-          <Route path="/editor/:id" component={Editor} />
+          <Route
+            exact
+            path="/data/sequencing"
+            render={(routeProps: RouteRenderProps) => (
+              <DataDrive {...routeProps} />
+            )}
+          />
+          <Route
+            exact
+            path="/data/sequencing/import"
+            render={(routeProps: RouteRenderProps) => (
+              <SequencingResults {...routeProps} surface="data" />
+            )}
+          />
+          <Route
+            exact
+            path="/tasks/new/sequencing"
+            render={(routeProps: RouteRenderProps) => (
+              <SequencingResults {...routeProps} surface="task" />
+            )}
+          />
+          <Route
+            exact
+            path="/tasks"
+            render={(routeProps: RouteRenderProps) => <Tasks {...routeProps} />}
+          />
+          <Route
+            exact
+            path="/tools"
+            render={(routeProps: RouteRenderProps) => <Tools {...routeProps} />}
+          />
+          <Redirect exact from="/data" to="/library" />
+          <Redirect exact from="/data/library" to="/library" />
+          {/* Compatibility for bookmarks created before Data and Tasks became
+              separate sequencing surfaces. */}
+          <Redirect exact from="/sequencing-results" to="/data/sequencing" />
+          <Redirect exact from="/verify" to="/data/sequencing" />
+          <Route
+            path="/editor/:id"
+            render={(routeProps: RouteRenderProps) => (
+              <Editor {...routeProps} />
+            )}
+          />
           <Redirect to="/library" />
         </Switch>
       </div>

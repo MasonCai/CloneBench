@@ -6,12 +6,16 @@ import {
   type DialogProps,
   type IconName,
   InputGroup,
+  Menu,
   MenuItem,
+  Popover,
+  Position,
   Spinner,
 } from "@blueprintjs/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import {
   type ChangeEvent,
+  type DragEvent,
   type FormEvent,
   type ReactNode,
   useCallback,
@@ -22,16 +26,19 @@ import {
 } from "react";
 
 import SideRail from "@/components/SideRail";
+import { toolsRouteForEditor } from "@/features/tools/editorToolIntegration.js";
 import { langFormat } from "@/lang";
 import {
   type BackupSummary,
   type FolderRecord,
   isTauri,
+  type LatestVerificationStatus,
   libraryClient,
   type SearchScope,
   type SequenceSummary,
 } from "@/services/tauri/libraryClient";
 
+import BatchImportDialog from "./BatchImportDialog";
 import { DEMO_FOLDERS, filterDemoRecords } from "./demoLibrary";
 import { PlasmidGlyph } from "./PlasmidGlyph";
 
@@ -70,6 +77,41 @@ const formatDate = (value: string) =>
 const formatCompactNumber = (value: number) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
 
+const VerificationStatusLine = ({
+  status,
+}: {
+  status?: LatestVerificationStatus;
+}) => {
+  if (!status?.recordId || !status.verdict) return null;
+  const verdict = status.verdict.toLowerCase();
+  const verdictKey =
+    verdict === "pass"
+      ? "library.verification.pass"
+      : verdict === "fail"
+        ? "library.verification.fail"
+        : verdict === "blocked"
+          ? "library.verification.blocked"
+          : "library.verification.warn";
+  return (
+    <span
+      className={`ibf-library__verification is-${verdict}${status.stale ? " is-stale" : ""}`}
+    >
+      <strong>
+        {status.stale
+          ? langFormat("library.verification.stale")
+          : langFormat(verdictKey)}
+      </strong>
+      <span>
+        {langFormat("library.verification.summary", {
+          coverage: Math.round((status.coverage ?? 0) * 100),
+          variants: status.variantCount ?? 0,
+          warnings: status.warningCount ?? 0,
+        })}
+      </span>
+    </span>
+  );
+};
+
 type SortMode = "recent" | "name" | "length";
 
 const editorPath = (id: string, query?: string) =>
@@ -96,6 +138,9 @@ const Library = (props: LibraryProps) => {
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [records, setRecords] = useState<SequenceSummary[]>([]);
   const [backups, setBackups] = useState<BackupSummary[]>([]);
+  const [verificationStatuses, setVerificationStatuses] = useState<
+    Map<string, LatestVerificationStatus>
+  >(new Map());
   const [loading, setLoading] = useState(desktopRuntime);
   const [error, setError] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<FolderDialogState>(null);
@@ -105,10 +150,15 @@ const Library = (props: LibraryProps) => {
     useState<LibraryAction>(null);
   const [backupDialogOpen, setBackupDialogOpen] = useState(false);
   const [restoringName, setRestoringName] = useState<string | null>(null);
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
+  const [batchImportFiles, setBatchImportFiles] = useState<File[]>([]);
+  const [batchExistingNames, setBatchExistingNames] = useState<string[]>([]);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
+  const batchImportGenerationRef = useRef(0);
   const inTrash = selectedFolderId === TRASH_FOLDER;
   const open = (id: string) => props.history.push(editorPath(id));
-  const openPanel = (id: string, panel: string) =>
-    props.history.push(editorPath(id, `panel=${encodeURIComponent(panel)}`));
   const openTool = (id: string, tool: string) =>
     props.history.push(editorPath(id, `tool=${encodeURIComponent(tool)}`));
 
@@ -118,6 +168,7 @@ const Library = (props: LibraryProps) => {
       // (DEMO_*) — lets the collection view be demoed without the desktop runtime.
       setLoading(false);
       setBackups([]);
+      setVerificationStatuses(new Map());
       setFolders(DEMO_FOLDERS);
       setRecords(
         sortRecords(
@@ -146,6 +197,7 @@ const Library = (props: LibraryProps) => {
 
       if (selectedFolderId === TRASH_FOLDER) {
         setRecords(await libraryClient.listDeleted(500));
+        setVerificationStatuses(new Map());
         return;
       }
 
@@ -176,7 +228,20 @@ const Library = (props: LibraryProps) => {
       if (effectiveFolderId !== selectedFolderId) {
         setSelectedFolderId(effectiveFolderId);
       }
-      setRecords(sortRecords(nextRecords, sortMode));
+      const sortedRecords = sortRecords(nextRecords, sortMode);
+      setRecords(sortedRecords);
+      try {
+        const statuses = await libraryClient.listLatestVerificationStatuses(
+          sortedRecords.map((record) => record.id),
+        );
+        setVerificationStatuses(
+          new Map(statuses.map((status) => [status.sequenceId, status])),
+        );
+      } catch {
+        // Status projection is additive: an older native shell must not prevent
+        // the local library itself from loading.
+        setVerificationStatuses(new Map());
+      }
     } catch (e) {
       setError(`${langFormat("library.error.load")}: ${errText(e)}`);
     } finally {
@@ -187,6 +252,73 @@ const Library = (props: LibraryProps) => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadAllSequenceNames = async () => {
+    const names: string[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const page = await libraryClient.list({
+        limit: pageSize,
+        offset,
+        sort: "name",
+      });
+      names.push(...page.map((record) => record.name));
+      if (page.length < pageSize) break;
+    }
+    return names;
+  };
+
+  const beginBatchImport = async (files: File[]) => {
+    if (!desktopRuntime || files.length === 0) return;
+    const generation = ++batchImportGenerationRef.current;
+    let existingNames = records.map((record) => record.name);
+    try {
+      existingNames = await loadAllSequenceNames();
+    } catch {
+      // The preflight can still proceed with the visible collection as a
+      // duplicate-name fallback if an older native shell cannot page the list.
+    }
+    if (generation !== batchImportGenerationRef.current) return;
+    setBatchImportFiles(files);
+    setBatchExistingNames(existingNames);
+    setBatchImportOpen(true);
+  };
+
+  const chooseImportFiles = () => {
+    if (desktopRuntime) importInputRef.current?.click();
+    else open("import");
+  };
+
+  const acceptsFileDrop = (event: DragEvent<HTMLElement>) =>
+    desktopRuntime && Array.from(event.dataTransfer.types).includes("Files");
+
+  const enterFileDrop = (event: DragEvent<HTMLElement>) => {
+    if (!acceptsFileDrop(event)) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDraggingFiles(true);
+  };
+
+  const overFileDrop = (event: DragEvent<HTMLElement>) => {
+    if (!acceptsFileDrop(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  };
+
+  const leaveFileDrop = (event: DragEvent<HTMLElement>) => {
+    if (!desktopRuntime || dragDepthRef.current === 0) return;
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDraggingFiles(false);
+  };
+
+  const dropImportFiles = (event: DragEvent<HTMLElement>) => {
+    if (!acceptsFileDrop(event)) return;
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setDraggingFiles(false);
+    void beginBatchImport(Array.from(event.dataTransfer.files));
+  };
 
   const duplicatingRef = useRef(false);
   const duplicate = async (record: SequenceSummary) => {
@@ -398,9 +530,10 @@ const Library = (props: LibraryProps) => {
     }
   };
 
+  const hasSearchQuery = Boolean(query.trim());
   const emptyTitle = inTrash
     ? langFormat("library.trash.empty.title")
-    : query.trim()
+    : hasSearchQuery
       ? langFormat("library.emptySearch.title")
       : langFormat("library.empty.title");
   const selectedFolderLabel = useMemo(() => {
@@ -430,6 +563,9 @@ const Library = (props: LibraryProps) => {
     () => new Map(folders.map((folder) => [folder.id, folder.name])),
     [folders],
   );
+  // Most-recently-opened record — scopes the hero's "Run tools" action to the
+  // map the user was last working on. (The old "Recent maps" strip that also
+  // read this was removed; the grid's recent sort covers browsing.)
   const recentRecord = useMemo(() => {
     if (records.length === 0) return null;
     return [...records].sort((a, b) =>
@@ -438,17 +574,6 @@ const Library = (props: LibraryProps) => {
       ),
     )[0];
   }, [records]);
-  const recentRecords = useMemo(
-    () =>
-      [...records]
-        .sort((a, b) =>
-          (b.lastOpenedAt ?? b.updatedAt).localeCompare(
-            a.lastOpenedAt ?? a.updatedAt,
-          ),
-        )
-        .slice(0, 4),
-    [records],
-  );
   const focusRecordId = recentRecord?.id ?? "example";
 
   const maintenanceItems = (
@@ -475,42 +600,25 @@ const Library = (props: LibraryProps) => {
       />
     </>
   );
+  // "New construct" lives once, in the persistent rail Quick Actions (visible on
+  // every page and while scrolling the grid). The library hero keeps only the
+  // actions the rail does not cover: batch import into the library, and running
+  // tools scoped to the focused map. Keeping them non-primary leaves a single
+  // primary per view (the rail's New construct).
   const workbenchTasks: WorkbenchTask[] = [
-    {
-      id: "new",
-      icon: "plus",
-      titleKey: "library.workbench.new",
-      detailKey: "library.workbench.newDetail",
-      primary: true,
-      onClick: () => open("new"),
-    },
     {
       id: "import",
       icon: "import",
       titleKey: "library.workbench.import",
       detailKey: "library.workbench.importDetail",
-      onClick: () => open("import"),
+      onClick: chooseImportFiles,
     },
     {
-      id: "inspect",
-      icon: "panel-stats",
-      titleKey: "library.workbench.inspect",
-      detailKey: "library.workbench.inspectDetail",
-      onClick: () => openPanel(focusRecordId, "analysis"),
-    },
-    {
-      id: "clone",
-      icon: "git-branch",
-      titleKey: "library.workbench.clone",
-      detailKey: "library.workbench.cloneDetail",
-      onClick: () => openTool(focusRecordId, "clone.plan"),
-    },
-    {
-      id: "primers",
-      icon: "lab-test",
-      titleKey: "library.workbench.primers",
-      detailKey: "library.workbench.primersDetail",
-      onClick: () => openTool(focusRecordId, "primers.design-pcr"),
+      id: "tools",
+      icon: "applications",
+      titleKey: "library.workbench.tools",
+      detailKey: "library.workbench.toolsDetail",
+      onClick: () => props.history.push(toolsRouteForEditor(focusRecordId)),
     },
   ];
 
@@ -593,7 +701,31 @@ const Library = (props: LibraryProps) => {
         </div>
       </SideRail>
 
-      <main className="ibf-shell__main ibf-library">
+      <main
+        className="ibf-shell__main ibf-library"
+        onDragEnter={enterFileDrop}
+        onDragOver={overFileDrop}
+        onDragLeave={leaveFileDrop}
+        onDrop={dropImportFiles}
+      >
+        <input
+          ref={importInputRef}
+          className="ibf-library__file-input"
+          type="file"
+          multiple
+          accept=".gb,.gbk,.gbff,.gp,.ape,.fa,.fasta,.fna,.faa,.txt,.json,.embl,.dna"
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = "";
+            void beginBatchImport(files);
+          }}
+        />
+        {draggingFiles ? (
+          <div className="ibf-library__drop-overlay" aria-live="polite">
+            <span>{langFormat("library.batchImport.dropTitle")}</span>
+            <small>{langFormat("library.batchImport.dropHint")}</small>
+          </div>
+        ) : null}
         <section
           className="ibf-library__workbench"
           aria-label={langFormat("library.workbench.title")}
@@ -626,64 +758,6 @@ const Library = (props: LibraryProps) => {
             ))}
           </div>
         </section>
-        {recentRecords.length > 0 && !inTrash ? (
-          <section
-            className="ibf-library__recent"
-            aria-label={langFormat("library.recent.title")}
-          >
-            <div className="ibf-library__recent-head">
-              <div>
-                <h2>{langFormat("library.recent.title")}</h2>
-                <p>{langFormat("library.recent.subtitle")}</p>
-              </div>
-              <Button
-                small
-                minimal
-                icon="wrench"
-                onClick={() => props.history.push("/tools?workflow=analyze")}
-              >
-                {langFormat("library.recent.tools")}
-              </Button>
-            </div>
-            <div className="ibf-library__recent-list">
-              {recentRecords.map((record) => (
-                <button
-                  type="button"
-                  className="ibf-library__recent-card"
-                  key={record.id}
-                  onClick={() => open(record.id)}
-                >
-                  <span className="ibf-library__recent-name">
-                    {record.name}
-                  </span>
-                  <span className="ibf-library__recent-meta">
-                    {record.circular
-                      ? langFormat("library.topo.circular")
-                      : langFormat("library.topo.linear")}
-                    {" · "}
-                    {langFormat("library.lengthBp", {
-                      count: formatCompactNumber(record.length),
-                    })}
-                  </span>
-                  <span className="ibf-library__recent-context">
-                    {record.folderId
-                      ? (folderNames.get(record.folderId) ??
-                        langFormat("library.folder.unknown"))
-                      : langFormat("library.folder.root")}
-                    {" · "}
-                    {record.lastOpenedAt
-                      ? langFormat("library.lastOpenedAt", {
-                          date: formatDate(record.lastOpenedAt),
-                        })
-                      : langFormat("library.updatedAt", {
-                          date: formatDate(record.updatedAt),
-                        })}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
         <div className="ibf-library__toolbar">
           <div className="ibf-library__toolbar-title">
             <strong>{selectedFolderLabel}</strong>
@@ -706,7 +780,22 @@ const Library = (props: LibraryProps) => {
             placeholder={
               inTrash
                 ? langFormat("library.trash.searchDisabled")
-                : langFormat("library.search.placeholder")
+                : langFormat(
+                    desktopRuntime
+                      ? "library.search.placeholder"
+                      : "library.search.previewPlaceholder",
+                  )
+            }
+            rightElement={
+              hasSearchQuery && !inTrash ? (
+                <Button
+                  minimal
+                  icon="cross"
+                  aria-label={langFormat("library.search.clear")}
+                  title={langFormat("library.search.clear")}
+                  onClick={() => setQuery("")}
+                />
+              ) : undefined
             }
             onChange={(event: ChangeEvent<HTMLInputElement>) =>
               setQuery(event.target.value)
@@ -816,6 +905,9 @@ const Library = (props: LibraryProps) => {
                         : langFormat("library.notOpened")}
                     </span>
                   </span>
+                  <VerificationStatusLine
+                    status={verificationStatuses.get(record.id)}
+                  />
                   {record.tags.length > 0 ? (
                     <span className="ibf-library__card-tags">
                       {record.tags.slice(0, 3).map((tag) => (
@@ -881,13 +973,6 @@ const Library = (props: LibraryProps) => {
                       <Button
                         minimal
                         small
-                        icon="document-open"
-                        onClick={() => open(record.id)}
-                        title={langFormat("library.open")}
-                      />
-                      <Button
-                        minimal
-                        small
                         icon="git-branch"
                         onClick={() => openTool(record.id, "clone.plan")}
                         title={langFormat("library.quick.clone")}
@@ -903,22 +988,35 @@ const Library = (props: LibraryProps) => {
                         title={langFormat("library.quick.primers")}
                         aria-label={langFormat("library.quick.primers")}
                       />
-                      <Button
+                      <Popover
                         minimal
-                        small
-                        icon="duplicate"
-                        disabled={!desktopRuntime}
-                        onClick={() => void duplicate(record)}
-                        title={langFormat("library.duplicate")}
-                      />
-                      <Button
-                        minimal
-                        small
-                        intent="danger"
-                        icon="trash"
-                        disabled={!desktopRuntime}
-                        onClick={() => void remove(record)}
-                        title={langFormat("library.delete")}
+                        position={Position.BOTTOM_RIGHT}
+                        content={
+                          <Menu>
+                            <MenuItem
+                              icon="duplicate"
+                              text={langFormat("library.duplicate")}
+                              disabled={!desktopRuntime}
+                              onClick={() => void duplicate(record)}
+                            />
+                            <MenuItem
+                              icon="trash"
+                              intent="danger"
+                              text={langFormat("library.delete")}
+                              disabled={!desktopRuntime}
+                              onClick={() => void remove(record)}
+                            />
+                          </Menu>
+                        }
+                        target={
+                          <Button
+                            minimal
+                            small
+                            icon="more"
+                            title={langFormat("library.card.more")}
+                            aria-label={langFormat("library.card.more")}
+                          />
+                        }
                       />
                     </>
                   )}
@@ -932,9 +1030,22 @@ const Library = (props: LibraryProps) => {
             <p className="ibf-library__empty-subtitle">
               {inTrash
                 ? langFormat("library.trash.empty.subtitle")
-                : langFormat("library.empty.subtitle")}
+                : hasSearchQuery
+                  ? langFormat("library.emptySearch.subtitle")
+                  : langFormat("library.empty.subtitle")}
             </p>
-            {!inTrash ? (
+            {hasSearchQuery && !inTrash ? (
+              <div className="ibf-library__empty-actions">
+                <Button
+                  large
+                  intent="primary"
+                  icon="cross"
+                  onClick={() => setQuery("")}
+                >
+                  {langFormat("library.search.clear")}
+                </Button>
+              </div>
+            ) : !inTrash ? (
               <div className="ibf-library__empty-actions">
                 <Button
                   large
@@ -944,7 +1055,7 @@ const Library = (props: LibraryProps) => {
                 >
                   {langFormat("library.action.new")}
                 </Button>
-                <Button large icon="import" onClick={() => open("import")}>
+                <Button large icon="import" onClick={chooseImportFiles}>
                   {langFormat("library.action.import")}
                 </Button>
                 <Button
@@ -962,6 +1073,28 @@ const Library = (props: LibraryProps) => {
           </div>
         )}
       </main>
+      <BatchImportDialog
+        isOpen={batchImportOpen}
+        files={batchImportFiles}
+        existingNames={batchExistingNames}
+        folders={folders}
+        defaultFolderId={
+          selectedFolderId === ALL_FOLDERS ||
+          selectedFolderId === ROOT_FOLDER ||
+          selectedFolderId === TRASH_FOLDER
+            ? null
+            : selectedFolderId
+        }
+        onClose={() => {
+          setBatchImportOpen(false);
+          setBatchImportFiles([]);
+        }}
+        onImported={async () => {
+          setBatchImportOpen(false);
+          setBatchImportFiles([]);
+          await load();
+        }}
+      />
       <DialogWithChildren
         isOpen={folderDialog !== null}
         onClose={closeFolderDialog}

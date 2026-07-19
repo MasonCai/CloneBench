@@ -1,6 +1,8 @@
 //! Local library storage: rusqlite (bundled SQLite + FTS5), WAL, versioned.
+pub mod assets;
 pub mod library;
 pub mod models;
+pub mod tasks;
 
 use std::path::Path;
 
@@ -42,7 +44,7 @@ impl From<serde_json::Error> for DbError {
 pub type DbResult<T> = Result<T, DbError>;
 
 const SCHEMA: &str = include_str!("schema.sql");
-const SCHEMA_VERSION: &str = "3";
+const SCHEMA_VERSION: &str = "4";
 
 /// Open (or create) the library DB at `path` in WAL mode and run migrations.
 pub fn open(path: &Path) -> DbResult<Connection> {
@@ -72,20 +74,62 @@ fn configure_common(conn: &Connection) -> DbResult<()> {
 }
 
 pub fn run_migrations(conn: &Connection) -> DbResult<()> {
-    // CREATE IF NOT EXISTS — also ensures app_meta exists for the guard below.
+    // Ensure only the version table exists before the forward-compat guard.
+    // A newer database must be rejected before this build creates any tables
+    // or triggers that its schema did not contain.
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS app_meta (
+           key TEXT PRIMARY KEY,
+           value TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         );",
+    )
+    .map_err(|e| DbError::Migration(e.to_string()))?;
+    check_schema_not_newer(conn)?;
     conn.execute_batch(SCHEMA)
         .map_err(|e| DbError::Migration(e.to_string()))?;
-    // Forward-compat guard: refuse a database stamped with a NEWER schema than
-    // we support, rather than silently re-stamping it. Runs before any
-    // rebuild/backfill so a rejected DB is untouched.
-    check_schema_not_newer(conn)?;
     conn.execute(
         "INSERT INTO sequences_fts(sequences_fts) VALUES ('rebuild')",
         [],
     )
     .map_err(|e| DbError::Migration(format!("rebuild search index: {e}")))?;
     backfill_current_versions(conn)?;
+    backfill_normalized_sequence_tags(conn)?;
     set_meta(conn, "schema_version", SCHEMA_VERSION)?;
+    Ok(())
+}
+
+fn backfill_normalized_sequence_tags(conn: &Connection) -> DbResult<()> {
+    let mut stmt = conn.prepare("SELECT id, tags_json FROM sequences")?;
+    let rows = stmt.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let sequence_tags = rows.collect::<Result<Vec<_>, _>>()?;
+    for (sequence_id, tags_json) in sequence_tags {
+        let tags: Vec<String> = serde_json::from_str(&tags_json).unwrap_or_default();
+        for name in tags {
+            let name = name.trim();
+            if name.is_empty() {
+                continue;
+            }
+            conn.execute(
+                "INSERT INTO tags(id, name, color, created_at, updated_at)
+                 VALUES (?1, ?2, NULL, ?3, ?3)
+                 ON CONFLICT(name) DO NOTHING",
+                rusqlite::params![new_id(), name, now()],
+            )?;
+            let tag_id: String = conn.query_row(
+                "SELECT id FROM tags WHERE name = ?1 COLLATE NOCASE",
+                [name],
+                |row| row.get(0),
+            )?;
+            conn.execute(
+                "INSERT OR IGNORE INTO entity_tags(entity_type, entity_id, tag_id, created_at)
+                 VALUES ('sequence', ?1, ?2, ?3)",
+                rusqlite::params![sequence_id, tag_id, now()],
+            )?;
+        }
+    }
     Ok(())
 }
 

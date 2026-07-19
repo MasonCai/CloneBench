@@ -35,8 +35,8 @@
 }
 
 .ibf-tools__search .bp3-input:focus {
-  border-color: var(--ibf-accent, #4f46e5);
-  box-shadow: 0 0 0 1px var(--ibf-accent, #4f46e5);
+  border-color: var(--ibf-accent, #3d5a9a);
+  box-shadow: 0 0 0 1px var(--ibf-accent, #3d5a9a);
 }
 
 .ibf-tools__results {
@@ -125,9 +125,9 @@
 
 /* Tool card — a button so launchable cards are keyboard-operable. */
 .ibf-tools__card {
-  --tool-soft: #eef0fe;
-  --tool-color: #4f46e5;
-  --tool-border: var(--ibf-accent, #4f46e5);
+  --tool-soft: var(--ibf-accent-soft, #e9edf8);
+  --tool-color: var(--ibf-accent, #3d5a9a);
+  --tool-border: var(--ibf-accent, #3d5a9a);
   min-height: 74px;
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) 16px;
@@ -150,7 +150,7 @@
   transform: translateY(-1px);
 }
 .ibf-tools__card:focus-visible {
-  outline: 2px solid var(--ibf-accent, #4f46e5);
+  outline: 2px solid var(--ibf-accent, #3d5a9a);
   outline-offset: 1px;
 }
 /* Non-launchable cards (ready-but-no-surface, or planned) read as informational,
@@ -286,7 +286,7 @@
 }
 .ibf-tools__badge--soon {
   background: var(--ibf-accent-soft, #eef0fe);
-  color: var(--ibf-accent, #4f46e5);
+  color: var(--ibf-accent, #3d5a9a);
 }
 .ibf-tools__badge--linked {
   background: var(--tool-soft);
@@ -314,7 +314,7 @@
   color: var(--ibf-muted, #6b7589);
 }
 .ibf-tools__planned-toggle:hover {
-  color: var(--ibf-accent, #4f46e5);
+  color: var(--ibf-accent, #3d5a9a);
 }
 
 @media (max-width: 640px) {

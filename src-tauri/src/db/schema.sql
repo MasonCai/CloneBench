@@ -1,4 +1,4 @@
--- ibioflow local library schema (v1). Idempotent: safe to run on every open.
+-- CloneBench local library and data-drive schema (v4). Idempotent: safe to run on every open.
 
 CREATE TABLE IF NOT EXISTS app_meta (
   key        TEXT PRIMARY KEY,
@@ -112,3 +112,134 @@ CREATE INDEX IF NOT EXISTS idx_verification_records_sequence
   ON verification_records(sequence_id, sequence_version, created_at);
 CREATE INDEX IF NOT EXISTS idx_verification_records_verdict
   ON verification_records(verdict, created_at);
+
+-- Local data-drive metadata (schema v4). Large file bytes live in the
+-- content-addressed objects directory; SQLite stores only identity, ownership,
+-- audit state, and immutable analysis snapshots.
+CREATE TABLE IF NOT EXISTS data_batches (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  method     TEXT NOT NULL, -- sanger | short_read | long_read | unknown
+  folder_id  TEXT REFERENCES folders(id) ON DELETE SET NULL,
+  state      TEXT NOT NULL DEFAULT 'ready',
+  note       TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_data_batches_folder
+  ON data_batches(folder_id, deleted_at, updated_at);
+CREATE INDEX IF NOT EXISTS idx_data_batches_method
+  ON data_batches(method, deleted_at, updated_at);
+
+CREATE TABLE IF NOT EXISTS data_assets (
+  id            TEXT PRIMARY KEY,
+  batch_id      TEXT NOT NULL REFERENCES data_batches(id) ON DELETE CASCADE,
+  kind          TEXT NOT NULL, -- raw_read | consensus | reference | attachment
+  format        TEXT NOT NULL,
+  original_name TEXT NOT NULL,
+  byte_size     INTEGER NOT NULL CHECK(byte_size >= 0),
+  checksum      TEXT NOT NULL,
+  storage_mode  TEXT NOT NULL DEFAULT 'managed',
+  object_path   TEXT NOT NULL,
+  source_path   TEXT,
+  state         TEXT NOT NULL DEFAULT 'ready',
+  created_at    TEXT NOT NULL,
+  deleted_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_data_assets_batch
+  ON data_assets(batch_id, deleted_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_data_assets_checksum
+  ON data_assets(checksum);
+
+CREATE TABLE IF NOT EXISTS samples (
+  id         TEXT PRIMARY KEY,
+  batch_id   TEXT NOT NULL REFERENCES data_batches(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  state      TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  deleted_at TEXT,
+  UNIQUE(batch_id, name)
+);
+CREATE INDEX IF NOT EXISTS idx_samples_batch
+  ON samples(batch_id, deleted_at, name);
+
+CREATE TABLE IF NOT EXISTS sample_assets (
+  sample_id   TEXT NOT NULL REFERENCES samples(id) ON DELETE CASCADE,
+  asset_id    TEXT NOT NULL REFERENCES data_assets(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  confirmed_at TEXT,
+  PRIMARY KEY(sample_id, asset_id, role)
+);
+
+CREATE TABLE IF NOT EXISTS analysis_tasks (
+  id                TEXT PRIMARY KEY,
+  type              TEXT NOT NULL,
+  method            TEXT NOT NULL,
+  status            TEXT NOT NULL,
+  params_json       TEXT NOT NULL,
+  rerun_of          TEXT REFERENCES analysis_tasks(id) ON DELETE SET NULL,
+  bound_sequence_id TEXT REFERENCES sequences(id) ON DELETE SET NULL,
+  created_at        TEXT NOT NULL,
+  started_at        TEXT,
+  finished_at       TEXT,
+  error_code        TEXT,
+  deleted_at        TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_analysis_tasks_status
+  ON analysis_tasks(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_analysis_tasks_sequence
+  ON analysis_tasks(bound_sequence_id, created_at);
+
+CREATE TABLE IF NOT EXISTS task_inputs (
+  id             TEXT PRIMARY KEY,
+  task_id        TEXT NOT NULL REFERENCES analysis_tasks(id) ON DELETE CASCADE,
+  source_kind    TEXT NOT NULL,
+  source_id      TEXT NOT NULL,
+  source_version INTEGER,
+  checksum       TEXT NOT NULL,
+  role           TEXT NOT NULL,
+  snapshot_json  TEXT NOT NULL,
+  created_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_task_inputs_task ON task_inputs(task_id);
+CREATE INDEX IF NOT EXISTS idx_task_inputs_source ON task_inputs(source_kind, source_id);
+
+CREATE TRIGGER IF NOT EXISTS task_inputs_immutable
+BEFORE UPDATE ON task_inputs BEGIN
+  SELECT RAISE(ABORT, 'task inputs are immutable');
+END;
+
+CREATE TABLE IF NOT EXISTS analysis_artifacts (
+  id           TEXT PRIMARY KEY,
+  task_id      TEXT NOT NULL REFERENCES analysis_tasks(id) ON DELETE CASCADE,
+  sample_id    TEXT REFERENCES samples(id) ON DELETE SET NULL,
+  kind         TEXT NOT NULL,
+  summary_json TEXT NOT NULL,
+  evidence_json TEXT NOT NULL,
+  checksum     TEXT,
+  object_path  TEXT,
+  created_at   TEXT NOT NULL,
+  deleted_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_analysis_artifacts_task
+  ON analysis_artifacts(task_id, sample_id, created_at);
+
+CREATE TABLE IF NOT EXISTS tags (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  color      TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS entity_tags (
+  entity_type TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  tag_id      TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY(entity_type, entity_id, tag_id)
+);
+CREATE INDEX IF NOT EXISTS idx_entity_tags_tag
+  ON entity_tags(tag_id, entity_type, entity_id);

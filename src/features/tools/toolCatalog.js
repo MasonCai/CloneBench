@@ -473,7 +473,9 @@ const catalog = [
     rank: 50,
     modulePath: "src/features/cloning/gibsonAssembly.js",
     exportName: "gibsonAssembly",
-    tags: ["overlap", "homology", "assembly"],
+    // Common method names stay search-only aliases; the visible product label
+    // remains vendor-neutral.
+    tags: ["overlap", "homology", "assembly", "gibson", "in-fusion", "slic"],
     inputs: ["fragments"],
     outputs: ["product", "overlaps"],
   }),
@@ -487,7 +489,7 @@ const catalog = [
     modulePath: "src/features/cloning/goldenGate.js",
     exportName: "goldenGate",
     ipPolicy: "self-curated",
-    tags: ["type-iis", "overhang", "scarless"],
+    tags: ["type-iis", "overhang", "scarless", "golden-gate", "moclo"],
     inputs: ["parts", "enzyme"],
     outputs: ["product", "order"],
   }),
@@ -1016,6 +1018,12 @@ const validateStringListField = (tool, field, errors) => {
   }
 };
 
+const TOOL_SEARCH_ALIASES = Object.freeze({
+  "clone.terminal-homology": ["gibson", "in-fusion", "slic"],
+  "clone.type-iis": ["golden gate", "goldengate", "moclo"],
+  "clone.recombination-assembly": ["gateway"],
+});
+
 export const listTools = ({
   section,
   status,
@@ -1032,7 +1040,13 @@ export const listTools = ({
     if (!includePlanned && tool.status !== "ready") return false;
     if (!includeInternal && tool.surface === "internal") return false;
     if (!needle) return true;
-    return [tool.id, tool.label, tool.description, ...tool.tags]
+    return [
+      tool.id,
+      tool.label,
+      tool.description,
+      ...tool.tags,
+      ...(TOOL_SEARCH_ALIASES[tool.id] ?? []),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(needle);

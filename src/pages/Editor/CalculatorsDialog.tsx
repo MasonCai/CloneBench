@@ -1,8 +1,8 @@
 import "./CalculatorsDialog.css";
 
-import { Dialog } from "@blueprintjs/core";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import ToolWorkspaceDialog from "@/components/ToolWorkspaceDialog";
 import * as solutionCalculators from "@/features/calculators/solutionCalculators.js";
 import { langFormat } from "@/lang";
 
@@ -10,16 +10,6 @@ import { langFormat } from "@/lang";
 // tested engines in src/features/calculators/solutionCalculators.js — it parses
 // inputs and renders engine output, never re-implementing any math. Each entry
 // maps 1:1 to a catalog tool id so the Tools launcher can deep-link to it.
-
-// Blueprint v3's Dialog typings omit `children`; cast as the app does elsewhere.
-const DialogBox = Dialog as unknown as (props: {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  icon: string;
-  className: string;
-  children: ReactNode;
-}) => JSX.Element;
 
 const MASS = ["ng", "ug", "mg", "pg", "g"];
 const AMOUNT = ["pmol", "nmol", "fmol", "umol", "mmol", "mol"];
@@ -584,7 +574,9 @@ const CalculatorsDialog = ({
     }));
 
   return (
-    <DialogBox
+    <ToolWorkspaceDialog
+      windowId="calculators"
+      defaultPreset="compact"
       isOpen={isOpen}
       onClose={onClose}
       title={langFormat("calc.title")}
@@ -621,7 +613,7 @@ const CalculatorsDialog = ({
           <ResultView result={result} />
         </div>
       </div>
-    </DialogBox>
+    </ToolWorkspaceDialog>
   );
 };
 

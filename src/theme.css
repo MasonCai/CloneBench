@@ -9,20 +9,43 @@
    ========================================================================== */
 
 :root {
-  --ibf-accent: #4f46e5;
-  --ibf-accent-hover: #4338ca;
+  /* CloneBench "lab-instrument" palette. Cool near-white chrome keeps
+     scientific content untinted; a crisp electric blue (with a cyan feature
+     accent) is reserved for navigation, selection, focus, and primary actions
+     — carries the tech read without going neon. */
+  --ibf-palette-accent: #2c62ea;
+  --ibf-palette-accent-hover: #2350cc;
+  --ibf-palette-accent-fill: #2757e0;
+  --ibf-palette-accent-fill-hover: #2049c6;
+  --ibf-palette-accent-soft: #e8eefe;
+  --ibf-palette-ink: #171e30;
+  --ibf-palette-muted: #626e88;
+  --ibf-palette-faint: #8b93a8;
+  --ibf-palette-border: #d5dbe9;
+  --ibf-palette-border-soft: #e7eaf2;
+  --ibf-palette-surface: #ffffff;
+  --ibf-palette-surface-raised: #f5f8fd;
+  --ibf-palette-canvas: #eef1f8;
+  --ibf-palette-rail: #f1f5fc;
+  --ibf-brand-feature: #16b1d4;
+  --ibf-topology-linear: #6a7ca4;
+  --ibf-topology-linear-soft: #e9eef8;
+
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-hover: var(--ibf-palette-accent-hover);
   /* Solid CTA fill, decoupled from --ibf-accent: the accent doubles as
      accent-colored TEXT on dark surfaces, so it must stay light in dark mode —
      but a fill sitting behind white text needs the opposite (dark enough for
      ≥4.5:1). In light mode the two coincide. */
-  --ibf-accent-fill: #4f46e5;
-  --ibf-accent-fill-hover: #4338ca;
-  --ibf-accent-soft: #eef0fe;
-  --ibf-ink: #1b2333;
-  --ibf-muted: #6b7589;
-  --ibf-border: #e6e9f0;
-  --ibf-surface: #ffffff;
-  --ibf-elevate: 0 4px 18px rgba(16, 24, 40, 0.1), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
+  --ibf-elevate: 0 4px 18px rgba(32, 38, 58, 0.1),
+    0 1px 3px rgba(32, 38, 58, 0.08);
   /* Semantic status colors — the single source of truth for success/warn/
      danger/info/neutral state (badges, verdict pills, coverage, warnings).
      Each is a foreground paired with a -soft background; both flip in dark
@@ -39,18 +62,35 @@
   --ibf-neutral-soft: #eef1f5;
 }
 .bp3-dark {
-  --ibf-accent: #8b93ff;
-  --ibf-accent-hover: #a5acff;
-  /* Deeper than --ibf-accent (#8b93ff, a light lavender that gives white text
-     only ~2.8:1): white on #5b52e8 is ~6.5:1, so filled primary CTAs stay
-     legible in dark mode. */
-  --ibf-accent-fill: #5b52e8;
-  --ibf-accent-fill-hover: #6d64f0;
-  --ibf-accent-soft: #2c3350;
-  --ibf-ink: #eef2f8;
-  --ibf-muted: #9aa6b8;
-  --ibf-border: #3a4660;
-  --ibf-surface: #2a3442;
+  --ibf-palette-accent: #4fd2ff;
+  --ibf-palette-accent-hover: #82e2ff;
+  --ibf-palette-accent-fill: #0f7ab5;
+  --ibf-palette-accent-fill-hover: #1691cf;
+  --ibf-palette-accent-soft: #0e3049;
+  --ibf-palette-ink: #e8f1f9;
+  --ibf-palette-muted: #9db0c1;
+  --ibf-palette-faint: #728799;
+  --ibf-palette-border: #293a4c;
+  --ibf-palette-border-soft: #1f2c3a;
+  --ibf-palette-surface: #121a26;
+  --ibf-palette-surface-raised: #192432;
+  --ibf-palette-canvas: #090e17;
+  --ibf-palette-rail: #0b111c;
+  --ibf-brand-feature: #5cd9f2;
+  --ibf-topology-linear: #8db0c8;
+  --ibf-topology-linear-soft: #20323f;
+
+  --ibf-accent: var(--ibf-palette-accent);
+  --ibf-accent-hover: var(--ibf-palette-accent-hover);
+  /* Filled CTAs use a deeper blue than accent text so white labels remain at
+     AA contrast on dark surfaces. */
+  --ibf-accent-fill: var(--ibf-palette-accent-fill);
+  --ibf-accent-fill-hover: var(--ibf-palette-accent-fill-hover);
+  --ibf-accent-soft: var(--ibf-palette-accent-soft);
+  --ibf-ink: var(--ibf-palette-ink);
+  --ibf-muted: var(--ibf-palette-muted);
+  --ibf-border: var(--ibf-palette-border);
+  --ibf-surface: var(--ibf-palette-surface);
   --ibf-elevate: 0 6px 22px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
   --ibf-success: #46d390;
   --ibf-success-soft: #18352a;
@@ -65,13 +105,32 @@
 }
 
 /* ---- buttons ---- */
+/* Softer than Blueprint's 3px / our old 6px — 8px reads as a modern control,
+   not a hard-edged "AI admin panel" box, while staying well short of a pill.
+   The doubled class (.bp3-button.bp3-button) out-specifies Blueprint's own
+   `.bp3-button` rule (which loads AFTER theme.css, so equal specificity would
+   lose) WITHOUT beating the more-specific `.bp3-button-group .bp3-button`
+   radius rules — so segmented toolbars (OVE) stay visually joined. */
+.bp3-button.bp3-button {
+  border-radius: 8px;
+}
 .bp3-button {
-  border-radius: 6px;
   font-weight: 500;
   transition:
-    background 0.12s ease,
-    box-shadow 0.12s ease,
-    color 0.12s ease;
+    background 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.08s ease-out;
+}
+/* Tactile press: a subtle physical push on click. :active only (not
+   .bp3-active, which is the toggled-on state), so toggles don't look stuck. */
+.bp3-button:not([disabled]):not(.bp3-disabled):active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp3-button:active {
+    transform: none;
+  }
 }
 .bp3-button.bp3-minimal:hover {
   background: var(--ibf-accent-soft);
@@ -95,6 +154,57 @@
 .bp3-button.bp3-minimal.bp3-intent-primary .bp3-icon {
   color: var(--ibf-accent);
 }
+/* ---- modern buttons ----
+   Blueprint v3 buttons ship a gray top-light gradient + inset "border" shadow +
+   drop shadow — a dated, boxy look. Drop the gradient, then rebuild depth on
+   purpose: filled buttons get a soft, hue-neutral drop shadow plus a faint top
+   highlight (a lit, tactile surface, not a flat colored rectangle); the
+   secondary button gets a hairline border plus a whisper of lift off the page.
+   The difference in weight is what gives the two levels a real hierarchy. */
+.bp3-button:not(.bp3-minimal) {
+  /* !important: Blueprint's stylesheet loads after theme.css, so its gradient
+     wins on equal specificity without it. */
+  background-image: none !important;
+}
+.bp3-button:not(.bp3-minimal):not([class*="bp3-intent"]) {
+  background-color: var(--ibf-surface) !important;
+  color: var(--ibf-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--ibf-border),
+    0 1px 2px rgba(23, 30, 48, 0.05);
+}
+.bp3-button:not(.bp3-minimal):not([class*="bp3-intent"]):hover {
+  background-color: var(--ibf-palette-surface-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--ibf-palette-faint),
+    0 2px 6px rgba(23, 30, 48, 0.08);
+}
+.bp3-button:not(.bp3-minimal):not([class*="bp3-intent"]) .bp3-icon {
+  color: var(--ibf-muted);
+}
+/* Filled intents (primary/danger/…): a soft tinted shadow + inset top highlight
+   so the fill reads as a raised, lit key — not a flat block. Shadow is dark and
+   low-alpha (hue-neutral) so it works under any intent color, in light or dark;
+   !important beats Blueprint's own residual button shadow. */
+.bp3-button.bp3-intent-primary:not(.bp3-minimal),
+.bp3-button.bp3-intent-danger:not(.bp3-minimal),
+.bp3-button.bp3-intent-success:not(.bp3-minimal),
+.bp3-button.bp3-intent-warning:not(.bp3-minimal) {
+  box-shadow:
+    0 1px 2px rgba(16, 22, 40, 0.18),
+    0 2px 8px rgba(16, 22, 40, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
+}
+.bp3-button.bp3-intent-primary:not(.bp3-minimal):hover,
+.bp3-button.bp3-intent-danger:not(.bp3-minimal):hover,
+.bp3-button.bp3-intent-success:not(.bp3-minimal):hover,
+.bp3-button.bp3-intent-warning:not(.bp3-minimal):hover {
+  box-shadow:
+    0 2px 5px rgba(16, 22, 40, 0.22),
+    0 5px 16px rgba(16, 22, 40, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
 .bp3-button:focus {
   outline: 2px solid var(--ibf-accent);
   outline-offset: 1px;
@@ -120,6 +230,12 @@
 }
 
 /* ---- inputs / selects ---- */
+/* Match the 8px button radius so controls sitting in the same row read as one
+   shape system rather than mixed corners. Doubled class for the same load-order
+   reason as buttons above. */
+.bp3-input.bp3-input {
+  border-radius: 8px;
+}
 .bp3-input:focus,
 .bp3-input.bp3-active {
   box-shadow:

@@ -130,6 +130,64 @@ test("FAIL evidence keeps variant facts but strips raw alignment data", () => {
   assert.equal("alignedRead" in evidence.reads[0], false);
 });
 
+test("Sanger trim evidence keeps audit parameters but strips extra data", () => {
+  const result = verifySequencing(REF, REF.slice(4, 44), { circular: true });
+  result.analysisParameters = {
+    method: "sanger",
+    sangerTrims: [
+      {
+        readId: "trace-1",
+        policyVersion: "clonebench-sanger-trim-v1",
+        selectionSource: "user",
+        coordinateConvention: "zero-based-half-open",
+        range: { start: 4, end: 44, length: 40 },
+        sourceBaseCount: 48,
+        retainedBaseCount: 40,
+        minimumRetainedBases: 20,
+        baseCallsChanged: false,
+        rawQuality: [30, 31, 32],
+      },
+    ],
+  };
+
+  const evidence = buildVerificationEvidence(result);
+  assert.equal(evidence.analysisParameters.method, "sanger");
+  assert.deepEqual(evidence.analysisParameters.sangerTrims, [
+    {
+      readId: "trace-1",
+      policyVersion: "clonebench-sanger-trim-v1",
+      selectionSource: "user",
+      coordinateConvention: "zero-based-half-open",
+      range: { start: 4, end: 44, length: 40 },
+      sourceBaseCount: 48,
+      retainedBaseCount: 40,
+      minimumRetainedBases: 20,
+      baseCallsChanged: false,
+    },
+  ]);
+  assert.equal(
+    "rawQuality" in evidence.analysisParameters.sangerTrims[0],
+    false,
+  );
+
+  result.analysisParameters.sangerTrims[0].baseCallsChanged = true;
+  assert.throws(() => buildVerificationEvidence(result), /preserve base calls/);
+});
+
+test("verification evidence keeps only an explicit supported sequencing method", () => {
+  const result = verifySequencing(REF, REF, { circular: true });
+  result.analysisParameters = { method: "long_read" };
+  assert.deepEqual(buildVerificationEvidence(result).analysisParameters, {
+    method: "long_read",
+  });
+
+  result.analysisParameters.method = "guessed-platform";
+  assert.throws(
+    () => buildVerificationEvidence(result),
+    /unsupported sequencing method/,
+  );
+});
+
 test("blocked import becomes a BLOCKED record with warnings preserved", () => {
   const result = verifyFromParsedFiles(
     parsed({ name: "empty-reference", sequence: "" }),
@@ -239,11 +297,32 @@ test("saved read summaries rebuild deterministic coverage ranges without raw ali
       referenceLength: 20,
       reads: [
         { aligned: true, refStart: 2, refEnd: 8 },
-        { aligned: true, refStart: 7, refEnd: 12 },
         { aligned: false, refStart: 0, refEnd: 19 },
       ],
     }),
-    [{ start: 2, end: 12 }],
+    [{ start: 2, end: 7 }],
+  );
+  assert.deepEqual(
+    coveredRangesFromVerificationEvidence({
+      circular: false,
+      referenceLength: 20,
+      reads: [
+        { aligned: true, refStart: 2, refEnd: 8 },
+        { aligned: true, refStart: 8, refEnd: 12 },
+      ],
+    }),
+    [{ start: 2, end: 11 }],
+  );
+  assert.deepEqual(
+    coveredRangesFromVerificationEvidence({
+      circular: true,
+      referenceLength: 20,
+      reads: [{ aligned: true, crossesOrigin: true, refStart: 17, refEnd: 23 }],
+    }),
+    [
+      { start: 0, end: 2 },
+      { start: 17, end: 19 },
+    ],
   );
   assert.deepEqual(
     coveredRangesFromVerificationEvidence({
@@ -252,8 +331,16 @@ test("saved read summaries rebuild deterministic coverage ranges without raw ali
       reads: [{ aligned: true, crossesOrigin: true, refStart: 17, refEnd: 3 }],
     }),
     [
-      { start: 0, end: 3 },
+      { start: 0, end: 2 },
       { start: 17, end: 19 },
     ],
+  );
+  assert.deepEqual(
+    coveredRangesFromVerificationEvidence({
+      circular: true,
+      referenceLength: 20,
+      reads: [{ aligned: true, refStart: 7, refEnd: 27 }],
+    }),
+    [{ start: 0, end: 19 }],
   );
 });

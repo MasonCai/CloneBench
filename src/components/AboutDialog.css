@@ -1,0 +1,52 @@
+.ibf-about-dialog {
+  color: var(--ibf-ink);
+}
+
+.ibf-about-dialog__body {
+  display: grid;
+  gap: 16px;
+  max-width: 600px;
+  padding-top: 4px;
+}
+
+.ibf-about-dialog__lead,
+.ibf-about-dialog__section p {
+  margin: 0;
+  color: var(--ibf-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ibf-about-dialog__section {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--ibf-border);
+  border-radius: 8px;
+  background: var(--ibf-surface);
+}
+
+.ibf-about-dialog__section h3 {
+  margin: 0;
+  color: var(--ibf-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ibf-about-dialog__section a {
+  width: fit-content;
+  color: var(--ibf-accent);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ibf-about-dialog__section a:hover {
+  text-decoration: underline;
+}
+
+.ibf-about-dialog__notice {
+  color: var(--ibf-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}

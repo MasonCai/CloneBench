@@ -100,10 +100,10 @@ The product should split ordinary plasmid editing from sequencing-result review.
 They can share deterministic parsers, alignment, verdict, and report engines,
 but they should not share the same primary UI surface.
 
-| Surface | User question | Belongs here | Does not belong here |
-|---|---|---|---|
-| Editor Verify dock | Is the currently open plasmid/design correct? | Single-design verification, read tracks, coverage, variants, import warnings, save-to-history action. | Batch inbox, plate view, vendor package browser, project dashboard. |
-| Sequencing Results Workspace | What happened across these NGS/Nanopore/Sanger result files? | Folder/zip import, sample grouping, reference assignment, batch status, plate/read summaries, saved records. | Direct sequence editing, annotation editing, OVE-first map operations. |
+| Surface                      | User question                                                          | Belongs here                                                                                                                                                                                                                                 | Does not belong here                                                   |
+| ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Editor Compare dock          | How does this one consensus/read sequence differ from the open design? | One selected sequence, alignment tracks, coverage, variants, import warnings, save-to-history action.                                                                                                                                        | Batch inbox, plate view, vendor package browser, project dashboard.    |
+| Sequencing Results Workspace | What happened across my sequencing results?                            | Today: AB1 traces and FASTA/GenBank consensus sequences, explicit reference assignment, saved analysis records, one-result handoff to the editor. P6: folder/zip import, sample grouping, NGS/Nanopore raw-file summaries, plate/read views. | Direct sequence editing, annotation editing, OVE-first map operations. |
 
 Rule of thumb: if the workflow starts from a plasmid, stay in the editor; if it
 starts from a pile of result files, start in the results workspace and link back
@@ -111,44 +111,44 @@ to plasmid records only after reference assignment is explicit.
 
 ## 4. Product Ideas To Keep
 
-| Product idea | ibioflow interpretation | Phase |
-|---|---|---|
-| Verdict banner | A compact editor banner that says whether the current clone is verified and why. | A3 / v0.2 |
-| Evidence minimap | A small strip showing coverage, variants, and current view over the plasmid. | A3 / v0.2 |
-| Variant table | A concise table with type, position, change, read source, and evidence. | A3 / v0.2 |
-| Reference assignment | Default to current design, allow choosing another local library design when needed. | A3 / v0.2 |
-| Synteny/structural detail | Optional deep detail for rearrangements, large indels, or unexpected topology. | B / P4 |
-| Virtual digest / gel | Use ibioflow's own restriction/digest engines to present a simple visual check. | B |
-| Sequencing Results Workspace | A separate local workspace for many imported NGS/Nanopore/Sanger results. | P6 |
-| Plate view | Optional high-density view for 96/384-well customer workflows. | P6 |
-| Read histogram | Evidence view when raw read length or summary data is available. | P6 |
-| Shareable report | Read-only verification report for collaborators or customers. | P8 |
-| AI result explanation | Plain-language summary and next-step suggestions after deterministic verification. | P5 |
+| Product idea                 | ibioflow interpretation                                                                                                                    | Phase     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| Comparison result banner     | A compact editor banner that states match, review, difference, or blocked analysis without exposing engine enum names as product language. | A3 / v0.2 |
+| Evidence minimap             | A small strip showing coverage, variants, and current view over the plasmid.                                                               | A3 / v0.2 |
+| Variant table                | A concise table with type, position, change, read source, and evidence.                                                                    | A3 / v0.2 |
+| Reference assignment         | Default to current design, allow choosing another local library design when needed.                                                        | A3 / v0.2 |
+| Synteny/structural detail    | Optional deep detail for rearrangements, large indels, or unexpected topology.                                                             | B / P4    |
+| Virtual digest / gel         | Use ibioflow's own restriction/digest engines to present a simple visual check.                                                            | B         |
+| Sequencing Results Workspace | A separate local workspace for many imported NGS/Nanopore/Sanger results.                                                                  | P6        |
+| Plate view                   | Optional high-density view for 96/384-well customer workflows.                                                                             | P6        |
+| Read histogram               | Evidence view when raw read length or summary data is available.                                                                           | P6        |
+| Shareable report             | Read-only verification report for collaborators or customers.                                                                              | P8        |
+| AI result explanation        | Plain-language summary and next-step suggestions after deterministic verification.                                                         | P5        |
 
 ## 5. Product Ideas To Avoid Or Defer
 
-| Idea | Decision | Reason |
-|---|---|---|
-| Full PlasmidPro dashboard in editor | Avoid | Too complex for the main workflow. |
-| Custom D3 circular viewer | Avoid | Conflicts with the no-OVE-rewrite boundary. |
-| PlasmidPro parsers/exporters | Avoid | Hand-written and not fidelity-tested enough. |
-| PlasmidPro enzyme model | Avoid | Too simple; lacks required provenance and biochemical detail. |
-| Mock project generator | Avoid | Demo data is not product data. |
-| Minimap2 WASM as default engine | Defer | Interesting research path, but current T8/T9 verified engine owns v0.2 correctness. |
-| Protein-impact variant calls | Defer | Needs annotation, translation, coordinate, and golden-test backing. |
-| Plate-first workflow | Defer | Useful for batch customers, not the default local editor workflow. |
+| Idea                                | Decision | Reason                                                                              |
+| ----------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| Full PlasmidPro dashboard in editor | Avoid    | Too complex for the main workflow.                                                  |
+| Custom D3 circular viewer           | Avoid    | Conflicts with the no-OVE-rewrite boundary.                                         |
+| PlasmidPro parsers/exporters        | Avoid    | Hand-written and not fidelity-tested enough.                                        |
+| PlasmidPro enzyme model             | Avoid    | Too simple; lacks required provenance and biochemical detail.                       |
+| Mock project generator              | Avoid    | Demo data is not product data.                                                      |
+| Minimap2 WASM as default engine     | Defer    | Interesting research path, but current T8/T9 verified engine owns v0.2 correctness. |
+| Protein-impact variant calls        | Defer    | Needs annotation, translation, coordinate, and golden-test backing.                 |
+| Plate-first workflow                | Defer    | Useful for batch customers, not the default local editor workflow.                  |
 
 ## 6. Target User Journeys
 
-### 6.1 Single-Plasmid Verification
+### 6.1 Single-Sequence Comparison
 
 1. User opens a plasmid from the local library.
-2. User clicks "Verify" in the editor side panel.
-3. User drops Plasmidsaurus, Sanger, or nanopore files.
+2. User clicks "Compare" in the editor side panel.
+3. User adds one AB1 trace or FASTA/GenBank consensus sequence.
 4. ibioflow uses the current design as the default reference.
-5. ibioflow runs deterministic verification.
-6. The editor shows verdict, coverage, variants, and alignment evidence.
-7. User saves the verification result to the plasmid's history.
+5. ibioflow runs deterministic comparison.
+6. The editor shows the result, coverage, variants, and alignment evidence.
+7. User saves the analysis record to the plasmid's history.
 
 This is the near-term flagship workflow.
 
@@ -164,14 +164,18 @@ This keeps reference matching transparent and avoids silent false assumptions.
 
 ### 6.3 Sequencing Results Workspace
 
-1. User imports a folder or zip of Sanger, NGS, or Nanopore sequencing results.
+The current v0.2 slice starts with individual AB1 and FASTA/GenBank consensus
+files. Folder/zip ingestion and raw NGS/Nanopore management remain P6 work.
+
+1. User imports one or more currently supported result sequences.
 2. ibioflow groups files into samples.
 3. ibioflow suggests local references.
 4. User reviews unmatched or ambiguous samples.
-5. ibioflow runs batch verification.
-6. User sees a compact list: sample, reference, verdict, coverage, variants,
+5. ibioflow runs deterministic comparison for the selected inputs.
+6. User sees a compact list: sample, reference, result, coverage, variants,
    warnings.
-7. User saves selected verification records back to the library.
+7. User saves selected analysis records back to the library or opens one
+   selected sequence as an editor comparison track.
 
 This belongs after the single-plasmid flow is reliable and should not be placed
 inside the editor dock.
@@ -268,6 +272,10 @@ Acceptance:
 - private sequence upload is explicit and optional
 
 ### 7.5 P6: Sequencing Results Workspace
+
+The current product contract and phased boundary are maintained in
+[`SEQUENCING_RESULTS_WORKSPACE.md`](./SEQUENCING_RESULTS_WORKSPACE.md). That
+document does not authorize the future dataset storage schema.
 
 Goal: consume Plasmidsaurus and other Sanger/NGS/Nanopore vendor results at
 batch scale without turning the plasmid editor into a dashboard.
