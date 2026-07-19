@@ -508,11 +508,43 @@
 
 .ibf-tools-page__empty {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 220px;
+  gap: 10px;
+  min-height: 280px;
+  padding: 32px;
+  text-align: center;
   color: var(--ibf-muted);
   font-size: 13px;
+}
+
+.ibf-tools-page__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  background: var(--ibf-accent-soft);
+  color: var(--ibf-accent);
+}
+
+.ibf-tools-page__empty strong {
+  color: var(--ibf-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ibf-tools-page__empty p {
+  max-width: 320px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ibf-tools-page__empty .bp3-button {
+  margin-top: 6px;
 }
 
 .bp3-dark .ibf-tools-page__header,
@@ -529,7 +561,11 @@
 }
 
 .bp3-dark .ibf-tools-page__sidebar {
-  background: linear-gradient(180deg, var(--ibf-palette-rail) 0%, var(--ibf-canvas) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-palette-rail) 0%,
+    var(--ibf-canvas) 100%
+  );
 }
 
 .bp3-dark .ibf-tools-page__nav-label {

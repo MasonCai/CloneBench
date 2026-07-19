@@ -584,7 +584,10 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                           className="ibf-tools-page__group-code"
                           aria-hidden="true"
                         >
-                          <Icon icon={SECTION_ICONS[section.id] ?? "cog"} size={15} />
+                          <Icon
+                            icon={SECTION_ICONS[section.id] ?? "cog"}
+                            size={15}
+                          />
                         </span>
                         <h2>{langFormat(`tools.section.${section.id}`)}</h2>
                         <span>{section.tools.length}</span>
@@ -604,7 +607,18 @@ const ToolsPage = ({ history, location }: ToolsProps) => {
                   ) : null,
                 )
               ) : (
-                <EmptyState>{langFormat("tools.empty")}</EmptyState>
+                <EmptyState>
+                  <span className="ibf-tools-page__empty-icon">
+                    <Icon icon="search" size={22} />
+                  </span>
+                  <strong>{langFormat("tools.empty")}</strong>
+                  <p>{langFormat("tools.empty.hint")}</p>
+                  {query ? (
+                    <Button icon="cross" onClick={() => setQuery("")}>
+                      {langFormat("tools.empty.clear")}
+                    </Button>
+                  ) : null}
+                </EmptyState>
               )}
             </div>
           </main>

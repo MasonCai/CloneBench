@@ -637,9 +637,9 @@ const langs = {
   "library.overview.title": "概览",
   "library.workbench.title": "序列库",
   "library.workbench.subtitle.local":
-    "打开图谱、查看特征、设计克隆和准备引物都在本机完成。",
+    "打开图谱、查看特征、设计克隆和准备引物，一站完成。",
   "library.workbench.subtitle.preview":
-    "浏览器预览使用示例质粒；桌面端把私有设计保存在本机。",
+    "浏览器预览使用示例质粒；桌面端保存你的私有设计。",
   "library.workbench.new": "新建构建",
   "library.workbench.newDetail": "空白设计",
   "library.workbench.import": "导入图谱",
@@ -1757,6 +1757,8 @@ const langs = {
   "tools.title": "工具",
   "tools.search.placeholder": "搜索工具…",
   "tools.empty": "没有匹配的工具。",
+  "tools.empty.hint": "换个关键词，或清除搜索查看全部工具。",
+  "tools.empty.clear": "清除搜索",
   "tools.planned.show": "计划中（{count}）",
   "tools.group.needsSequence": "需先打开序列（{count}）",
   "tools.group.uiPending": "界面待接入（{count}）",
@@ -1849,7 +1851,7 @@ const langs = {
   "tools.term.warnings": "警告",
   "toolsPage.title": "工具",
   "toolsPage.subtitle":
-    "在本机运行图谱、克隆、引物与格式工具；此处可用不代表已达到发布级就绪。",
+    "运行图谱、克隆、引物与格式工具；此处可用不代表已达到发布级就绪。",
   "toolsPage.back": "序列库",
   "toolsPage.all": "全部工具",
   "toolsPage.open": "打开",

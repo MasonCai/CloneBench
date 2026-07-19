@@ -641,9 +641,9 @@ const langs = {
   "library.overview.title": "Overview",
   "library.workbench.title": "Sequence library",
   "library.workbench.subtitle.local":
-    "Open a map, inspect features, design cloning, and prepare primers locally.",
+    "Open a map, inspect features, design cloning, and prepare primers — all in one place.",
   "library.workbench.subtitle.preview":
-    "Browser preview with sample plasmids; desktop keeps private designs local.",
+    "Browser preview with sample plasmids; the desktop app keeps your private designs.",
   "library.workbench.new": "New construct",
   "library.workbench.newDetail": "Blank design",
   "library.workbench.import": "Import map",
@@ -1820,6 +1820,8 @@ const langs = {
   "tools.title": "Tools",
   "tools.search.placeholder": "Search tools…",
   "tools.empty": "No tools match your search.",
+  "tools.empty.hint": "Try another keyword, or clear the search to see every tool.",
+  "tools.empty.clear": "Clear search",
   "tools.planned.show": "Planned ({count})",
   "tools.group.needsSequence": "Open a sequence first ({count})",
   "tools.group.uiPending": "UI pending ({count})",
@@ -1912,7 +1914,7 @@ const langs = {
   "tools.term.warnings": "Warnings",
   "toolsPage.title": "Tools",
   "toolsPage.subtitle":
-    "Run local map, cloning, primer, and format tools. Availability here does not indicate release readiness.",
+    "Run map, cloning, primer, and format tools. Availability here does not indicate release readiness.",
   "toolsPage.back": "Library",
   "toolsPage.all": "All tools",
   "toolsPage.open": "Open",
