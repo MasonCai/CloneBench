@@ -300,7 +300,21 @@
   cursor: pointer;
   transition:
     background 0.12s ease,
-    color 0.12s ease;
+    color 0.12s ease,
+    transform 0.06s ease-out;
+}
+
+/* Tactile press feedback, matching the Blueprint buttons (theme.css). */
+.ibf-rail__nav-item:not(.is-disabled):active,
+.ibf-rail__user-button:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ibf-rail__nav-item:active,
+  .ibf-rail__user-button:active {
+    transform: none;
+  }
 }
 
 .ibf-rail__nav-item::before {

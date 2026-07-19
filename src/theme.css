@@ -108,9 +108,20 @@
   border-radius: 6px;
   font-weight: 500;
   transition:
-    background 0.12s ease,
-    box-shadow 0.12s ease,
-    color 0.12s ease;
+    background 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.06s ease-out;
+}
+/* Tactile press: a subtle physical push on click. :active only (not
+   .bp3-active, which is the toggled-on state), so toggles don't look stuck. */
+.bp3-button:not([disabled]):not(.bp3-disabled):active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp3-button:active {
+    transform: none;
+  }
 }
 .bp3-button.bp3-minimal:hover {
   background: var(--ibf-accent-soft);
