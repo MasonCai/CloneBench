@@ -21,6 +21,7 @@ type DataDriveToolbarProps = {
   sort: ListDataBatchesQuery["sort"];
   tag: string;
   tags: DataTag[];
+  onClearSelection: () => void;
   onDeleteOrRestore: () => void;
   onEditTags: () => void;
   onExport: () => void;
@@ -28,7 +29,6 @@ type DataDriveToolbarProps = {
   onMove: (folderId: string | null) => void;
   onPurge: () => void;
   onQueryChange: (value: string) => void;
-  onRecycleBinChange: (value: boolean) => void;
   onSortChange: (value: ListDataBatchesQuery["sort"]) => void;
   onTagChange: (value: string) => void;
 };
@@ -45,6 +45,7 @@ const DataDriveToolbar = ({
   sort,
   tag,
   tags,
+  onClearSelection,
   onDeleteOrRestore,
   onEditTags,
   onExport,
@@ -52,75 +53,21 @@ const DataDriveToolbar = ({
   onMove,
   onPurge,
   onQueryChange,
-  onRecycleBinChange,
   onSortChange,
   onTagChange,
 }: DataDriveToolbarProps) => (
   <section className="ibf-data-drive__toolbar">
-    <label className="ibf-data-drive__search">
-      <Icon icon="search" size={14} />
-      <input
-        value={query}
-        placeholder={langFormat("dataDrive.search")}
-        onChange={(event) => onQueryChange(event.currentTarget.value)}
-      />
-    </label>
-    <select
-      value={method}
-      aria-label={langFormat("dataDrive.filter.method")}
-      onChange={(event) =>
-        onMethodChange(event.currentTarget.value as SequencingMethod | "all")
-      }
-    >
-      <option value="all">{langFormat("dataDrive.filter.allMethods")}</option>
-      {(["sanger", "short_read", "long_read", "unknown"] as const).map(
-        (value) => (
-          <option key={value} value={value}>
-            {langFormat(
-              value === "unknown"
-                ? "dataDrive.method.unknown"
-                : `sequencingResults.method.${value}`,
-            )}
-          </option>
-        ),
-      )}
-    </select>
-    <select
-      value={tag}
-      aria-label={langFormat("dataDrive.filter.tag")}
-      onChange={(event) => onTagChange(event.currentTarget.value)}
-    >
-      <option value="">{langFormat("dataDrive.filter.allTags")}</option>
-      {tags.map((item) => (
-        <option key={item.id} value={item.name}>
-          {item.name}
-        </option>
-      ))}
-    </select>
-    <select
-      value={sort}
-      aria-label={langFormat("dataDrive.filter.sort")}
-      onChange={(event) =>
-        onSortChange(event.currentTarget.value as ListDataBatchesQuery["sort"])
-      }
-    >
-      {(["recent", "oldest", "name", "largest"] as const).map((value) => (
-        <option key={value} value={value}>
-          {langFormat(`dataDrive.sort.${value}`)}
-        </option>
-      ))}
-    </select>
-    <Button
-      minimal
-      active={recycleBin}
-      icon="trash"
-      onClick={() => onRecycleBinChange(!recycleBin)}
-    >
-      {langFormat("dataDrive.recycleBin")}
-    </Button>
-    <span className="ibf-data-drive__toolbar-spacer" />
     {actionCount ? (
+      // Selection mode: the toolbar becomes a bulk-action bar (filters hidden)
+      // so the actions aren't crammed in beside the search + dropdowns.
       <>
+        <span className="ibf-data-drive__selection-count">
+          {langFormat("dataDrive.selection.count", { count: actionCount })}
+        </span>
+        <Button minimal small icon="cross" onClick={onClearSelection}>
+          {langFormat("dataDrive.selection.clear")}
+        </Button>
+        <span className="ibf-data-drive__toolbar-spacer" />
         {!recycleBin ? (
           <>
             <select
@@ -178,7 +125,67 @@ const DataDriveToolbar = ({
           </Button>
         ) : null}
       </>
-    ) : null}
+    ) : (
+      <>
+        <label className="ibf-data-drive__search">
+          <Icon icon="search" size={14} />
+          <input
+            value={query}
+            placeholder={langFormat("dataDrive.search")}
+            onChange={(event) => onQueryChange(event.currentTarget.value)}
+          />
+        </label>
+        <select
+          value={method}
+          aria-label={langFormat("dataDrive.filter.method")}
+          onChange={(event) =>
+            onMethodChange(event.currentTarget.value as SequencingMethod | "all")
+          }
+        >
+          <option value="all">
+            {langFormat("dataDrive.filter.allMethods")}
+          </option>
+          {(["sanger", "short_read", "long_read", "unknown"] as const).map(
+            (value) => (
+              <option key={value} value={value}>
+                {langFormat(
+                  value === "unknown"
+                    ? "dataDrive.method.unknown"
+                    : `sequencingResults.method.${value}`,
+                )}
+              </option>
+            ),
+          )}
+        </select>
+        <select
+          value={tag}
+          aria-label={langFormat("dataDrive.filter.tag")}
+          onChange={(event) => onTagChange(event.currentTarget.value)}
+        >
+          <option value="">{langFormat("dataDrive.filter.allTags")}</option>
+          {tags.map((item) => (
+            <option key={item.id} value={item.name}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sort}
+          aria-label={langFormat("dataDrive.filter.sort")}
+          onChange={(event) =>
+            onSortChange(
+              event.currentTarget.value as ListDataBatchesQuery["sort"],
+            )
+          }
+        >
+          {(["recent", "oldest", "name", "largest"] as const).map((value) => (
+            <option key={value} value={value}>
+              {langFormat(`dataDrive.sort.${value}`)}
+            </option>
+          ))}
+        </select>
+      </>
+    )}
   </section>
 );
 

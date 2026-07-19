@@ -2817,6 +2817,8 @@ const langs = {
   "dataDrive.purge.confirm":
     "永久删除所选批次？被任务引用保护的源文件将拒绝删除。",
   "dataDrive.selectAll": "选择当前全部批次",
+  "dataDrive.selection.count": "已选 {count} 项",
+  "dataDrive.selection.clear": "取消",
   "dataDrive.selectBatch": "选择 {name}",
   "dataDrive.column.batch": "批次",
   "dataDrive.column.method": "方法",

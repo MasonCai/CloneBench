@@ -2745,6 +2745,8 @@ const langs = {
   "dataDrive.purge.confirm":
     "Permanently delete the selected batches? Task-protected source files will be refused.",
   "dataDrive.selectAll": "Select all visible batches",
+  "dataDrive.selection.count": "{count} selected",
+  "dataDrive.selection.clear": "Clear",
   "dataDrive.selectBatch": "Select {name}",
   "dataDrive.column.batch": "Batch",
   "dataDrive.column.method": "Method",

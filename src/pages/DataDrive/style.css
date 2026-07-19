@@ -257,6 +257,14 @@
   flex: 1;
 }
 
+.ibf-data-drive__selection-count {
+  color: var(--ibf-palette-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .ibf-data-drive__workspace {
   min-height: 0;
   flex: 1;

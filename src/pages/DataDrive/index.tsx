@@ -1024,7 +1024,9 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
         />
 
         <DataDriveToolbar
-          actionCount={actionIds.length}
+          // Show the bulk-action bar only for real checkbox selection — not the
+          // always-present detail row — so the toolbar isn't permanently loud.
+          actionCount={selectedIds.length}
           method={method}
           packageBusy={packageOperation === "export"}
           packageLocked={packageOperation !== null || backingUp || restoring}
@@ -1035,6 +1037,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
           tag={tag}
           tags={tags}
           folders={folders}
+          onClearSelection={() => setSelectedIds([])}
           onDeleteOrRestore={() => void changeRecycleState(recycleBin)}
           onEditTags={() => setTagOpen(true)}
           onExport={() => void exportBatchPackage()}
@@ -1042,10 +1045,6 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
           onMove={(folderId) => void moveBatches(folderId)}
           onPurge={() => void purge()}
           onQueryChange={setQuery}
-          onRecycleBinChange={(value) => {
-            setRecycleBin(value);
-            setSelectedIds([]);
-          }}
           onSortChange={setSort}
           onTagChange={setTag}
         />

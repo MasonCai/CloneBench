@@ -1,4 +1,10 @@
-import { Button, Icon, InputGroup, Tag } from "@blueprintjs/core";
+import {
+  Button,
+  Icon,
+  type IconName,
+  InputGroup,
+  Tag,
+} from "@blueprintjs/core";
 import { useEffect, useState } from "react";
 
 import { langFormat } from "@/lang";
@@ -27,6 +33,15 @@ const VERDICT_INTENT: Record<string, TagIntent> = {
   warn: "warning",
   blocked: "danger",
   differences: "warning",
+};
+
+// Per-kind file glyphs — the old calendar icon (timeline-events) read wrong for
+// a sequencing read.
+const KIND_ICON: Record<DataAssetRecord["kind"], IconName> = {
+  raw_read: "align-justify",
+  consensus: "layers",
+  reference: "book",
+  attachment: "paperclip",
 };
 
 // langFormat returns the sentinel "Not has key" for unknown keys; fall back to
@@ -292,11 +307,7 @@ const BatchDetail = ({
                 <div key={asset.id} className="ibf-data-drive__asset-row">
                   <span className="ibf-data-drive__asset-icon">
                     <Icon
-                      icon={
-                        asset.kind === "raw_read"
-                          ? "timeline-events"
-                          : "document"
-                      }
+                      icon={KIND_ICON[asset.kind] ?? "document"}
                       size={15}
                     />
                   </span>
