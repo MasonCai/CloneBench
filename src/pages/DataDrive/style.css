@@ -294,12 +294,13 @@
 .ibf-data-drive__table-head,
 .ibf-data-drive__row {
   display: grid;
-  /* Sized to fit beside the detail panel without a horizontal scrollbar (was
-     wider than the panel, which clipped the Updated column). */
-  grid-template-columns: 30px minmax(160px, 1.4fr) 104px 140px 72px 116px;
+  /* Compact so all six columns fit the table panel (which is narrow while the
+     detail pane is open) without a horizontal scrollbar. The name column is the
+     flexible track — it absorbs the spare width and truncates when tight. */
+  grid-template-columns: 28px minmax(0, 1.5fr) 88px 116px 58px 104px;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px;
+  gap: 8px;
+  padding: 0 10px;
 }
 
 .ibf-data-drive__table-head {
@@ -358,6 +359,15 @@
   border-radius: 7px;
   color: var(--ibf-palette-accent);
   background: var(--ibf-palette-accent-soft);
+}
+
+/* The text column (name + sub-line) must shrink so the name truncates instead
+   of overrunning the method tag. Without min-width:0 the flex child keeps its
+   content width and the name collides with the next column. */
+.ibf-data-drive__batch-name > span:not(.ibf-data-drive__batch-icon),
+.ibf-data-drive__asset-row > span:not(.ibf-data-drive__asset-icon) {
+  min-width: 0;
+  flex: 1;
 }
 
 .ibf-data-drive__batch-name strong,
@@ -751,11 +761,11 @@
 
 .ibf-data-drive__skeleton-row {
   display: grid;
-  grid-template-columns: 30px minmax(160px, 1.4fr) 104px 140px 72px 116px;
+  grid-template-columns: 28px minmax(0, 1.5fr) 88px 116px 58px 104px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 58px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--ibf-palette-border-soft);
 }
 
