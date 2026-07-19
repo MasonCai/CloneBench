@@ -54,6 +54,7 @@ const localizedOr = (key: string, fallback: string): string => {
 type BatchDetailProps = {
   assets: DataAssetRecord[];
   batch: DataBatchSummary | null;
+  desktop: boolean;
   loading: boolean;
   recycleBin: boolean;
   sampleBusy: boolean;
@@ -84,6 +85,7 @@ type BatchDetailProps = {
 const BatchDetail = ({
   assets,
   batch,
+  desktop,
   loading,
   recycleBin,
   sampleBusy,
@@ -172,6 +174,7 @@ const BatchDetail = ({
                       minimal
                       small
                       icon="edit"
+                      disabled={!desktop}
                       title={langFormat("dataDrive.rename")}
                       onClick={() => setRenaming(true)}
                     />
@@ -204,6 +207,7 @@ const BatchDetail = ({
               <span>{langFormat("dataDrive.import.method")}</span>
               <select
                 value={batch.method}
+                disabled={!desktop}
                 onChange={(event) =>
                   onMethodChange(
                     event.currentTarget.value as DataBatchSummary["method"],
@@ -267,10 +271,20 @@ const BatchDetail = ({
           <div className="ibf-data-drive__detail-actions">
             {!recycleBin ? (
               <>
-                <Button small icon="add" onClick={onAddFiles}>
+                <Button
+                  small
+                  icon="add"
+                  disabled={!desktop}
+                  onClick={onAddFiles}
+                >
                   {langFormat("dataDrive.addFiles")}
                 </Button>
-                <Button small icon="tag" onClick={onEditTags}>
+                <Button
+                  small
+                  icon="tag"
+                  disabled={!desktop}
+                  onClick={onEditTags}
+                >
                   {langFormat("dataDrive.tags.action")}
                 </Button>
                 <Button
@@ -324,6 +338,7 @@ const BatchDetail = ({
                     minimal
                     small
                     icon="confirm"
+                    disabled={!desktop}
                     loading={verifyingId === asset.id}
                     title={langFormat("dataDrive.verifyObject")}
                     aria-label={langFormat("dataDrive.verifyObject")}

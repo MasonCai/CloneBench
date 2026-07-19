@@ -401,6 +401,8 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   ];
 
   const choosePaths = async (): Promise<string[]> => {
+    // No Tauri file dialog in the browser preview (demo data is read-only).
+    if (!desktop) return [];
     const chosen = await open({
       directory: false,
       multiple: true,
@@ -490,7 +492,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const addFiles = async () => {
-    if (!selectedId) return;
+    if (!desktop || !selectedId) return;
     setImporting(true);
     setError(null);
     try {
@@ -572,7 +574,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const moveBatches = async (folderId: string | null) => {
-    if (!actionIds.length) return;
+    if (!desktop || !actionIds.length) return;
     try {
       await dataDriveClient.moveBatches(actionIds, folderId);
       setSelectedIds([]);
@@ -588,7 +590,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const renameBatch = async (name: string) => {
-    if (!selectedBatch) return;
+    if (!desktop || !selectedBatch) return;
     try {
       const updated = await dataDriveClient.updateBatch(selectedBatch.id, {
         name,
@@ -603,7 +605,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const changeBatchMethod = async (methodValue: SequencingMethod) => {
-    if (!selectedBatch) return;
+    if (!desktop || !selectedBatch) return;
     try {
       const updated = await dataDriveClient.updateBatch(selectedBatch.id, {
         method: methodValue,
@@ -617,7 +619,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const createSample = async (name: string) => {
-    if (!selectedId) return;
+    if (!desktop || !selectedId) return;
     setSampleBusy(true);
     try {
       await dataDriveClient.createSample(selectedId, name);
@@ -631,6 +633,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const renameSample = async (sample: DataSampleRecord, name: string) => {
+    if (!desktop) return;
     setSampleBusy(true);
     try {
       await dataDriveClient.renameSample(sample.id, name);
@@ -644,6 +647,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const deleteSample = async (sample: DataSampleRecord) => {
+    if (!desktop) return;
     if (
       !window.confirm(
         langFormat("dataDrive.samples.deleteConfirm", { name: sample.name }),
@@ -668,6 +672,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     assetId: string,
     role: SampleAssetBindingRecord["role"],
   ) => {
+    if (!desktop) return;
     setSampleBusy(true);
     try {
       await dataDriveClient.assignAsset(sampleId, assetId, role);
@@ -684,6 +689,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
     sampleId: string,
     binding: SampleAssetBindingRecord,
   ) => {
+    if (!desktop) return;
     setSampleBusy(true);
     try {
       await dataDriveClient.unassignAsset(
@@ -701,7 +707,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const applySampleSuggestions = async (suggestions: SampleSuggestion[]) => {
-    if (!selectedId || !suggestions.length) return;
+    if (!desktop || !selectedId || !suggestions.length) return;
     setSampleBusy(true);
     try {
       for (const suggestion of suggestions) {
@@ -737,7 +743,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const changeRecycleState = async (restore: boolean) => {
-    if (!actionIds.length) return;
+    if (!desktop || !actionIds.length) return;
     setLoading(true);
     try {
       if (restore) await dataDriveClient.restoreBatches(actionIds);
@@ -752,7 +758,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const purge = async () => {
-    if (!actionIds.length) return;
+    if (!desktop || !actionIds.length) return;
     if (!window.confirm(langFormat("dataDrive.purge.confirm"))) return;
     setLoading(true);
     try {
@@ -778,7 +784,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const saveTags = async (tagIds: string[]) => {
-    if (!actionIds.length) return;
+    if (!desktop || !actionIds.length) return;
     setSavingTags(true);
     try {
       await dataDriveClient.setBatchTags(actionIds, tagIds);
@@ -792,6 +798,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
   };
 
   const verifyAsset = async (id: string) => {
+    if (!desktop) return;
     setVerifyingId(id);
     try {
       await dataDriveClient.verifyAsset(id);
@@ -883,6 +890,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
 
   const exportBatchPackage = async () => {
     if (
+      !desktop ||
       !actionIds.length ||
       recycleBin ||
       packageOperation ||
@@ -1103,6 +1111,7 @@ const DataDrive = ({ history, location }: DataDriveProps) => {
                 : assets
             }
             batch={selectedBatch}
+            desktop={desktop}
             loading={loadingAssets}
             recycleBin={recycleBin}
             sampleBusy={sampleBusy}
