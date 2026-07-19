@@ -196,7 +196,11 @@
   overflow: auto;
   padding: 12px 10px;
   border-right: 1px solid var(--ibf-border);
-  background: linear-gradient(180deg, var(--ibf-surface) 0%, var(--ibf-palette-surface-raised) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
 }
 
 .ibf-library__section-title {
@@ -280,6 +284,42 @@
   outline-offset: 2px;
 }
 
+/* Folder row actions (rename / delete) read as quiet controls until you reach
+   for them. A red trash icon sitting idle in the rail looked like a standing
+   "delete" threat; keep both icons faint at rest, and only surface intent —
+   accent for rename, danger red for delete — on hover / keyboard focus.
+   !important: Blueprint paints minimal-intent (and disabled-intent) icons with
+   its own red via high-specificity / !important rules, so a plain override
+   loses. Same escape hatch the theme uses for Blueprint's button styling. */
+.ibf-library__folder-row .bp3-button.bp3-minimal .bp3-icon {
+  color: var(--ibf-faint) !important;
+  transition: color 0.12s ease;
+}
+.ibf-library__folder-row
+  .bp3-button.bp3-minimal:not(.bp3-intent-danger):hover:not(:disabled)
+  .bp3-icon,
+.ibf-library__folder-row
+  .bp3-button.bp3-minimal:not(.bp3-intent-danger):focus-visible:not(:disabled)
+  .bp3-icon {
+  color: var(--ibf-accent) !important;
+}
+.ibf-library__folder-row .bp3-button.bp3-intent-danger:hover:not(:disabled),
+.ibf-library__folder-row
+  .bp3-button.bp3-intent-danger:focus-visible:not(:disabled) {
+  background: var(--ibf-danger-soft);
+}
+.ibf-library__folder-row
+  .bp3-button.bp3-intent-danger:hover:not(:disabled)
+  .bp3-icon,
+.ibf-library__folder-row
+  .bp3-button.bp3-intent-danger:focus-visible:not(:disabled)
+  .bp3-icon {
+  color: var(--ibf-danger) !important;
+}
+.ibf-library__folder-row .bp3-button.bp3-minimal:disabled .bp3-icon {
+  color: var(--ibf-border) !important;
+}
+
 .ibf-library__workbench {
   flex: 0 0 auto;
   display: grid;
@@ -288,7 +328,11 @@
   align-items: center;
   padding: 16px 20px;
   border-bottom: 1px solid var(--ibf-border);
-  background: linear-gradient(180deg, var(--ibf-surface) 0%, var(--ibf-palette-surface-raised) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
 }
 
 .ibf-library__workbench-copy {
@@ -653,7 +697,11 @@
 
 .bp3-dark .ibf-library__workbench {
   border-bottom-color: rgba(255, 255, 255, 0.12);
-  background: linear-gradient(180deg, var(--ibf-surface) 0%, var(--ibf-palette-surface-raised) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-surface) 0%,
+    var(--ibf-palette-surface-raised) 100%
+  );
 }
 
 .bp3-dark .ibf-library__task.bp3-button {
@@ -676,7 +724,11 @@
 }
 
 .bp3-dark .ibf-library__folders {
-  background: linear-gradient(180deg, var(--ibf-palette-rail) 0%, var(--ibf-canvas) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--ibf-palette-rail) 0%,
+    var(--ibf-canvas) 100%
+  );
 }
 
 .bp3-dark .ibf-library__folder-button {
