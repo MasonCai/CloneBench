@@ -2777,11 +2777,11 @@ const langs = {
   "common.save": "保存",
   "dataDrive.title": "测序数据",
   "dataDrive.subtitle":
-    "管理本地批次、reads、厂商交付、参考和可绑定分析的数据资产。",
+    "管理批次、reads、厂商交付、参考和可绑定分析的数据资产。",
   "dataDrive.sessionImport": "会话工作区",
   "dataDrive.desktop.title": "示例数据 · 随意体验布局",
   "dataDrive.desktop.description":
-    "下面是几批示例交付，方便你试用各类视图和筛选。桌面版会导入并在本机管理你真实的 reads、厂商交付与参考序列。",
+    "下面是几批示例交付，方便你试用各类视图和筛选。安装桌面版后即可导入并管理你真实的 reads、厂商交付与参考序列。",
   "dataDrive.error.title": "数据网盘需要处理",
   "dataDrive.overview.batches": "当前批次",
   "dataDrive.overview.objects": "托管对象",
@@ -2856,7 +2856,7 @@ const langs = {
   "dataDrive.detail.latestTask": "最近分析",
   "dataDrive.detail.tab.files": "文件",
   "dataDrive.detail.tab.samples": "样本",
-  "dataDrive.storage.managed": "本地托管副本",
+  "dataDrive.storage.managed": "托管副本",
   "dataDrive.rename": "重命名批次",
   "dataDrive.addFiles": "添加文件",
   "dataDrive.bindAnalysis": "绑定分析",

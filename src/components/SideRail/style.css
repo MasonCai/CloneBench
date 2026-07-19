@@ -208,14 +208,15 @@
   gap: 6px;
   padding: 9px;
   border: 1px solid var(--ibf-border-soft);
-  border-radius: 5px;
+  border-radius: 10px;
   background: var(--ibf-surface);
 }
 
 .ibf-rail__actions .bp3-button {
   justify-content: flex-start;
   min-height: 34px;
-  border-radius: 4px;
+  /* Match the app-wide 8px control radius — the old 4px read as a hard box. */
+  border-radius: 8px;
 }
 
 .ibf-rail__actions .bp3-button-text,
@@ -226,13 +227,20 @@
 .ibf-rail__actions .bp3-button:not(.bp3-intent-primary) {
   border: 1px solid var(--ibf-border);
   background: var(--ibf-surface);
-  box-shadow: none;
+  /* Whisper of lift so the secondary action isn't a flat outlined rectangle. */
+  box-shadow: 0 1px 2px rgba(23, 30, 48, 0.05);
+}
+
+.ibf-rail__actions .bp3-button:not(.bp3-intent-primary):hover {
+  border-color: var(--ibf-palette-faint);
+  box-shadow: 0 2px 6px rgba(23, 30, 48, 0.08);
 }
 
 .ibf-rail__actions .bp3-button.bp3-intent-primary:not(.bp3-minimal) {
-  border-color: var(--ibf-accent-hover);
-  background: var(--ibf-accent);
-  box-shadow: none;
+  border-color: transparent;
+  /* Deeper fill (not the lighter text-accent) keeps the white label at AA and
+     matches every other primary CTA; depth comes from the theme's shadow. */
+  background: var(--ibf-accent-fill);
 }
 
 .ibf-rail__actions .bp3-button.bp3-minimal {

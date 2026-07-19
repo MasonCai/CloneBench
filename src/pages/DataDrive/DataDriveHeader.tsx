@@ -6,7 +6,6 @@ import {
   MenuItem,
   Popover,
   Position,
-  Tag,
 } from "@blueprintjs/core";
 
 import { langFormat } from "@/lang";
@@ -79,9 +78,6 @@ const DataDriveHeader = ({
         <p>{langFormat("dataDrive.subtitle")}</p>
       </div>
       <div className="ibf-data-drive__header-actions">
-        <Tag minimal icon="offline">
-          {langFormat("sequencingResults.localOnly")}
-        </Tag>
         {importing && activeImportSession ? (
           <Button icon="stop" intent="warning" onClick={onCancelImport}>
             {importProgress
@@ -111,7 +107,11 @@ const DataDriveHeader = ({
                     : langFormat("dataDrive.backup.createAction")
                 }
                 disabled={
-                  !desktop || packageLocked || importing || backingUp || restoring
+                  !desktop ||
+                  packageLocked ||
+                  importing ||
+                  backingUp ||
+                  restoring
                 }
                 onClick={onBackup}
               />
@@ -126,7 +126,11 @@ const DataDriveHeader = ({
                     : langFormat("dataDrive.backup.restoreAction")
                 }
                 disabled={
-                  !desktop || packageLocked || importing || backingUp || restoring
+                  !desktop ||
+                  packageLocked ||
+                  importing ||
+                  backingUp ||
+                  restoring
                 }
                 onClick={onRestore}
               />

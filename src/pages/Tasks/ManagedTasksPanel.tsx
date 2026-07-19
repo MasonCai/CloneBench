@@ -26,6 +26,9 @@ import { libraryClient } from "@/services/tauri/libraryClient";
 import { orderFrozenAssetInputs } from "../SequencingResults/taskRerunContract.js";
 
 type ManagedTasksPanelProps = {
+  // Preview runs read-only from demoDetails; desktop fetches live task detail.
+  desktop: boolean;
+  demoDetails?: Record<string, AnalysisTaskDetail>;
   history: { push: (path: string) => void };
   hasMore: boolean;
   initialTaskId: string | null;
@@ -275,6 +278,8 @@ const ArtifactCard = ({
 };
 
 const ManagedTasksPanel = ({
+  desktop,
+  demoDetails,
   history,
   hasMore,
   initialTaskId,
@@ -295,6 +300,7 @@ const ManagedTasksPanel = ({
   const [actionPending, setActionPending] = useState(false);
 
   const cancelQueuedTask = async () => {
+    if (!desktop) return;
     if (!detail || detail.task.status !== "queued" || actionPending) return;
     setActionPending(true);
     try {
@@ -362,6 +368,12 @@ const ManagedTasksPanel = ({
       setDetail(null);
       return undefined;
     }
+    if (!desktop) {
+      setDetail(demoDetails?.[selectedId] ?? null);
+      setDetailLoading(false);
+      setDetailError(null);
+      return undefined;
+    }
     let cancelled = false;
     setDetailLoading(true);
     setDetailError(null);
@@ -382,7 +394,7 @@ const ManagedTasksPanel = ({
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, desktop, demoDetails]);
 
   const openArtifactInEditor = async (
     artifact: AnalysisArtifactRecord,

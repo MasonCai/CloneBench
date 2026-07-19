@@ -44,7 +44,8 @@
   --ibf-muted: var(--ibf-palette-muted);
   --ibf-border: var(--ibf-palette-border);
   --ibf-surface: var(--ibf-palette-surface);
-  --ibf-elevate: 0 4px 18px rgba(32, 38, 58, 0.1), 0 1px 3px rgba(32, 38, 58, 0.08);
+  --ibf-elevate: 0 4px 18px rgba(32, 38, 58, 0.1),
+    0 1px 3px rgba(32, 38, 58, 0.08);
   /* Semantic status colors — the single source of truth for success/warn/
      danger/info/neutral state (badges, verdict pills, coverage, warnings).
      Each is a foreground paired with a -soft background; both flip in dark
@@ -104,14 +105,22 @@
 }
 
 /* ---- buttons ---- */
+/* Softer than Blueprint's 3px / our old 6px — 8px reads as a modern control,
+   not a hard-edged "AI admin panel" box, while staying well short of a pill.
+   The doubled class (.bp3-button.bp3-button) out-specifies Blueprint's own
+   `.bp3-button` rule (which loads AFTER theme.css, so equal specificity would
+   lose) WITHOUT beating the more-specific `.bp3-button-group .bp3-button`
+   radius rules — so segmented toolbars (OVE) stay visually joined. */
+.bp3-button.bp3-button {
+  border-radius: 8px;
+}
 .bp3-button {
-  border-radius: 6px;
   font-weight: 500;
   transition:
     background 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
     color 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.06s ease-out;
+    transform 0.08s ease-out;
 }
 /* Tactile press: a subtle physical push on click. :active only (not
    .bp3-active, which is the toggled-on state), so toggles don't look stuck. */
@@ -145,34 +154,55 @@
 .bp3-button.bp3-minimal.bp3-intent-primary .bp3-icon {
   color: var(--ibf-accent);
 }
-/* ---- modern flat buttons ----
-   Blueprint v3 buttons ship a gray top-light gradient + inset "border" shadow
-   + drop shadow — a dated, boxy look. Flatten every non-minimal button and give
-   the secondary (no-intent) button a clean hairline border instead. */
+/* ---- modern buttons ----
+   Blueprint v3 buttons ship a gray top-light gradient + inset "border" shadow +
+   drop shadow — a dated, boxy look. Drop the gradient, then rebuild depth on
+   purpose: filled buttons get a soft, hue-neutral drop shadow plus a faint top
+   highlight (a lit, tactile surface, not a flat colored rectangle); the
+   secondary button gets a hairline border plus a whisper of lift off the page.
+   The difference in weight is what gives the two levels a real hierarchy. */
 .bp3-button:not(.bp3-minimal) {
   /* !important: Blueprint's stylesheet loads after theme.css, so its gradient
      wins on equal specificity without it. */
   background-image: none !important;
-  box-shadow: none;
 }
 .bp3-button:not(.bp3-minimal):not([class*="bp3-intent"]) {
   background-color: var(--ibf-surface) !important;
   color: var(--ibf-ink);
-  box-shadow: inset 0 0 0 1px var(--ibf-border);
+  box-shadow:
+    inset 0 0 0 1px var(--ibf-border),
+    0 1px 2px rgba(23, 30, 48, 0.05);
 }
 .bp3-button:not(.bp3-minimal):not([class*="bp3-intent"]):hover {
   background-color: var(--ibf-palette-surface-raised);
-  box-shadow: inset 0 0 0 1px var(--ibf-palette-faint);
+  box-shadow:
+    inset 0 0 0 1px var(--ibf-palette-faint),
+    0 2px 6px rgba(23, 30, 48, 0.08);
 }
 .bp3-button:not(.bp3-minimal):not([class*="bp3-intent"]) .bp3-icon {
   color: var(--ibf-muted);
 }
-/* Filled intents (primary/danger/…) stay flat — no residual Blueprint shadow. */
+/* Filled intents (primary/danger/…): a soft tinted shadow + inset top highlight
+   so the fill reads as a raised, lit key — not a flat block. Shadow is dark and
+   low-alpha (hue-neutral) so it works under any intent color, in light or dark;
+   !important beats Blueprint's own residual button shadow. */
 .bp3-button.bp3-intent-primary:not(.bp3-minimal),
 .bp3-button.bp3-intent-danger:not(.bp3-minimal),
 .bp3-button.bp3-intent-success:not(.bp3-minimal),
 .bp3-button.bp3-intent-warning:not(.bp3-minimal) {
-  box-shadow: none !important;
+  box-shadow:
+    0 1px 2px rgba(16, 22, 40, 0.18),
+    0 2px 8px rgba(16, 22, 40, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
+}
+.bp3-button.bp3-intent-primary:not(.bp3-minimal):hover,
+.bp3-button.bp3-intent-danger:not(.bp3-minimal):hover,
+.bp3-button.bp3-intent-success:not(.bp3-minimal):hover,
+.bp3-button.bp3-intent-warning:not(.bp3-minimal):hover {
+  box-shadow:
+    0 2px 5px rgba(16, 22, 40, 0.22),
+    0 5px 16px rgba(16, 22, 40, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
 }
 
 .bp3-button:focus {
@@ -200,6 +230,12 @@
 }
 
 /* ---- inputs / selects ---- */
+/* Match the 8px button radius so controls sitting in the same row read as one
+   shape system rather than mixed corners. Doubled class for the same load-order
+   reason as buttons above. */
+.bp3-input.bp3-input {
+  border-radius: 8px;
+}
 .bp3-input:focus,
 .bp3-input.bp3-active {
   box-shadow:

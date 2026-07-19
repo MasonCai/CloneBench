@@ -46,9 +46,6 @@ const SequencingTaskSetup = ({
         <h2>{langFormat("sequencingResults.analysis.title")}</h2>
         <p>{langFormat("sequencingResults.analysis.subtitle")}</p>
       </div>
-      <Tag minimal icon="offline">
-        {langFormat("sequencingResults.localOnly")}
-      </Tag>
     </div>
     {managedBatchName ? (
       <section className="ibf-seq-results__managed-binding">

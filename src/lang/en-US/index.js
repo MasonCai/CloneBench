@@ -2705,11 +2705,11 @@ const langs = {
   "common.save": "Save",
   "dataDrive.title": "Sequencing data",
   "dataDrive.subtitle":
-    "Manage local batches, reads, vendor deliveries, references, and analysis-ready assets.",
+    "Manage batches, reads, vendor deliveries, references, and analysis-ready assets.",
   "dataDrive.sessionImport": "Session workspace",
   "dataDrive.desktop.title": "Sample data — explore the layout",
   "dataDrive.desktop.description":
-    "These are example deliveries so you can try the views and filters. The desktop app imports and manages your real reads, vendor deliveries, and references on your machine.",
+    "These are example deliveries so you can try the views and filters. Install the desktop app to import and manage your real reads, vendor deliveries, and references.",
   "dataDrive.error.title": "Data drive needs attention",
   "dataDrive.overview.batches": "Visible batches",
   "dataDrive.overview.objects": "Managed objects",

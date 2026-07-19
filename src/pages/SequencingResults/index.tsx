@@ -1283,9 +1283,6 @@ const SequencingResults = ({
             </p>
           </div>
           <div className="ibf-seq-results__header-state" aria-live="polite">
-            <Tag minimal icon="offline">
-              {langFormat("sequencingResults.localOnly")}
-            </Tag>
             {status === "running" || status === "error" ? (
               <Tag
                 minimal

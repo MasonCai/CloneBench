@@ -33,6 +33,13 @@ import {
   type VerificationRecordSummary,
 } from "@/services/tauri/libraryClient";
 
+import {
+  DEMO_MANAGED_DETAILS,
+  DEMO_MANAGED_TASKS,
+  DEMO_SAVED_RECORD_DETAILS,
+  DEMO_SAVED_RECORDS,
+  DEMO_SAVED_ROWS,
+} from "./demoTasks";
 import ManagedTasksPanel from "./ManagedTasksPanel";
 import VerificationRecordDetail from "./VerificationRecordDetail";
 
@@ -117,7 +124,14 @@ const Tasks = ({ history, location }: TasksProps) => {
   }, [initialTaskId]);
 
   useEffect(() => {
-    if (!desktopRuntime) return undefined;
+    if (!desktopRuntime) {
+      // Browser preview: populate the managed runs so the workspace reads as a
+      // real analysis history instead of a "needs desktop" wall.
+      setManagedTasks(DEMO_MANAGED_TASKS);
+      setManagedHasMore(false);
+      setManagedLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     setManagedLoading(true);
     void dataDriveClient
@@ -140,7 +154,14 @@ const Tasks = ({ history, location }: TasksProps) => {
   }, [desktopRuntime]);
 
   useEffect(() => {
-    if (!desktopRuntime) return undefined;
+    if (!desktopRuntime) {
+      setRows(DEMO_SAVED_ROWS);
+      setSelectedId(
+        (current) => current ?? DEMO_SAVED_ROWS[0]?.sequence.id ?? null,
+      );
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     void (async () => {
       setLoading(true);
@@ -182,6 +203,13 @@ const Tasks = ({ history, location }: TasksProps) => {
       setRecordDetail(null);
       return undefined;
     }
+    if (!desktopRuntime) {
+      const records = DEMO_SAVED_RECORDS[selectedId] ?? [];
+      setHistory(records);
+      setSelectedRecordId(records[0]?.id ?? null);
+      setHistoryLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     void (async () => {
       setHistoryLoading(true);
@@ -205,11 +233,17 @@ const Tasks = ({ history, location }: TasksProps) => {
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, desktopRuntime]);
 
   useEffect(() => {
     if (!selectedRecordId) {
       setRecordDetail(null);
+      setRecordError(null);
+      setRecordLoading(false);
+      return undefined;
+    }
+    if (!desktopRuntime) {
+      setRecordDetail(DEMO_SAVED_RECORD_DETAILS[selectedRecordId] ?? null);
       setRecordError(null);
       setRecordLoading(false);
       return undefined;
@@ -234,7 +268,7 @@ const Tasks = ({ history, location }: TasksProps) => {
     return () => {
       cancelled = true;
     };
-  }, [selectedRecordId]);
+  }, [selectedRecordId, desktopRuntime]);
 
   const filteredRows = useMemo(() => {
     return filterTaskRows(rows, {
@@ -265,9 +299,6 @@ const Tasks = ({ history, location }: TasksProps) => {
             <h1>{langFormat("tasksPage.title")}</h1>
             <p>{langFormat("tasksPage.subtitle")}</p>
           </div>
-          <Tag minimal icon="offline">
-            {langFormat("sequencingResults.localOnly")}
-          </Tag>
         </header>
         <nav
           className="ibf-tasks__mode-tabs"
@@ -297,23 +328,11 @@ const Tasks = ({ history, location }: TasksProps) => {
     </div>
   );
 
-  if (!desktopRuntime) {
-    return shell(
-      <div className="ibf-tasks__empty">
-        <span className="ibf-tasks__empty-icon">
-          <Icon icon="desktop" size={20} />
-        </span>
-        <div>
-          <strong>{langFormat("tasksPage.desktopOnly.title")}</strong>
-          <p>{langFormat("tasksPage.desktopOnly.body")}</p>
-        </div>
-      </div>,
-    );
-  }
-
   if (activeMode === "managed") {
     return shell(
       <ManagedTasksPanel
+        desktop={desktopRuntime}
+        demoDetails={DEMO_MANAGED_DETAILS}
         history={history}
         hasMore={managedHasMore}
         initialTaskId={initialTaskId}

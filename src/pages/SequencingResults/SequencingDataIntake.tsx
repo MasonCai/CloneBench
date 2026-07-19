@@ -289,10 +289,6 @@ const SequencingDataIntake = ({
       >
         {langFormat("verify.circular.label")}
       </Checkbox>
-      <div className="ibf-seq-results__source-note">
-        <Icon icon="offline" size={14} />
-        <span>{langFormat("sequencingResults.localOnly")}</span>
-      </div>
     </SetupStep>
   </aside>
 );
